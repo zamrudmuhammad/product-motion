@@ -26,7 +26,7 @@ import { Button } from '@product-show/ui/components/button'
 
 export function StudioPage() {
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-background">
+    <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#fbfbfb]">
       <div className="flex flex-1 overflow-hidden">
         <TemplatesPanel />
         <CanvasPanel />
@@ -135,7 +135,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
       }`}
     >
       <div
-        className={`rounded-sm border-2 ${active ? 'border-primary-foreground' : 'border-current'}`}
+        className={`rounded-[3px] border-2 ${active ? 'border-primary-foreground' : 'border-current'}`}
         style={{ width: `${iconW}px`, height: `${iconH}px` }}
       />
       <span className="text-[10px] font-medium leading-none">{label}</span>
@@ -145,7 +145,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
 
 function CanvasPanel() {
   return (
-    <section className="flex flex-1 flex-col bg-background">
+    <section className="flex flex-1 flex-col bg-transparent">
       <div className="flex h-12 items-center justify-center px-4">
         <div className="flex items-center gap-1">
           <RatioButton w={16} h={9} label="16:9" active />
