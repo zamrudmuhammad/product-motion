@@ -25,6 +25,8 @@ import {
 
 import { Button } from '@product-show/ui/components/button'
 
+import previewTemporary from '../../preview-temporary.jpg'
+
 export function StudioPage() {
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#fbfbfb]">
@@ -179,7 +181,9 @@ function CanvasPanel() {
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center rounded-2xl border bg-black shadow-sm" />
+        <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center overflow-hidden rounded-2xl border bg-black shadow-sm">
+          <img src={previewTemporary} alt="Preview" className="h-full w-full object-cover" />
+        </div>
       </div>
     </section>
   )
