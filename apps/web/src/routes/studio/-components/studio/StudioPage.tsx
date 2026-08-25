@@ -150,7 +150,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
 function CanvasPanel() {
   return (
     <section className="flex flex-1 flex-col rounded-lg bg-white">
-      <div className="flex h-12 items-center justify-between px-4 pt-2">
+      <div className="relative flex h-12 items-center px-4 pt-2">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -169,7 +169,7 @@ function CanvasPanel() {
             <ArrowCounterClockwise className="size-4 -scale-x-100" />
           </button>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1">
           <RatioButton w={16} h={9} label="16:9" active />
           <RatioButton w={9} h={16} label="9:16" />
           <RatioButton w={1} h={1} label="1:1" />
@@ -179,18 +179,7 @@ function CanvasPanel() {
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center rounded-2xl border bg-white shadow-sm">
-          <div className="flex flex-col items-center gap-4">
-            <div className="flex size-28 items-center justify-center rounded-2xl border bg-muted">
-              <Image className="size-10 text-muted-foreground" />
-            </div>
-            <p className="text-sm text-muted-foreground">Product preview placeholder</p>
-            <Button>
-              <Play className="size-4" weight="fill" />
-              Play preview
-            </Button>
-          </div>
-        </div>
+        <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center rounded-2xl border bg-black shadow-sm" />
       </div>
     </section>
   )
