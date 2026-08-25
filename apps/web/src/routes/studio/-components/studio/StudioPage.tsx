@@ -39,10 +39,10 @@ export function StudioPage() {
 
 function TemplatesPanel() {
   return (
-    <aside className="flex w-64 flex-col bg-muted/40">
+    <aside className="flex w-64 flex-col bg-[#fbfbfb]">
       <div className="flex h-12 items-center justify-between px-4">
         <span className="text-sm font-semibold">Templates</span>
-        <div className="flex items-center rounded-md border bg-background px-2 py-1">
+        <div className="flex items-center rounded-md border bg-[#fbfbfb] px-2 py-1">
           <MagnifyingGlass className="size-3.5 text-muted-foreground" />
           <input
             type="text"
@@ -145,7 +145,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
 
 function CanvasPanel() {
   return (
-    <section className="flex flex-1 flex-col bg-transparent">
+    <section className="flex flex-1 flex-col bg-[#fbfbfb]">
       <div className="flex h-12 items-center justify-center px-4">
         <div className="flex items-center gap-1">
           <RatioButton w={16} h={9} label="16:9" active />
@@ -176,7 +176,7 @@ function CanvasPanel() {
 
 function PropertiesPanel() {
   return (
-    <aside className="flex w-72 flex-col bg-muted/40">
+    <aside className="flex w-72 flex-col bg-[#fbfbfb]">
       <div className="flex h-12 items-center px-4">
         <span className="text-sm font-semibold">Properties</span>
       </div>
@@ -261,7 +261,7 @@ function ColorDot({ color, active = false }: { color: string; active?: boolean }
 
 function TimelinePanel() {
   return (
-    <div className="flex h-44 flex-col border-t bg-muted/40">
+    <div className="flex h-44 flex-col border-t bg-[#fbfbfb]">
       <div className="flex h-10 items-center justify-between border-b px-4">
         <div className="flex items-center gap-2">
           <Button size="icon-xs" variant="ghost">
