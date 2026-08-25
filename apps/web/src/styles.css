@@ -1,5 +1,6 @@
 @import "@product-show/ui/globals.css";
-@source "../../../packages/ui/src";
+@source "./**/*.{ts,tsx}";
+@source "../../../packages/**/*.{ts,tsx}";
 
 * {
   box-sizing: border-box;

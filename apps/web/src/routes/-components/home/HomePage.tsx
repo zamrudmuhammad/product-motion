@@ -1,5 +1,5 @@
 import { getRouteApi } from '@tanstack/react-router'
-import { Button } from '@product-show/ui/components/ui/button'
+import { Button } from '@product-show/ui/components/button'
 
 const routeApi = getRouteApi('/')
 
