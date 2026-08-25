@@ -157,7 +157,7 @@ function CanvasPanel() {
       </div>
 
       <div className="flex flex-1 items-center justify-center p-6">
-        <div className="relative flex aspect-video w-full max-w-3xl items-center justify-center rounded-2xl border bg-card shadow-sm">
+        <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center rounded-2xl border bg-card shadow-sm">
           <div className="flex flex-col items-center gap-4">
             <div className="flex size-28 items-center justify-center rounded-2xl border bg-muted">
               <Image className="size-10 text-muted-foreground" />
