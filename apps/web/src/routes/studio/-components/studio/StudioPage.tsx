@@ -199,26 +199,44 @@ function PropertiesPanel() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
-        <AccordionSection title="Media" defaultOpen>
-          <div className="grid grid-cols-3 gap-2">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <button
+        <AccordionSection title="Produk" defaultOpen>
+          <div className="space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div
                 key={i}
-                type="button"
-                className={`aspect-square overflow-hidden rounded-md border transition-colors ${
-                  i === 0
-                    ? 'border-primary ring-2 ring-primary/20'
-                    : 'border-border hover:border-muted-foreground'
+                className={`rounded-lg border p-3 transition-colors ${
+                  i === 0 ? 'border-primary bg-primary/5' : 'border-border bg-background'
                 }`}
               >
-                <div className="size-full bg-gradient-to-br from-muted to-muted/40" />
-              </button>
+                <div className="mb-3 aspect-video overflow-hidden rounded-md bg-gradient-to-br from-muted to-muted/40" />
+                <div className="space-y-2">
+                  <label className="block">
+                    <span className="text-xs font-medium text-muted-foreground">Headline</span>
+                    <input
+                      type="text"
+                      defaultValue={i === 0 ? 'Your product, in motion' : ''}
+                      placeholder="Headline"
+                      className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-medium text-muted-foreground">Deskripsi</span>
+                    <input
+                      type="text"
+                      defaultValue={i === 0 ? 'Showcase every detail' : ''}
+                      placeholder="Deskripsi"
+                      className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    />
+                  </label>
+                </div>
+              </div>
             ))}
             <button
               type="button"
-              className="flex aspect-square items-center justify-center rounded-md border border-dashed text-muted-foreground transition-colors hover:bg-muted"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed py-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
             >
               <Plus className="size-4" />
+              Add product
             </button>
           </div>
         </AccordionSection>
