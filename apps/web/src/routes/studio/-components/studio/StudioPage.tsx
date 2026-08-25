@@ -208,26 +208,22 @@ function PropertiesPanel() {
                   i === 0 ? 'border-primary bg-primary/5' : 'border-border bg-background'
                 }`}
               >
-                <div className="mb-3 aspect-video overflow-hidden rounded-md bg-gradient-to-br from-muted to-muted/40" />
-                <div className="space-y-2">
-                  <label className="block">
-                    <span className="text-xs font-medium text-muted-foreground">Headline</span>
+                <div className="flex gap-3">
+                  <div className="size-16 shrink-0 overflow-hidden rounded-md bg-gradient-to-br from-muted to-muted/40" />
+                  <div className="flex flex-1 flex-col gap-2">
                     <input
                       type="text"
                       defaultValue={i === 0 ? 'Your product, in motion' : ''}
                       placeholder="Headline"
-                      className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                     />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs font-medium text-muted-foreground">Deskripsi</span>
                     <input
                       type="text"
                       defaultValue={i === 0 ? 'Showcase every detail' : ''}
                       placeholder="Deskripsi"
-                      className="mt-1 w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="w-full rounded-md border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                     />
-                  </label>
+                  </div>
                 </div>
               </div>
             ))}
