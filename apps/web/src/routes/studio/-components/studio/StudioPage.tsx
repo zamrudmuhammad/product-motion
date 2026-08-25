@@ -146,7 +146,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
 function CanvasPanel() {
   return (
     <section className="flex flex-1 flex-col bg-background">
-      <div className="flex h-12 items-center px-4">
+      <div className="flex h-12 items-center justify-center px-4">
         <div className="flex items-center gap-1">
           <RatioButton w={16} h={9} label="16:9" active />
           <RatioButton w={9} h={16} label="9:16" />

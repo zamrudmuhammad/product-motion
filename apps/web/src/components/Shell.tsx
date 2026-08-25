@@ -17,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-14 items-center justify-between border-b px-4 lg:px-6">
+      <header className="flex h-14 items-center justify-between px-4 lg:px-6">
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">
             <FilmStrip className="size-5 text-primary" weight="fill" />
