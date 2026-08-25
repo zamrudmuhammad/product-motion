@@ -1,0 +1,17 @@
+{
+  "name": "auth-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types --no-include-runtime",
+    "db:migrate:local": "wrangler d1 migrations apply auth-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply auth-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.70.0",
+    "typescript": "^6.0.2",
+    "@cloudflare/workers-types": "^4.20260101.0"
+  }
+}

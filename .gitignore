@@ -1,0 +1,35 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+dist
+dist-ssr
+.output
+.nitro
+.vinxi
+
+# Local env
+.env
+.env.*
+*.local
+
+# Cloudflare / Wrangler
+.wrangler
+.mf
+
+# TanStack generated
+.tanstack
+
+# Turborepo
+.turbo
+
+# Editor / OS
+.DS_Store
+.vscode/settings.local.json
+.claude
+.idea
+
+# Logs
+*.log
+*.cpuprofile

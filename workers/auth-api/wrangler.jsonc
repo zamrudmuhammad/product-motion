@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auth-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "auth-db",
+      "migrations_dir": "migrations",
+      // TODO: ganti dengan database_id asli hasil `wrangler d1 create auth-db`
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ]
+}
