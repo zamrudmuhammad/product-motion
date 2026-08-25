@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { DownloadSimple, FilmStrip, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
+import { DownloadSimple, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
 
 import { Button } from '@product-show/ui/components/button'
 import {
@@ -20,7 +20,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="flex h-14 items-center justify-between bg-[#fbfbfb] px-4 lg:px-6">
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">
-            <FilmStrip className="size-5 text-primary" weight="fill" />
             <span className="text-base font-semibold tracking-tight">Product Show</span>
           </Link>
         </div>

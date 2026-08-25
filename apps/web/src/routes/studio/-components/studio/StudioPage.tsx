@@ -12,6 +12,7 @@
  */
 
 import {
+  ArrowCounterClockwise,
   CaretRight,
   Clock,
   Image,
@@ -128,14 +129,17 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
       type="button"
       aria-label={label}
       title={label}
-      className={`flex h-10 w-10 flex-col items-center justify-center gap-1 rounded-md transition-colors ${
+      className={`relative flex h-10 w-10 flex-col items-center justify-center gap-1 rounded-md transition-colors ${
         active
-          ? 'bg-primary text-primary-foreground'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+          ? 'text-foreground'
+          : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground'
       }`}
     >
+      {active && (
+        <span className="absolute top-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary" />
+      )}
       <div
-        className={`rounded-[3px] border-2 ${active ? 'border-primary-foreground' : 'border-current'}`}
+        className={`rounded-[3px] border-2 ${active ? 'border-foreground' : 'border-current'}`}
         style={{ width: `${iconW}px`, height: `${iconH}px` }}
       />
       <span className="text-[10px] font-medium leading-none">{label}</span>
@@ -145,8 +149,26 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
 
 function CanvasPanel() {
   return (
-    <section className="flex flex-1 flex-col bg-[#fbfbfb]">
-      <div className="flex h-12 items-center justify-center px-4">
+    <section className="flex flex-1 flex-col rounded-lg bg-white">
+      <div className="flex h-12 items-center justify-between px-4 pt-2">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Undo"
+            title="Undo"
+            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ArrowCounterClockwise className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Redo"
+            title="Redo"
+            className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ArrowCounterClockwise className="size-4 -scale-x-100" />
+          </button>
+        </div>
         <div className="flex items-center gap-1">
           <RatioButton w={16} h={9} label="16:9" active />
           <RatioButton w={9} h={16} label="9:16" />
