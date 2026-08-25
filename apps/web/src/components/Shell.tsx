@@ -27,15 +27,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 rounded-full border bg-muted/50 px-2 py-1">
-            <div className="size-6 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
-            <span className="text-sm font-medium">Ana</span>
-          </div>
-
           <Button size="sm" variant="outline">
             <DownloadSimple className="size-4" data-icon="inline-start" />
             Export
           </Button>
+
+          <div className="flex items-center gap-2 rounded-full border bg-muted/50 px-2 py-1">
+            <div className="size-6 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
+            <span className="text-sm font-medium">Ana</span>
+          </div>
         </div>
       </header>
 
