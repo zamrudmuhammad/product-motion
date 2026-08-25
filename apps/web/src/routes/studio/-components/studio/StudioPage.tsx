@@ -39,8 +39,8 @@ export function StudioPage() {
 
 function TemplatesPanel() {
   return (
-    <aside className="flex w-64 flex-col border-r bg-muted/40">
-      <div className="flex h-12 items-center justify-between border-b px-4">
+    <aside className="flex w-64 flex-col bg-muted/40">
+      <div className="flex h-12 items-center justify-between px-4">
         <span className="text-sm font-semibold">Templates</span>
         <div className="flex items-center rounded-md border bg-background px-2 py-1">
           <MagnifyingGlass className="size-3.5 text-muted-foreground" />
@@ -116,17 +116,23 @@ function TemplateCard({
   )
 }
 
-function RatioButton({ label, active = false }: { label: string; active?: boolean }) {
+function RatioButton({ w, h, label, active = false }: { w: number; h: number; label: string; active?: boolean }) {
   return (
     <button
       type="button"
-      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+      aria-label={label}
+      title={label}
+      className={`flex flex-col items-center gap-1 rounded-md px-2 py-1.5 transition-colors ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
       }`}
     >
-      {label}
+      <div
+        className={`rounded-sm border-2 ${active ? 'border-primary-foreground' : 'border-current'}`}
+        style={{ width: `${w * 6}px`, height: `${h * 6}px` }}
+      />
+      <span className="text-[10px] font-medium leading-none">{label}</span>
     </button>
   )
 }
@@ -134,13 +140,13 @@ function RatioButton({ label, active = false }: { label: string; active?: boolea
 function CanvasPanel() {
   return (
     <section className="flex flex-1 flex-col bg-background">
-      <div className="flex h-12 items-center justify-between border-b px-4">
+      <div className="flex h-12 items-center px-4">
         <div className="flex items-center gap-1">
-          <RatioButton label="16:9" active />
-          <RatioButton label="9:16" />
-          <RatioButton label="1:1" />
-          <RatioButton label="4:5" />
-          <RatioButton label="21:9" />
+          <RatioButton w={16} h={9} label="16:9" active />
+          <RatioButton w={9} h={16} label="9:16" />
+          <RatioButton w={1} h={1} label="1:1" />
+          <RatioButton w={4} h={5} label="4:5" />
+          <RatioButton w={21} h={9} label="21:9" />
         </div>
       </div>
 
@@ -164,8 +170,8 @@ function CanvasPanel() {
 
 function PropertiesPanel() {
   return (
-    <aside className="flex w-72 flex-col border-l bg-muted/40">
-      <div className="flex h-12 items-center border-b px-4">
+    <aside className="flex w-72 flex-col bg-muted/40">
+      <div className="flex h-12 items-center px-4">
         <span className="text-sm font-semibold">Properties</span>
       </div>
 
