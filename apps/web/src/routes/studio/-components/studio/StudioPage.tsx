@@ -11,6 +11,8 @@
  *         the verdict, and DESIGN.md.
  */
 
+import { useState } from 'react'
+
 import {
   ArrowCounterClockwise,
   CaretRight,
@@ -182,7 +184,7 @@ function CanvasPanel() {
 
       <div className="flex flex-1 items-center justify-center p-6">
         <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center overflow-hidden rounded-2xl border bg-black shadow-sm">
-          <img src={previewTemporary} alt="Preview" className="h-full w-full object-cover" />
+          <img src={previewTemporary} alt="Preview" className="absolute inset-0 m-auto h-[85%] w-[85%] object-contain opacity-80" />
         </div>
       </div>
     </section>
@@ -196,81 +198,72 @@ function PropertiesPanel() {
         <span className="text-sm font-semibold">Properties</span>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto p-4">
-        <PropertyGroup title="Headline">
-          <input
-            type="text"
-            defaultValue="Your product, in motion"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-        </PropertyGroup>
-
-        <PropertyGroup title="Tagline">
-          <input
-            type="text"
-            defaultValue="Showcase every detail"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          />
-        </PropertyGroup>
-
-        <PropertyGroup title="Accent color">
-          <div className="flex gap-2">
-            <ColorDot color="bg-foreground" active />
-            <ColorDot color="bg-primary" />
-            <ColorDot color="bg-destructive" />
-            <ColorDot color="bg-muted" />
+      <div className="flex-1 overflow-y-auto p-3">
+        <AccordionSection title="Media" defaultOpen>
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <button
+                key={i}
+                type="button"
+                className={`aspect-square overflow-hidden rounded-md border transition-colors ${
+                  i === 0
+                    ? 'border-primary ring-2 ring-primary/20'
+                    : 'border-border hover:border-muted-foreground'
+                }`}
+              >
+                <div className="size-full bg-gradient-to-br from-muted to-muted/40" />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="flex aspect-square items-center justify-center rounded-md border border-dashed text-muted-foreground transition-colors hover:bg-muted"
+            >
+              <Plus className="size-4" />
+            </button>
           </div>
-        </PropertyGroup>
+        </AccordionSection>
 
-        <PropertyGroup title="Duration">
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min="3"
-              max="15"
-              defaultValue="6"
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-foreground"
-            />
-            <span className="w-10 text-right text-xs text-muted-foreground">6s</span>
+        <AccordionSection title="Background">
+          <div className="space-y-3">
+            <div className="grid grid-cols-4 gap-2">
+              <button type="button" className="size-8 rounded-md border border-border bg-black transition-colors hover:border-muted-foreground" />
+              <button type="button" className="size-8 rounded-md border border-border bg-white transition-colors hover:border-muted-foreground" />
+              <button type="button" className="size-8 rounded-md border border-border bg-gradient-to-br from-rose-200 to-orange-100 transition-colors hover:border-muted-foreground" />
+              <button type="button" className="size-8 rounded-md border border-border bg-gradient-to-br from-sky-200 to-indigo-100 transition-colors hover:border-muted-foreground" />
+            </div>
           </div>
-        </PropertyGroup>
-
-        <PropertyGroup title="Media">
-          <button
-            type="button"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed bg-background py-6 text-sm text-muted-foreground transition-colors hover:bg-muted"
-          >
-            <Plus className="size-4" />
-            Replace image
-          </button>
-        </PropertyGroup>
+        </AccordionSection>
       </div>
     </aside>
   )
 }
 
-function PropertyGroup({
+function AccordionSection({
   title,
   children,
+  defaultOpen = false,
 }: {
   title: string
   children: React.ReactNode
+  defaultOpen?: boolean
 }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
-      {children}
-    </div>
-  )
-}
+  const [open, setOpen] = useState(defaultOpen)
 
-function ColorDot({ color, active = false }: { color: string; active?: boolean }) {
   return (
-    <div
-      className={`size-6 rounded-full border-2 ${color} ${
-        active ? 'border-foreground' : 'border-transparent hover:border-muted-foreground'
-      }`}
-    />
+    <div className="border-b">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between py-3 text-sm font-medium transition-colors hover:text-foreground"
+      >
+        {title}
+        <CaretRight
+          className={`size-3.5 text-muted-foreground transition-transform ${open ? 'rotate-90' : ''}`}
+          weight="bold"
+        />
+      </button>
+      {open && <div className="pb-4">{children}</div>}
+    </div>
   )
 }
 
