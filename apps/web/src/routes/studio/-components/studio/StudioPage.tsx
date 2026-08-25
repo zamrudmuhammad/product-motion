@@ -117,12 +117,18 @@ function TemplateCard({
 }
 
 function RatioButton({ w, h, label, active = false }: { w: number; h: number; label: string; active?: boolean }) {
+  const MAX_W = 28
+  const MAX_H = 20
+  const scale = Math.min(MAX_W / w, MAX_H / h)
+  const iconW = Math.round(w * scale)
+  const iconH = Math.round(h * scale)
+
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      className={`flex flex-col items-center gap-1 rounded-md px-2 py-1.5 transition-colors ${
+      className={`flex h-10 w-10 flex-col items-center justify-center gap-1 rounded-md transition-colors ${
         active
           ? 'bg-primary text-primary-foreground'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -130,7 +136,7 @@ function RatioButton({ w, h, label, active = false }: { w: number; h: number; la
     >
       <div
         className={`rounded-sm border-2 ${active ? 'border-primary-foreground' : 'border-current'}`}
-        style={{ width: `${w * 6}px`, height: `${h * 6}px` }}
+        style={{ width: `${iconW}px`, height: `${iconH}px` }}
       />
       <span className="text-[10px] font-medium leading-none">{label}</span>
     </button>
