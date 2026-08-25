@@ -14,7 +14,6 @@
 import {
   CaretRight,
   Clock,
-  Export,
   Image,
   Layout,
   MagnifyingGlass,
@@ -117,17 +116,31 @@ function TemplateCard({
   )
 }
 
+function RatioButton({ label, active = false }: { label: string; active?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+        active
+          ? 'bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+      }`}
+    >
+      {label}
+    </button>
+  )
+}
+
 function CanvasPanel() {
   return (
     <section className="flex flex-1 flex-col bg-background">
       <div className="flex h-12 items-center justify-between border-b px-4">
-        <span className="text-sm font-semibold">Bento reveal</span>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Draft</span>
-          <Button size="xs" variant="outline">
-            <Export className="size-3.5" />
-            Export
-          </Button>
+        <div className="flex items-center gap-1">
+          <RatioButton label="16:9" active />
+          <RatioButton label="9:16" />
+          <RatioButton label="1:1" />
+          <RatioButton label="4:5" />
+          <RatioButton label="21:9" />
         </div>
       </div>
 
