@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { DownloadSimple, FilmStrip, Globe, SignOut, UserCircle } from '@phosphor-icons/react'
+import { Link, useLocation } from '@tanstack/react-router'
+import { DownloadSimple, FilmStrip, SignOut, UserCircle } from '@phosphor-icons/react'
 
 import { Button } from '@product-show/ui/components/button'
 import {
@@ -12,6 +12,9 @@ import {
 } from '@product-show/ui/components/dropdown-menu'
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  const location = useLocation()
+  const isStudio = location.pathname.startsWith('/studio')
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex h-14 items-center justify-between border-b px-4 lg:px-6">
@@ -21,23 +24,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className="text-base font-semibold tracking-tight">Product Show</span>
           </Link>
 
-          <div className="hidden items-center gap-2 text-sm text-muted-foreground md:flex">
-            <Globe className="size-4" />
-            <span>Interface</span>
-          </div>
+          {isStudio && (
+            <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
+              <HeaderLink to="/">Home</HeaderLink>
+              <HeaderLink to="/studio">Studio</HeaderLink>
+              <HeaderLink to="/blog">Blog</HeaderLink>
+            </nav>
+          )}
         </div>
 
-        <nav className="hidden items-center gap-1 text-sm font-medium md:flex">
-          <HeaderLink to="/">Home</HeaderLink>
-          <HeaderLink to="/studio">Studio</HeaderLink>
-          <HeaderLink to="/blog">Blog</HeaderLink>
-        </nav>
-
         <div className="flex items-center gap-3">
-          <Button size="sm" variant="outline">
-            <DownloadSimple className="size-4" data-icon="inline-start" />
-            Export
-          </Button>
+          {isStudio && (
+            <Button size="sm" variant="outline">
+              <DownloadSimple className="size-4" data-icon="inline-start" />
+              Export
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
