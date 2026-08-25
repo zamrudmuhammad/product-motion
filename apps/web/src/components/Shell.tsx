@@ -1,7 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { DownloadSimple, FilmStrip, Globe } from '@phosphor-icons/react'
+import { DownloadSimple, FilmStrip, Globe, SignOut, UserCircle } from '@phosphor-icons/react'
 
 import { Button } from '@product-show/ui/components/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@product-show/ui/components/dropdown-menu'
 
 export function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -23,7 +31,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <HeaderLink to="/">Home</HeaderLink>
           <HeaderLink to="/studio">Studio</HeaderLink>
           <HeaderLink to="/blog">Blog</HeaderLink>
-          <HeaderLink to="/account">Account</HeaderLink>
         </nav>
 
         <div className="flex items-center gap-3">
@@ -32,10 +39,39 @@ export function Shell({ children }: { children: React.ReactNode }) {
             Export
           </Button>
 
-          <div className="flex items-center gap-2 rounded-full border bg-muted/50 px-2 py-1">
-            <div className="size-6 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
-            <span className="text-sm font-medium">Ana</span>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-full border bg-muted/50 px-2 py-1 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <div className="size-6 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
+                <span className="text-sm font-medium">User</span>
+              </button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel className="flex items-center gap-3 py-2">
+                <div className="size-9 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">User</span>
+                  <span className="text-xs text-muted-foreground">user@productshow.app</span>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/account" className="flex items-center gap-2">
+                  <UserCircle className="size-4" />
+                  Account
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="flex items-center gap-2 text-destructive focus:text-destructive">
+                <SignOut className="size-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
