@@ -60,6 +60,10 @@ import { Button } from '@product-show/ui/components/button'
 import { cn } from '@product-show/ui/lib/utils'
 ```
 
+## Monorepo resolution note
+
+Because Vite in `apps/web` resolves imports inside `packages/ui` from the app root, any npm dependency that `packages/ui` uses in shared components (such as `radix-ui`) must also be declared in `apps/web/package.json`. Always verify `pnpm dev` after adding a new dependency to `packages/ui`.
+
 ## Do's and don'ts
 
 - Do use `radix-ui` imports for `Slot` and future primitives.

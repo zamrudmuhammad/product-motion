@@ -121,3 +121,4 @@ Key conventions all agents must follow when adding or editing UI components:
 - **Button component** must use the existing `radix-nova` implementation (`data-slot`, `data-variant`, `data-size`, `rounded-lg`, `h-8`, etc.).
 - **Cursor**: buttons and `[role="button"]` use `cursor: pointer` (`--pointer` flag).
 - When adding new shadcn components, prefer `pnpm dlx shadcn@latest add <component>` from within the appropriate workspace and verify that the output matches the `radix-nova` style. If the CLI is unavailable, manually copy the `radix-nova` version from the shadcn registry.
+- When `packages/ui` adds a dependency that is used inside shared components (e.g. `radix-ui`), also add it to `apps/web/package.json` so Vite can resolve it from the app root. Always rerun `pnpm install` and restart `pnpm dev`.
