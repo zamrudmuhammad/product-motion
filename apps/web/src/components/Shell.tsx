@@ -17,7 +17,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-14 items-center justify-between bg-[#fbfbfb] px-4 lg:px-6">
+      <header className="flex h-14 items-center justify-between bg-[#f5f5f5] px-4 lg:px-6">
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2">
             <span className="text-base font-semibold tracking-tight">Product Show</span>
