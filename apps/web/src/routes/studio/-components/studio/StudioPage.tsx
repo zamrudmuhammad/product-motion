@@ -11,15 +11,19 @@
  *         the verdict, and DESIGN.md.
  */
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   ArrowCounterClockwise,
+  ArrowsClockwise,
+  ArrowsLeftRight,
+  CaretDown,
   CaretRight,
   Clock,
   DotsSixVertical,
   Gear,
   Image,
+  Minus,
   Star,
   X,
   Layout,
@@ -279,12 +283,34 @@ function PropertiesPanel() {
 
 function BackgroundTabs() {
   const [tab, setTab] = useState<'solid' | 'gradient' | 'image'>('solid')
+  const [solidHex, setSolidHex] = useState('000000')
+  const colorInputRef = useRef<HTMLInputElement>(null)
 
   const tabs = [
     { id: 'solid' as const, label: 'Solid' },
     { id: 'gradient' as const, label: 'Gradient' },
     { id: 'image' as const, label: 'Image' },
   ]
+
+  // hitam → putih → berwarna — estetik tapi lebih vivid (naik saturasi, tetap harmonis)
+  const solidSwatches = [
+    '#0A0A0A', // ink
+    '#FFFFFF', // pure white
+    '#E07A5F', // terracotta vivid
+    '#E8A87C', // caramel vivid
+    '#DDB86A', // honey / sand vivid
+    '#6BCB8A', // sage vivid
+    '#5EB1D6', // sky vivid
+    '#6B8AFF', // blue vivid
+    '#A78BDB', // lavender vivid
+    '#E07AA8', // rose vivid
+    '#9A9590', // warm taupe
+    '#F2F0ED', // linen
+  ]
+
+  const normalizedHex = solidHex.startsWith('#') ? solidHex : `#${solidHex}`
+  const isValidHex = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(normalizedHex)
+  const previewColor = isValidHex ? normalizedHex : '#000000'
 
   return (
     <div className="space-y-3">
@@ -295,7 +321,7 @@ function BackgroundTabs() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex-1 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors ${
               tab === t.id
                 ? 'bg-white text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -308,53 +334,108 @@ function BackgroundTabs() {
 
       {/* Solid */}
       {tab === 'solid' && (
-        <div className="grid grid-cols-4 gap-2">
-          <button
-            type="button"
-            aria-label="Black"
-            className="size-10 rounded-xl border border-border bg-black transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="White"
-            className="size-10 rounded-xl border border-border bg-white transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="Peach gradient"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-rose-200 to-orange-100 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="Sky gradient"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-sky-200 to-indigo-100 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
+        <div className="space-y-3">
+          <div className="grid grid-cols-6 gap-2">
+            {solidSwatches.map((c) => {
+              const active = isValidHex && normalizedHex.toLowerCase() === c.toLowerCase()
+              const isWhite = c.toLowerCase() === '#ffffff'
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-label={c}
+                  onClick={() => setSolidHex(c.replace('#', ''))}
+                  className={`aspect-square w-full rounded-[10px] transition-all hover:scale-[1.04] ${
+                    active ? 'ring-2 ring-foreground ring-offset-2 ring-offset-white' : ''
+                  } ${isWhite ? 'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]' : ''}`}
+                  style={{ background: c }}
+                />
+              )
+            })}
+          </div>
+
+          {/* Hex input + preview picker */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
+                #
+              </span>
+              <input
+                type="text"
+                value={solidHex.replace(/^#/, '').toUpperCase()}
+                onChange={(e) => {
+                  const v = e.target.value.replace(/[^0-9A-Fa-f]/g, '').slice(0, 6)
+                  setSolidHex(v)
+                }}
+                placeholder="000000"
+                maxLength={6}
+                spellCheck={false}
+                className="h-9 w-full rounded-lg border border-border bg-white pl-7 pr-3 text-xs font-medium uppercase tracking-widest outline-none placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-1 focus:ring-foreground"
+              />
+            </div>
+
+            <button
+              type="button"
+              aria-label="Pick custom color"
+              onClick={() => colorInputRef.current?.click()}
+              className="relative size-9 shrink-0 overflow-hidden rounded-lg border border-border shadow-sm transition-all hover:scale-[1.04] hover:border-muted-foreground"
+              style={{ background: previewColor }}
+              title="Pick color"
+            >
+              <span className="sr-only">Pick color</span>
+            </button>
+            <input
+              ref={colorInputRef}
+              type="color"
+              value={previewColor}
+              onChange={(e) => setSolidHex(e.target.value.replace('#', ''))}
+              className="sr-only pointer-events-none absolute h-0 w-0 opacity-0"
+              tabIndex={-1}
+              aria-hidden
+            />
+          </div>
+          <p className="text-[10px] leading-none text-muted-foreground">Solid · HEX · klik preview untuk color picker</p>
         </div>
       )}
 
-      {/* Gradient */}
+      {/* Gradient — 6 kolom, 3 baris: hitam-putih / 1 tone + putih / warna kuat */}
       {tab === 'gradient' && (
-        <div className="grid grid-cols-4 gap-2">
-          <button
-            type="button"
-            aria-label="Sunset"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-orange-400 via-pink-400 to-rose-400 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="Ocean"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-cyan-300 via-sky-400 to-indigo-400 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="Forest"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-emerald-300 via-teal-400 to-cyan-400 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
-          <button
-            type="button"
-            aria-label="Dusk"
-            className="size-10 rounded-xl border border-border bg-gradient-to-br from-violet-400 via-purple-400 to-indigo-500 transition-all hover:scale-[1.04] hover:border-muted-foreground"
-          />
+        <div className="space-y-3">
+          <div className="grid grid-cols-6 gap-2">
+            {[
+              // Baris 1 — hitam & putih: pekat (kiri) → tipis (kanan)
+              { name: 'Ink', bg: 'linear-gradient(135deg, #000000 0%, #1a1a1a 100%)' },
+              { name: 'Charcoal', bg: 'linear-gradient(135deg, #1e1e1e 0%, #4a4a4a 100%)' },
+              { name: 'Graphite', bg: 'linear-gradient(135deg, #4a4a4a 0%, #7a7a7a 100%)' },
+              { name: 'Stone', bg: 'linear-gradient(135deg, #7a7a7a 0%, #b0b0b0 100%)' },
+              { name: 'Fog', bg: 'linear-gradient(135deg, #b0b0b0 0%, #d9d9d9 100%)' },
+              { name: 'Mist', bg: 'linear-gradient(135deg, #d9d9d9 0%, #ffffff 100%)' },
+              // Baris 2 — 1 tone + putih (soft pastel)
+              { name: 'Peach Soft', bg: 'linear-gradient(135deg, #ffcfb3 0%, #ffffff 100%)' },
+              { name: 'Rose Soft', bg: 'linear-gradient(135deg, #ffc8d2 0%, #ffffff 100%)' },
+              { name: 'Sky Soft', bg: 'linear-gradient(135deg, #bde0fe 0%, #ffffff 100%)' },
+              { name: 'Mint Soft', bg: 'linear-gradient(135deg, #caffbf 0%, #ffffff 100%)' },
+              { name: 'Lavender Soft', bg: 'linear-gradient(135deg, #e0c3fc 0%, #ffffff 100%)' },
+              { name: 'Butter Soft', bg: 'linear-gradient(135deg, #fdffb6 0%, #ffffff 100%)' },
+              // Baris 3 — warna lebih kuat
+              { name: 'Sunset', bg: 'linear-gradient(135deg, #ff7e5f 0%, #feb47b 100%)' },
+              { name: 'Ocean', bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
+              { name: 'Aurora', bg: 'linear-gradient(135deg, #0ba360 0%, #3cba92 100%)' },
+              { name: 'Berry', bg: 'linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%)' },
+              { name: 'Dusk', bg: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
+              { name: 'Citrus', bg: 'linear-gradient(135deg, #f6d365 0%, #fda085 100%)' },
+            ].map((g) => (
+              <button
+                key={g.name}
+                type="button"
+                aria-label={g.name}
+                title={g.name}
+                className="aspect-square w-full rounded-[10px] transition-all hover:scale-[1.04]"
+                style={{ background: g.bg }}
+              />
+            ))}
+          </div>
+          <CustomGradientEditor />
         </div>
       )}
 
@@ -398,6 +479,276 @@ function BackgroundTabs() {
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+function CustomGradientEditor() {
+  type Stop = { id: string; pos: number; color: string; opacity: number }
+  const [type, setType] = useState<'linear' | 'radial'>('linear')
+  const [angle, setAngle] = useState(90)
+  const [stops, setStops] = useState<Stop[]>([
+    { id: '1', pos: 0, color: '#0A0A0A', opacity: 100 },
+    { id: '2', pos: 100, color: '#999999', opacity: 100 },
+  ])
+  const [selectedId, setSelectedId] = useState('1')
+  const barRef = useRef<HTMLDivElement>(null)
+  const draggingId = useRef<string | null>(null)
+
+  const hexToRgba = (hex: string, opacity: number) => {
+    const h = hex.replace('#', '')
+    const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h
+    const n = parseInt(full, 16)
+    const r = (n >> 16) & 255
+    const g = (n >> 8) & 255
+    const b = n & 255
+    const a = Math.max(0, Math.min(100, opacity)) / 100
+    return a === 1 ? `rgb(${r} ${g} ${b})` : `rgba(${r},${g},${b},${a})`
+  }
+
+  const sorted = [...stops].sort((a, b) => a.pos - b.pos)
+  const gradientCss =
+    type === 'linear'
+      ? `linear-gradient(${angle}deg, ${sorted.map((s) => `${hexToRgba(s.color, s.opacity)} ${s.pos}%`).join(', ')})`
+      : `radial-gradient(circle at 50% 50%, ${sorted.map((s) => `${hexToRgba(s.color, s.opacity)} ${s.pos}%`).join(', ')})`
+
+  const updateStop = (id: string, patch: Partial<Stop>) =>
+    setStops((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
+
+  const addStop = () => {
+    const mid = sorted[Math.floor(sorted.length / 2)]
+    const newStop: Stop = {
+      id: Math.random().toString(36).slice(2, 7),
+      pos: 50,
+      color: mid?.color ?? '#FF0000',
+      opacity: 100,
+    }
+    // avoid overlap: nudge if 50 taken
+    if (sorted.some((s) => Math.abs(s.pos - 50) < 4)) newStop.pos = 52
+    setStops((p) => [...p, newStop].sort((a, b) => a.pos - b.pos))
+    setSelectedId(newStop.id)
+  }
+
+  const removeStop = (id: string) => {
+    if (stops.length <= 2) return
+    setStops((p) => p.filter((s) => s.id !== id))
+    if (selectedId === id) setSelectedId(sorted[0]?.id ?? stops[0].id)
+  }
+
+  const handleReverse = () => {
+    setStops((prev) => prev.map((s) => ({ ...s, pos: 100 - s.pos })).sort((a, b) => a.pos - b.pos))
+  }
+
+  const handleRotate = () => setAngle((a) => (a + 90) % 360)
+
+  // drag
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!draggingId.current || !barRef.current) return
+      const rect = barRef.current.getBoundingClientRect()
+      const thumbHalfPct = (11 / rect.width) * 100
+      const pct = Math.max(thumbHalfPct, Math.min(100 - thumbHalfPct, ((e.clientX - rect.left) / rect.width) * 100))
+      updateStop(draggingId.current, { pos: Math.round(pct) })
+    }
+    const onUp = () => {
+      draggingId.current = null
+      document.body.style.userSelect = ''
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+  }, [])
+
+  const onBarClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('[data-thumb]')) return
+    if (!barRef.current) return
+    const rect = barRef.current.getBoundingClientRect()
+    const thumbHalfPct = (9 / rect.width) * 100
+    const pct = Math.max(thumbHalfPct, Math.min(100 - thumbHalfPct, ((e.clientX - rect.left) / rect.width) * 100))
+    const newStop: Stop = {
+      id: Math.random().toString(36).slice(2, 7),
+      pos: Math.round(pct),
+      color: '#FF0000',
+      opacity: 100,
+    }
+    setStops((p) => [...p, newStop].sort((a, b) => a.pos - b.pos))
+    setSelectedId(newStop.id)
+  }
+
+  return (
+    <div className="text-card-foreground">
+      {/* header */}
+      <div className="mb-3 flex items-center justify-between">
+        <div className="relative">
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value as 'linear' | 'radial')}
+            className="appearance-none rounded-md border border-border bg-white py-1 pl-2.5 pr-6 text-xs font-medium text-foreground outline-none"
+          >
+            <option value="linear">Linear</option>
+            <option value="radial">Radial</option>
+          </select>
+          <CaretDown className="pointer-events-none absolute right-1.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" weight="fill" />
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleReverse}
+            title="Reverse"
+            className="flex size-7 items-center justify-center rounded-md border border-border bg-white text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ArrowsLeftRight className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleRotate}
+            title="Rotate 90°"
+            className="flex size-7 items-center justify-center rounded-md border border-border bg-white text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ArrowsClockwise className="size-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* gradient bar */}
+      <div
+        ref={barRef}
+        onClick={onBarClick}
+        className="relative mb-6 h-7 cursor-copy rounded-lg border border-border"
+        style={{ background: gradientCss }}
+      >
+        {/* checker behind for opacity demo */}
+        <div
+          className="pointer-events-none absolute inset-0 rounded-lg opacity-0"
+          style={{
+            backgroundImage:
+              'linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%)',
+            backgroundSize: '10px 10px',
+            backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0px',
+          }}
+        />
+        {sorted.map((s) => {
+          const selected = s.id === selectedId
+          const clampedLeft = Math.max(5, Math.min(95, s.pos))
+          return (
+            <button
+              key={s.id}
+              data-thumb
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault()
+                draggingId.current = s.id
+                setSelectedId(s.id)
+                document.body.style.userSelect = 'none'
+              }}
+              onClick={(e) => {
+                e.stopPropagation()
+                setSelectedId(s.id)
+              }}
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 cursor-grab active:cursor-grabbing"
+              style={{ left: `${clampedLeft}%` }}
+              aria-label={`Stop ${s.pos}%`}
+            >
+              <div
+                className={`size-[18px] rounded-[4px] border-2 shadow-[0_1px_6px_rgba(0,0,0,0.35)] transition-all ${
+                  selected ? 'border-primary ring-2 ring-primary/30 scale-110' : 'border-white'
+                }`}
+                style={{ background: s.color }}
+              />
+              <div
+                className={`mx-auto h-0 w-0 border-l-[5px] border-r-[5px] border-t-[5px] border-l-transparent border-r-transparent ${
+                  selected ? 'border-t-primary' : 'border-t-white'
+                } -mt-px drop-shadow`}
+              />
+            </button>
+          )
+        })}
+      </div>
+
+      {/* stops header */}
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[11px] font-medium text-foreground">Stops</span>
+        <button
+          type="button"
+          onClick={addStop}
+          className="flex size-6 items-center justify-center rounded-md border border-border bg-white text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Plus className="size-3.5" />
+        </button>
+      </div>
+
+      {/* stops list */}
+      <div className="divide-y divide-border rounded-lg border border-border">
+        {sorted.map((s) => {
+          const selected = s.id === selectedId
+          return (
+            <div
+              key={s.id}
+              onClick={() => setSelectedId(s.id)}
+              className={`flex items-center p-1.5 transition-colors ${
+                selected ? 'bg-muted/30' : 'hover:bg-muted/20'
+              }`}
+            >
+              <span className={`w-10 shrink-0 pl-1 text-center text-[11px] font-medium ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>
+                {s.pos}%
+              </span>
+
+              {/* color swatch + hex (digabung satu field) */}
+              <div className="flex h-6 items-stretch overflow-hidden rounded-md border border-border bg-white focus-within:border-foreground">
+                <label className="relative w-7 shrink-0 cursor-pointer border-r border-border bg-muted-foreground/15">
+                  <span className="absolute inset-0" style={{ background: s.color }} />
+                  <input
+                    type="color"
+                    value={s.color}
+                    onChange={(e) => updateStop(s.id, { color: e.target.value.toUpperCase() })}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                </label>
+                <input
+                  type="text"
+                  value={s.color.replace('#', '').toUpperCase()}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/[^0-9A-Fa-f]/g, '').slice(0, 6)
+                    if (v.length === 6 || v.length === 3) updateStop(s.id, { color: `#${v}` })
+                    else if (v.length === 0) updateStop(s.id, { color: '#000000' })
+                  }}
+                  className="w-[66px] border-0 bg-transparent px-1.5 text-[11px] font-medium uppercase tracking-wide outline-none placeholder:text-muted-foreground"
+                  spellCheck={false}
+                />
+              </div>
+
+              {/* opacity + % (digabung satu field) */}
+              <div className="flex h-6 items-stretch overflow-hidden rounded-md border border-border bg-white focus-within:border-foreground">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={s.opacity}
+                  onChange={(e) => updateStop(s.id, { opacity: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })}
+                  className="w-10 border-0 bg-transparent px-1 text-center text-[11px] font-medium outline-none placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="flex items-center border-l border-border pr-1.5 pl-1 text-[9px] text-muted-foreground">%</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeStop(s.id)
+                }}
+                disabled={stops.length <= 2}
+                className="ml-auto rounded p-1 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              >
+                <Minus className="size-3.5" weight="bold" />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+
     </div>
   )
 }
