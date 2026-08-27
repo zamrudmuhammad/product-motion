@@ -1,4 +1,5 @@
 import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
+import { shouldShowBrandLogo } from '../layout-items'
 import type { TemplateProps, ProductItemData, TemplateElementLayout } from '../types'
 
 const DEFAULT_PRODUCTS: ProductItemData[] = [
@@ -25,14 +26,15 @@ const DEFAULT_PRODUCTS: ProductItemData[] = [
 const DEFAULT_LAYOUT: TemplateElementLayout = {
   slots: {
     title: 'header',
-    brand_logo: 'footer',
-    product_headline: 'product_card',
+    logo: 'footer',
+    product_info: 'product_card',
     clipart_badge: 'product_card',
     product_desc: 'product_card',
   },
   clipartBadge: 'none',
   customTitleText: 'Accessories',
   customBrandText: 'COMPLEX',
+  brandMarkMode: 'text',
 }
 
 function easeInOutCubic(t: number): number {
@@ -63,10 +65,11 @@ export function ShuffleOneTemplate({
   const titleText = layoutConfig?.customTitleText || 'Accessories'
   const brandText = layoutConfig?.customBrandText || 'COMPLEX'
   const brandLogoImage = layoutConfig?.brandLogoImage
+  const showBrandLogo = layoutConfig ? shouldShowBrandLogo(layoutConfig) : false
 
   const titleZone = layoutConfig?.slots?.title || 'header'
-  const brandZone = layoutConfig?.slots?.brand_logo || 'footer'
-  const productInfoZone = layoutConfig?.slots?.product_headline || 'product_card'
+  const brandZone = layoutConfig?.slots?.logo || 'footer'
+  const productInfoZone = layoutConfig?.slots?.product_info || 'product_card'
   const clipartZone = layoutConfig?.slots?.clipart_badge || 'product_card'
   const clipartBadge = layoutConfig?.clipartBadge || 'none'
   const zoneSpacing = layoutConfig?.zoneSpacing || 'spread'
@@ -88,7 +91,7 @@ export function ShuffleOneTemplate({
             <ClipartBadgeRenderer badge={clipartBadge} />
           )}
           {brandZone === 'header' && (
-            brandLogoImage ? (
+            showBrandLogo && brandLogoImage ? (
               <img
                 src={brandLogoImage}
                 alt="Brand Logo"
@@ -191,7 +194,8 @@ export function ShuffleOneTemplate({
                   showTitleInside={titleZone === 'product_card'}
                   showInfoInside={productInfoZone === 'product_card'}
                   titleText={titleText}
-                  brandLogoImage={brandZone === 'product_card' ? brandLogoImage : undefined}
+                  brandLogoImage={brandZone === 'product_card' && showBrandLogo ? brandLogoImage : undefined}
+                  brandText={brandZone === 'product_card' && !showBrandLogo ? brandText : undefined}
                   clipartBadge={clipartZone === 'product_card' ? clipartBadge : 'none'}
                 />
               </div>
@@ -227,14 +231,13 @@ export function ShuffleOneTemplate({
           )}
 
           {brandZone === 'footer' && (
-            brandLogoImage ? (
+            showBrandLogo && brandLogoImage ? (
               <div className="flex items-center justify-center">
                 <img
                   src={brandLogoImage}
                   alt="Brand Logo"
                   className="h-8 max-w-[140px] object-contain drop-shadow-md brightness-100"
                   onError={(e) => {
-                    // Fallback jika blob url/image gagal render
                     e.currentTarget.style.display = 'none'
                   }}
                 />
@@ -290,6 +293,7 @@ function ShuffleProductCard({
   showInfoInside = true,
   titleText = '',
   brandLogoImage,
+  brandText,
   clipartBadge = 'none',
 }: {
   item: ProductItemData
@@ -298,6 +302,7 @@ function ShuffleProductCard({
   showInfoInside?: boolean
   titleText?: string
   brandLogoImage?: string
+  brandText?: string
   clipartBadge?: string
 }) {
   return (
@@ -340,6 +345,10 @@ function ShuffleProductCard({
             alt="Logo"
             className="max-h-4 max-w-[60px] object-contain"
           />
+        ) : brandText ? (
+          <span className="text-[9px] font-black uppercase tracking-widest text-black/80">
+            {brandText}
+          </span>
         ) : (
           <div />
         )}

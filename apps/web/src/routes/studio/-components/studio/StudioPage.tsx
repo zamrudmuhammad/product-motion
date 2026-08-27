@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
 import {
@@ -6,12 +6,15 @@ import {
   LeftPanel,
   RightPanel,
   TimelinePanel,
+  clampDurationSec,
+  type PreviewFps,
 } from './editor'
 import { FeedbackView } from './feedback/FeedbackView'
 import { OverviewView } from './overview/OverviewView'
 import { ProjectsView } from './projects/ProjectsView'
 import {
   migrateLayoutConfig,
+  TEMPLATE_REGISTRY,
   type ProductItemData,
   type TemplateElementLayout,
 } from './editor/templates-engine'
@@ -40,16 +43,28 @@ const INITIAL_PRODUCTS: ProductItemData[] = [
 const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = {
   slots: {
     title: 'header',
-    brand_logo: 'footer',
-    product_headline: 'product_card',
+    logo: 'footer',
+    product_info: 'product_card',
   },
   clipartBadge: 'none',
   customTitleText: 'Accessories',
   customBrandText: 'COMPLEX',
+  brandMarkMode: 'text',
 }
 
 const STORAGE_KEY_PRODUCTS = 'product_show_studio_products'
 const STORAGE_KEY_LAYOUT = 'product_show_studio_layout'
+const STORAGE_KEY_PREVIEW_FPS = 'product_show_studio_preview_fps'
+
+function readPreviewFps(): PreviewFps {
+  if (typeof window === 'undefined') return 60
+  try {
+    const saved = Number(localStorage.getItem(STORAGE_KEY_PREVIEW_FPS))
+    return saved === 30 ? 30 : 60
+  } catch {
+    return 60
+  }
+}
 
 export function StudioPage() {
   const [activeTab, setActiveTab] = useState<StudioTabId>('editor')
@@ -81,7 +96,10 @@ export function StudioPage() {
 
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
-  const durationSec = 6
+  const [previewFps, setPreviewFps] = useState<PreviewFps>(readPreviewFps)
+  const [durationSec, setDurationSec] = useState(
+    () => TEMPLATE_REGISTRY['shuffle-one']?.durationSec ?? 6,
+  )
 
   // Auto-sync products to LocalStorage
   useEffect(() => {
@@ -100,6 +118,14 @@ export function StudioPage() {
       console.warn('Gagal menyimpan layout config ke LocalStorage', e)
     }
   }, [layoutConfig])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_PREVIEW_FPS, String(previewFps))
+    } catch (e) {
+      console.warn('Gagal menyimpan preview FPS ke LocalStorage', e)
+    }
+  }, [previewFps])
 
   // Product CRUD State Handlers
   const handleUpdateProduct = (id: string, patch: Partial<ProductItemData>) => {
@@ -130,18 +156,47 @@ export function StudioPage() {
     setLayoutConfig((prev) => ({ ...prev, ...patch }))
   }
 
+  const applyDuration = (next: number) => {
+    const duration = clampDurationSec(next)
+    setDurationSec(duration)
+    setCurrentTimeSec((prev) => (prev >= duration ? 0 : prev))
+  }
+
+  const handleSelectTemplate = (templateId: string) => {
+    setActiveTemplateId(templateId)
+    applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6)
+  }
+
   // Timeline Playback Loop
   useEffect(() => {
     if (!isPlaying) return
-    const stepMs = 50
-    const interval = setInterval(() => {
-      setCurrentTimeSec((prev) => {
-        const next = prev + stepMs / 1000
-        return next >= durationSec ? 0 : next
-      })
-    }, stepMs)
-    return () => clearInterval(interval)
-  }, [isPlaying, durationSec])
+
+    const frameDur = 1 / previewFps
+    let rafId = 0
+    let lastMs = performance.now()
+    let carrySec = 0
+
+    const tick = (nowMs: number) => {
+      const elapsed = Math.min(0.1, (nowMs - lastMs) / 1000)
+      lastMs = nowMs
+      carrySec += elapsed
+
+      if (carrySec >= frameDur) {
+        const steps = Math.floor(carrySec / frameDur)
+        carrySec -= steps * frameDur
+        const delta = steps * frameDur
+        setCurrentTimeSec((prev) => {
+          const next = prev + delta
+          return next >= durationSec ? next % durationSec : next
+        })
+      }
+
+      rafId = requestAnimationFrame(tick)
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [isPlaying, durationSec, previewFps])
 
   const handleSelectTab = (newTab: StudioTabId) => {
     if (newTab === activeTab) return
@@ -191,7 +246,7 @@ export function StudioPage() {
               />
               <RightPanel
                 selectedTemplateId={activeTemplateId}
-                onSelectTemplate={setActiveTemplateId}
+                onSelectTemplate={handleSelectTemplate}
               />
             </div>
           ) : (
@@ -207,13 +262,24 @@ export function StudioPage() {
       </div>
 
       {displayTab === 'editor' && (
-        <TimelinePanel
-          currentTimeSec={currentTimeSec}
-          durationSec={durationSec}
-          isPlaying={isPlaying}
-          onTogglePlay={() => setIsPlaying((p) => !p)}
-          onSeek={(time) => setCurrentTimeSec(time)}
-        />
+        <div
+          className={`transition-all duration-150 ease-out ${
+            fadeState === 'in'
+              ? 'opacity-100 translate-y-0 scale-100'
+              : 'opacity-0 translate-y-1 scale-[0.995] pointer-events-none'
+          }`}
+        >
+          <TimelinePanel
+            currentTimeSec={currentTimeSec}
+            durationSec={durationSec}
+            isPlaying={isPlaying}
+            previewFps={previewFps}
+            onPreviewFpsChange={setPreviewFps}
+            onDurationChange={applyDuration}
+            onTogglePlay={() => setIsPlaying((p) => !p)}
+            onSeek={(time) => setCurrentTimeSec(time)}
+          />
+        </div>
       )}
     </div>
   )

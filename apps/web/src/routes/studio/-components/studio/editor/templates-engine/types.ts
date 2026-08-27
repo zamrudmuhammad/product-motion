@@ -14,9 +14,9 @@ export type CanvasZone = 'header' | 'product_card' | 'footer' | 'hidden'
 export type LayoutItemId =
   | 'title'
   | 'clipart_badge'
-  | 'product_headline'
+  | 'product_info'
   | 'product_desc'
-  | 'brand_logo'
+  | 'logo'
 
 export interface LayoutItemDescriptor {
   id: LayoutItemId
@@ -29,13 +29,17 @@ export type ClipartBadge = 'none' | 'best_seller' | 'new_arrival' | 'discount_50
 
 export type ZoneSpacingMode = 'spread' | 'compact'
 
+export type BrandMarkMode = 'logo' | 'text'
+
 export interface TemplateElementLayout {
   slots: Partial<Record<LayoutItemId, CanvasZone>>
   customTitleText?: string
   customBrandText?: string
   brandLogoImage?: string
+  brandMarkMode?: BrandMarkMode
   clipartBadge: ClipartBadge
   zoneSpacing?: ZoneSpacingMode
+  layoutOrder?: LayoutItemId[]
 }
 
 export interface ProductItemData {

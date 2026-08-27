@@ -744,6 +744,47 @@ export function RightPanel({
   onSelectTemplate,
 }: RightPanelProps) {
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
+  const panelScrollRef = useRef<HTMLDivElement>(null)
+  const panelScrollInnerRef = useRef<HTMLDivElement>(null)
+  const panelGutterRef = useRef<HTMLDivElement>(null)
+  const panelGutterSpacerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const content = panelScrollRef.current
+    const inner = panelScrollInnerRef.current
+    const gutter = panelGutterRef.current
+    const spacer = panelGutterSpacerRef.current
+    if (!content || !inner || !gutter || !spacer) return
+
+    let syncing = false
+    const updateSpacer = () => {
+      spacer.style.height = `${content.scrollHeight}px`
+    }
+    const onContentScroll = () => {
+      if (syncing) return
+      syncing = true
+      gutter.scrollTop = content.scrollTop
+      syncing = false
+    }
+    const onGutterScroll = () => {
+      if (syncing) return
+      syncing = true
+      content.scrollTop = gutter.scrollTop
+      syncing = false
+    }
+
+    updateSpacer()
+    const ro = new ResizeObserver(updateSpacer)
+    ro.observe(content)
+    ro.observe(inner)
+    content.addEventListener('scroll', onContentScroll, { passive: true })
+    gutter.addEventListener('scroll', onGutterScroll, { passive: true })
+    return () => {
+      ro.disconnect()
+      content.removeEventListener('scroll', onContentScroll)
+      gutter.removeEventListener('scroll', onGutterScroll)
+    }
+  }, [])
 
   const categories: { id: TemplateCategory; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -760,8 +801,13 @@ export function RightPanel({
       : TEMPLATE_LIST.filter((t) => t.category === selectedCategory)
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col overflow-hidden rounded-t-lg bg-[#f5f5f5]">
-      <div className="space-y-3 overflow-y-auto p-3 pt-0 pr-0 pl-0">
+    <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-t-lg">
+      <div
+        ref={panelScrollRef}
+        className="h-full overflow-y-auto p-3 pt-0 pr-0 pl-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
+      <div ref={panelScrollInnerRef} className="space-y-3">
         <AccordionSection
           title={`Templates (${filteredTemplates.length})`}
           icon={<Layout className="size-4" />}
@@ -802,6 +848,14 @@ export function RightPanel({
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>
           <BackgroundTabs />
         </AccordionSection>
+      </div>
+      </div>
+      </div>
+      <div
+        ref={panelGutterRef}
+        className="w-2.5 shrink-0 overflow-y-auto overflow-x-hidden [overflow-anchor:none] [scrollbar-color:rgba(0,0,0,0.28)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/25 [&::-webkit-scrollbar-track]:bg-transparent"
+      >
+        <div ref={panelGutterSpacerRef} aria-hidden className="w-px" />
       </div>
     </aside>
   )
