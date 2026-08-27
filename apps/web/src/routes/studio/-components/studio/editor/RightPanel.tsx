@@ -11,7 +11,6 @@ import {
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
-import { CopyAccordion } from './copy/CopyAccordion'
 import {
   TEMPLATE_LIST,
   type CopyItemId,
@@ -861,14 +860,9 @@ export function RightPanel({
         <LayoutOrganizer
           layoutConfig={layoutConfig}
           onUpdateLayout={onUpdateLayout}
+          onHighlightCopy={onHighlightCopy}
           scrollRef={panelScrollRef}
           gutterRef={panelGutterRef}
-        />
-
-        <CopyAccordion
-          layoutConfig={layoutConfig}
-          onUpdateLayout={onUpdateLayout}
-          onHighlightCopy={onHighlightCopy}
         />
 
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>

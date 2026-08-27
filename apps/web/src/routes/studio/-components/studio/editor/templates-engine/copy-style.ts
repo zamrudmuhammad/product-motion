@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { CopyCase, CopyItemId, CopyStyle, TemplateElementLayout } from './types'
+import type { CanvasZone, CopyCase, CopyItemId, CopyStyle, TemplateElementLayout } from './types'
 
 export const COPY_FONT_OPTIONS = [
   { id: 'DM Sans Variable, sans-serif', label: 'DM Sans' },
@@ -71,6 +71,32 @@ export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
     color: '#FFFFFF',
     display: 'button',
   },
+  product_headline: {
+    fontFamily: 'DM Sans Variable, sans-serif',
+    fontWeight: 700,
+    fontSize: 9,
+    lineHeight: 'auto',
+    letterSpacingPct: 0,
+    align: 'left',
+    valign: 'top',
+    decoration: 'none',
+    textCase: 'uppercase',
+    color: '#000000',
+    display: 'text',
+  },
+  product_desc: {
+    fontFamily: 'DM Sans Variable, sans-serif',
+    fontWeight: 500,
+    fontSize: 10,
+    lineHeight: 'auto',
+    letterSpacingPct: 0,
+    align: 'left',
+    valign: 'top',
+    decoration: 'none',
+    textCase: 'none',
+    color: '#525252',
+    display: 'text',
+  },
 }
 
 export function resolveCopyStyle(
@@ -87,6 +113,35 @@ export function formatCopyText(text: string, textCase: CopyCase = 'none') {
     return text.replace(/\S+/g, (word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
   }
   return text
+}
+
+export function productTypeInherit(zone: CanvasZone): Record<
+  'product_headline' | 'product_desc',
+  { fontWeight: number; fontSize: number; color: string }
+> {
+  if (zone === 'product_card') {
+    return {
+      product_headline: { fontWeight: 700, fontSize: 9, color: '#000000' },
+      product_desc: { fontWeight: 500, fontSize: 10, color: '#525252' },
+    }
+  }
+  return {
+    product_headline: { fontWeight: 700, fontSize: 14, color: '#FFFFFF' },
+    product_desc: { fontWeight: 500, fontSize: 12, color: '#CCCCCC' },
+  }
+}
+
+export function copyTypeOverrideCss(
+  id: CopyItemId,
+  layout?: TemplateElementLayout,
+): CSSProperties | undefined {
+  const patch = layout?.copyStyles?.[id]
+  if (!patch) return undefined
+  return {
+    fontWeight: patch.fontWeight,
+    fontSize: patch.fontSize ? `${patch.fontSize}px` : undefined,
+    color: patch.color,
+  }
 }
 
 export function copyStyleToCss(style: CopyStyle): CSSProperties {

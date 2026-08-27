@@ -32,7 +32,7 @@ export type ZoneSpacingMode = 'spread' | 'compact'
 
 export type BrandMarkMode = 'logo' | 'text'
 
-export type CopyItemId = 'title' | 'cta' | 'clipart_badge'
+export type CopyItemId = 'title' | 'cta' | 'clipart_badge' | 'product_headline' | 'product_desc'
 
 export type CopyAlign = 'left' | 'center' | 'right' | 'justify'
 

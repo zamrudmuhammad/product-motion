@@ -1,5 +1,5 @@
 import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
-import { copyStyleToCss, formatCopyText, resolveCopyStyle } from '../copy-style'
+import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveCopyStyle } from '../copy-style'
 import { itemsInZone, shouldShowBrandLogo } from '../layout-items'
 import type {
   CopyItemId,
@@ -54,15 +54,17 @@ function easeInOutCubic(t: number): number {
 function CopyEditRing({
   id,
   highlightedCopyId,
+  className = 'inline-flex w-fit',
   children,
 }: {
   id: CopyItemId
   highlightedCopyId?: CopyItemId | null
+  className?: string
   children: ReactNode
 }) {
   if (highlightedCopyId !== id) return children
   return (
-    <div className="relative inline-flex w-fit">
+    <div className={`relative ${className}`}>
       {children}
       <span className="pointer-events-none absolute -top-1 -left-1 size-2.5 border-t-2 border-l-2 border-red-500" />
       <span className="pointer-events-none absolute -top-1 -right-1 size-2.5 border-t-2 border-r-2 border-red-500" />
@@ -310,17 +312,21 @@ function BrandMark({
 function ProductInfoBlock({
   product,
   tone,
+  layout,
 }: {
   product?: ProductItemData
   tone: 'media' | 'card'
+  layout?: TemplateElementLayout
 }) {
+  const headlineCss = copyTypeOverrideCss('product_headline', layout)
+  const descCss = copyTypeOverrideCss('product_desc', layout)
   if (tone === 'card') {
     return (
       <div className="min-w-0 flex-1 pr-1">
-        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black">
+        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black" style={headlineCss}>
           {product?.headline || 'BRAND'}
         </p>
-        <p className="truncate text-[10px] font-medium text-neutral-600">
+        <p className="truncate text-[10px] font-medium text-neutral-600" style={descCss}>
           {product?.description || 'Product Name'}
         </p>
       </div>
@@ -328,11 +334,13 @@ function ProductInfoBlock({
   }
   return (
     <div className="text-center">
-      <p className="text-sm font-bold uppercase tracking-wider text-white drop-shadow-sm">
+      <p className="text-sm font-bold uppercase tracking-wider text-white drop-shadow-sm" style={headlineCss}>
         {product?.headline}
       </p>
       {product?.description && (
-        <p className="text-xs font-medium text-white/80">{product.description}</p>
+        <p className="text-xs font-medium text-white/80" style={descCss}>
+          {product.description}
+        </p>
       )}
     </div>
   )
@@ -377,7 +385,13 @@ function MediaZoneItem({
     )
   }
   if (id === 'logo') return <BrandMark ctx={ctx} size={size} />
-  if (id === 'product_info') return <ProductInfoBlock product={ctx.product} tone="media" />
+  if (id === 'product_info') {
+    return (
+      <CopyEditRing id="product_headline" highlightedCopyId={ctx.highlightedCopyId}>
+        <ProductInfoBlock product={ctx.product} tone="media" layout={ctx.layout} />
+      </CopyEditRing>
+    )
+  }
   if (id === 'cta') {
     return (
       <CopyEditRing id="cta" highlightedCopyId={ctx.highlightedCopyId}>
@@ -522,7 +536,17 @@ function ShuffleProductCard({
       )
     }
     if (id === 'logo') return <BrandMark ctx={ctx} size="card" />
-    if (id === 'product_info') return <ProductInfoBlock product={item} tone="card" />
+    if (id === 'product_info') {
+      return (
+        <CopyEditRing
+          id="product_headline"
+          highlightedCopyId={highlightedCopyId}
+          className="min-w-0 flex-1"
+        >
+          <ProductInfoBlock product={item} tone="card" layout={layout} />
+        </CopyEditRing>
+      )
+    }
     if (id === 'cta') {
       if (isBackground) return null
       return ctaText ? (

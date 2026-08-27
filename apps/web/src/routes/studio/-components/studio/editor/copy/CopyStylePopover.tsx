@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   AlignLeft,
   AlignRight,
+  Faders,
   TextAlignCenter,
   TextAlignJustify,
   TextStrikethrough,
@@ -64,7 +65,7 @@ export function CopyStylePopover({
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const style = resolveCopyStyle(itemId, layoutConfig)
-  const showDisplay = itemId !== 'clipart_badge'
+  const showDisplay = itemId !== 'clipart_badge' && itemId !== 'product_headline' && itemId !== 'product_desc'
 
   const patchStyle = (next: Partial<CopyStyle>) => {
     onUpdateLayout({
@@ -301,5 +302,48 @@ export function CopyStylePopover({
       </div>
     </div>,
     document.body,
+  )
+}
+
+export function CopyStyleTrigger({
+  itemId,
+  openId,
+  onToggle,
+  layoutConfig,
+  onUpdateLayout,
+}: {
+  itemId: CopyItemId
+  openId: CopyItemId | null
+  onToggle: (id: CopyItemId) => void
+  layoutConfig: TemplateElementLayout
+  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+}) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => onToggle(itemId)}
+        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground ${
+          openId === itemId ? 'text-foreground' : ''
+        }`}
+        aria-label="Typography"
+        title="Typography"
+      >
+        <Faders className="size-3.5" />
+      </button>
+      {openId === itemId && buttonRef.current && (
+        <CopyStylePopover
+          itemId={itemId}
+          layoutConfig={layoutConfig}
+          onUpdateLayout={onUpdateLayout}
+          anchor={buttonRef.current}
+          onClose={() => onToggle(itemId)}
+        />
+      )}
+    </>
   )
 }
