@@ -1,11 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  AlignBottom,
-  AlignCenterVertical,
   AlignLeft,
   AlignRight,
-  AlignTop,
   TextAlignCenter,
   TextAlignJustify,
   TextStrikethrough,
@@ -13,6 +10,8 @@ import {
 } from '@phosphor-icons/react'
 import {
   COPY_FONT_OPTIONS,
+  COPY_LINE_HEIGHT_OPTIONS,
+  COPY_SIZE_OPTIONS,
   COPY_WEIGHT_OPTIONS,
   resolveCopyStyle,
   type CopyAlign,
@@ -21,7 +20,6 @@ import {
   type CopyDisplay,
   type CopyItemId,
   type CopyStyle,
-  type CopyVAlign,
   type TemplateElementLayout,
 } from '../templates-engine'
 
@@ -106,6 +104,21 @@ export function CopyStylePopover({
   }, [anchor, onClose])
 
   const label = itemId === 'title' ? 'Title' : itemId === 'cta' ? 'CTA' : 'Badge'
+  const sizeOptions = (COPY_SIZE_OPTIONS as readonly number[]).includes(style.fontSize)
+    ? [...COPY_SIZE_OPTIONS]
+    : [...COPY_SIZE_OPTIONS, style.fontSize].sort((a, b) => a - b)
+  const lineHeightValue = String(style.lineHeight)
+  const lineHeightOptions = COPY_LINE_HEIGHT_OPTIONS.some(
+    (option) => String(option.id) === lineHeightValue,
+  )
+    ? COPY_LINE_HEIGHT_OPTIONS
+    : [
+        ...COPY_LINE_HEIGHT_OPTIONS,
+        {
+          id: style.lineHeight,
+          label: style.lineHeight === 'auto' ? 'Auto' : `${style.lineHeight}×`,
+        },
+      ]
 
   return createPortal(
     <div
@@ -113,9 +126,28 @@ export function CopyStylePopover({
       className="fixed z-50 rounded-xl border border-border/60 bg-white p-2.5 shadow-lg"
       style={{ width: POPOVER_WIDTH }}
     >
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-[12px] font-semibold text-foreground">Typography</span>
-        <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+        {showDisplay ? (
+          <div className="flex rounded-md bg-muted p-0.5">
+            <SegButton
+              active={style.display === 'text'}
+              onClick={() => patchStyle({ display: 'text' as CopyDisplay })}
+              className="px-2"
+            >
+              Text
+            </SegButton>
+            <SegButton
+              active={style.display === 'button'}
+              onClick={() => patchStyle({ display: 'button' })}
+              className="px-2"
+            >
+              Btn
+            </SegButton>
+          </div>
+        ) : (
+          <span className="text-[10px] font-medium text-muted-foreground">{label}</span>
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -131,7 +163,7 @@ export function CopyStylePopover({
           ))}
         </select>
 
-        <div className="grid grid-cols-[1fr_52px] gap-1">
+        <div className="grid grid-cols-[1fr_64px] gap-1">
           <select
             value={style.fontWeight}
             onChange={(e) => patchStyle({ fontWeight: Number(e.target.value) })}
@@ -143,26 +175,36 @@ export function CopyStylePopover({
               </option>
             ))}
           </select>
-          <input
-            type="number"
-            min={8}
-            max={72}
+          <select
             value={style.fontSize}
-            onChange={(e) => patchStyle({ fontSize: Number(e.target.value) || 12 })}
+            onChange={(e) => patchStyle({ fontSize: Number(e.target.value) })}
             className="h-7 w-full rounded-md border border-border/70 bg-white px-1.5 text-[11px] outline-none"
-          />
+            aria-label="Font size"
+          >
+            {sizeOptions.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            onClick={() =>
-              patchStyle({ lineHeight: style.lineHeight === 'auto' ? 1.2 : 'auto' })
-            }
-            className="h-7 rounded-md border border-border/70 bg-white px-2 text-left text-[10px] text-muted-foreground"
+          <select
+            value={lineHeightValue}
+            onChange={(e) => {
+              const value = e.target.value
+              patchStyle({ lineHeight: value === 'auto' ? 'auto' : Number(value) })
+            }}
+            className="h-7 rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
+            aria-label="Line height"
           >
-            LH {style.lineHeight === 'auto' ? 'Auto' : style.lineHeight}
-          </button>
+            {lineHeightOptions.map((option) => (
+              <option key={String(option.id)} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
           <input
             type="number"
             value={style.letterSpacingPct}
@@ -188,24 +230,6 @@ export function CopyStylePopover({
                 key={id}
                 active={style.align === id}
                 onClick={() => patchStyle({ align: id as CopyAlign })}
-              >
-                {icon}
-              </SegButton>
-            ))}
-          </div>
-          <div className="flex rounded-md bg-muted p-0.5">
-            {(
-              [
-                ['top', <AlignTop key="t" className="size-3.5" />],
-                ['middle', <AlignCenterVertical key="m" className="size-3.5" />],
-                ['bottom', <AlignBottom key="b" className="size-3.5" />],
-              ] as const
-            ).map(([id, icon]) => (
-              <SegButton
-                key={id}
-                active={style.valign === id}
-                onClick={() => patchStyle({ valign: id as CopyVAlign })}
-                className="flex-none px-1"
               >
                 {icon}
               </SegButton>
@@ -273,24 +297,6 @@ export function CopyStylePopover({
               {style.color}
             </span>
           </div>
-          {showDisplay && (
-            <div className="flex rounded-md bg-muted p-0.5">
-              <SegButton
-                active={style.display === 'text'}
-                onClick={() => patchStyle({ display: 'text' as CopyDisplay })}
-                className="px-1.5"
-              >
-                Text
-              </SegButton>
-              <SegButton
-                active={style.display === 'button'}
-                onClick={() => patchStyle({ display: 'button' })}
-                className="px-1.5"
-              >
-                Btn
-              </SegButton>
-            </div>
-          )}
         </div>
       </div>
     </div>,

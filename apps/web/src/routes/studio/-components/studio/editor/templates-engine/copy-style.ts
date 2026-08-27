@@ -17,11 +17,25 @@ export const COPY_WEIGHT_OPTIONS = [
   { id: 900, label: 'Black' },
 ] as const
 
+export const COPY_SIZE_OPTIONS = [
+  10, 11, 12, 13, 14, 15, 16, 20, 24, 32, 36, 40, 48, 64, 96, 128,
+] as const
+
+export const COPY_LINE_HEIGHT_OPTIONS = [
+  { id: 'auto', label: 'Auto' },
+  { id: 1, label: '1×' },
+  { id: 1.2, label: '1.2×' },
+  { id: 1.4, label: '1.4×' },
+  { id: 1.5, label: '1.5×' },
+  { id: 1.75, label: '1.75×' },
+  { id: 2, label: '2×' },
+] as const
+
 export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
   title: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 700,
-    fontSize: 22,
+    fontSize: 24,
     lineHeight: 'auto',
     letterSpacingPct: 0,
     align: 'center',

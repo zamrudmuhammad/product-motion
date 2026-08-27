@@ -18,93 +18,36 @@ export function TemplateRenderer({
   currentTimeSec,
   durationSec,
   isPlaying,
+  highlightedCopyId,
+  copyHighlightKey,
 }: TemplateProps & { templateId: string }) {
+  const shared = {
+    aspectRatio,
+    products,
+    layoutConfig,
+    backgroundStyle,
+    currentTimeSec,
+    durationSec,
+    isPlaying,
+    highlightedCopyId,
+    copyHighlightKey,
+  }
   const renderTemplateContent = () => {
     switch (templateId) {
       case 'shuffle-one':
-        return (
-          <ShuffleOne
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <ShuffleOne {...shared} />
       case 'floating-product':
-        return (
-          <Floating3D
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <Floating3D {...shared} />
       case 'editorial-lookbook':
-        return (
-          <Lookbook
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <Lookbook {...shared} />
       case 'tiktok-hook-fast':
-        return (
-          <TikTokHook
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <TikTokHook {...shared} />
       case 'typography-focus':
-        return (
-          <Typography
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <Typography {...shared} />
       case 'cinematic-zoom':
-        return (
-          <Cinematic
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <Cinematic {...shared} />
       default:
-        return (
-          <ShuffleOne
-            aspectRatio={aspectRatio}
-            products={products}
-            layoutConfig={layoutConfig}
-            backgroundStyle={backgroundStyle}
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-          />
-        )
+        return <ShuffleOne {...shared} />
     }
   }
 

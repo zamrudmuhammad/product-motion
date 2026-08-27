@@ -2,12 +2,13 @@ import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
 import { copyStyleToCss, formatCopyText, resolveCopyStyle } from '../copy-style'
 import { itemsInZone, shouldShowBrandLogo } from '../layout-items'
 import type {
+  CopyItemId,
   LayoutItemId,
   ProductItemData,
   TemplateElementLayout,
   TemplateProps,
 } from '../types'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 const DEFAULT_PRODUCTS: ProductItemData[] = [
   {
@@ -50,11 +51,45 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
+function CopyEditRing({
+  id,
+  highlightedCopyId,
+  copyHighlightKey = 0,
+  children,
+}: {
+  id: CopyItemId
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
+  children: ReactNode
+}) {
+  const [visible, setVisible] = useState(true)
+
+  useEffect(() => {
+    if (highlightedCopyId !== id) return
+    setVisible(true)
+    const timeoutId = window.setTimeout(() => setVisible(false), 2500)
+    return () => window.clearTimeout(timeoutId)
+  }, [highlightedCopyId, id, copyHighlightKey])
+
+  if (highlightedCopyId !== id) return children
+  return (
+    <div
+      className={`inline-flex w-fit rounded-md outline outline-2 outline-offset-[3px] outline-red-500 transition-opacity duration-500 ${
+        visible ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      {children}
+    </div>
+  )
+}
+
 export function ShuffleOneTemplate({
   products = DEFAULT_PRODUCTS,
   layoutConfig = DEFAULT_LAYOUT,
   currentTimeSec = 0,
   durationSec = 6,
+  highlightedCopyId = null,
+  copyHighlightKey = 0,
 }: TemplateProps) {
   const activeProducts = products && products.length > 0 ? products : DEFAULT_PRODUCTS
   const total = activeProducts.length
@@ -93,6 +128,8 @@ export function ShuffleOneTemplate({
     clipartBadge,
     product: currentProduct,
     layout,
+    highlightedCopyId,
+    copyHighlightKey,
   }
 
   return (
@@ -187,6 +224,8 @@ export function ShuffleOneTemplate({
                   clipartBadge={clipartBadge}
                   ctaText={ctaText}
                   layout={layout}
+                  highlightedCopyId={highlightedCopyId}
+                  copyHighlightKey={copyHighlightKey}
                 />
               </div>
             )
@@ -233,6 +272,8 @@ type MediaItemContext = {
   clipartBadge: string
   product?: ProductItemData
   layout?: TemplateElementLayout
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
 }
 
 function BrandMark({
@@ -321,7 +362,13 @@ function MediaZoneItem({
   size: 'header' | 'footer'
   ctx: MediaItemContext
 }) {
-  if (id === 'clipart_badge') return <ClipartBadgeRenderer badge={ctx.clipartBadge} layout={ctx.layout} />
+  if (id === 'clipart_badge') {
+    return (
+      <CopyEditRing id="clipart_badge" highlightedCopyId={ctx.highlightedCopyId} copyHighlightKey={ctx.copyHighlightKey}>
+        <ClipartBadgeRenderer badge={ctx.clipartBadge} layout={ctx.layout} />
+      </CopyEditRing>
+    )
+  }
   if (id === 'title') {
     const copy = resolveCopyStyle('title', ctx.layout)
     const css = copyStyleToCss(copy)
@@ -329,20 +376,30 @@ function MediaZoneItem({
     const Tag = size === 'header' ? 'h2' : 'h3'
     if (copy.display === 'button') {
       return (
-        <span className="inline-flex rounded-full bg-white px-3 py-1 shadow-sm" style={css}>
-          {label}
-        </span>
+        <CopyEditRing id="title" highlightedCopyId={ctx.highlightedCopyId} copyHighlightKey={ctx.copyHighlightKey}>
+          <span className="inline-flex rounded-full bg-white px-3 py-1 shadow-sm" style={css}>
+            {label}
+          </span>
+        </CopyEditRing>
       )
     }
     return (
-      <Tag className="drop-shadow-sm" style={css}>
-        {label}
-      </Tag>
+      <CopyEditRing id="title" highlightedCopyId={ctx.highlightedCopyId} copyHighlightKey={ctx.copyHighlightKey}>
+        <Tag className="drop-shadow-sm" style={css}>
+          {label}
+        </Tag>
+      </CopyEditRing>
     )
   }
   if (id === 'logo') return <BrandMark ctx={ctx} size={size} />
   if (id === 'product_info') return <ProductInfoBlock product={ctx.product} tone="media" />
-  if (id === 'cta') return <CtaChip text={ctx.ctaText} tone="on-media" layout={ctx.layout} />
+  if (id === 'cta') {
+    return (
+      <CopyEditRing id="cta" highlightedCopyId={ctx.highlightedCopyId} copyHighlightKey={ctx.copyHighlightKey}>
+        <CtaChip text={ctx.ctaText} tone="on-media" layout={ctx.layout} />
+      </CopyEditRing>
+    )
+  }
   return null
 }
 
@@ -431,6 +488,8 @@ function ShuffleProductCard({
   clipartBadge = 'none',
   ctaText,
   layout,
+  highlightedCopyId = null,
+  copyHighlightKey = 0,
 }: {
   item: ProductItemData
   isBackground?: boolean
@@ -441,6 +500,8 @@ function ShuffleProductCard({
   clipartBadge?: string
   ctaText?: string
   layout?: TemplateElementLayout
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
 }) {
   const { top, bottom } = splitCardItems(itemIds)
   const showBadge = !isBackground && top.concat(bottom).includes('clipart_badge') && clipartBadge !== 'none'
@@ -453,6 +514,8 @@ function ShuffleProductCard({
     clipartBadge,
     product: item,
     layout,
+    highlightedCopyId,
+    copyHighlightKey,
   }
 
   const renderCardItem = (id: LayoutItemId) => {
@@ -463,19 +526,27 @@ function ShuffleProductCard({
       const label = formatCopyText(titleText, copy.textCase)
       if (copy.display === 'button') {
         return (
-          <span className="inline-flex rounded-full bg-black px-2 py-0.5" style={css}>
-            {label}
-          </span>
+          <CopyEditRing id="title" highlightedCopyId={highlightedCopyId} copyHighlightKey={copyHighlightKey}>
+            <span className="inline-flex rounded-full bg-black px-2 py-0.5" style={css}>
+              {label}
+            </span>
+          </CopyEditRing>
         )
       }
-      return <span style={css}>{label}</span>
+      return (
+        <CopyEditRing id="title" highlightedCopyId={highlightedCopyId} copyHighlightKey={copyHighlightKey}>
+          <span style={css}>{label}</span>
+        </CopyEditRing>
+      )
     }
     if (id === 'logo') return <BrandMark ctx={ctx} size="card" />
     if (id === 'product_info') return <ProductInfoBlock product={item} tone="card" />
     if (id === 'cta') {
       if (isBackground) return null
       return ctaText ? (
-        <CtaChip text={ctaText} tone="on-card" layout={layout} />
+        <CopyEditRing id="cta" highlightedCopyId={highlightedCopyId} copyHighlightKey={copyHighlightKey}>
+          <CtaChip text={ctaText} tone="on-card" layout={layout} />
+        </CopyEditRing>
       ) : (
         <button
           type="button"
@@ -493,7 +564,9 @@ function ShuffleProductCard({
     <div className="relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-2xl bg-white p-3 shadow-xl">
       {showBadge && (
         <div className="absolute top-2 left-2 z-10">
-          <ClipartBadgeRenderer badge={clipartBadge} layout={layout} />
+          <CopyEditRing id="clipart_badge" highlightedCopyId={highlightedCopyId} copyHighlightKey={copyHighlightKey}>
+            <ClipartBadgeRenderer badge={clipartBadge} layout={layout} />
+          </CopyEditRing>
         </div>
       )}
 

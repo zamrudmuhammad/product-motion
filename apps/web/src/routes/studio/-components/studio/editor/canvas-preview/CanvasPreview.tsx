@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState } from 'react'
-import { TemplateRenderer, type AspectRatioType, type ProductItemData } from '../templates-engine'
+import { TemplateRenderer, type AspectRatioType, type CopyItemId, type ProductItemData, type TemplateElementLayout } from '../templates-engine'
 
 export interface CanvasPreviewProps {
   aspectRatio?: AspectRatioType
@@ -10,6 +10,8 @@ export interface CanvasPreviewProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
 }
 
 const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
@@ -29,6 +31,8 @@ export function CanvasPreview({
   currentTimeSec = 0,
   durationSec = 6,
   isPlaying = false,
+  highlightedCopyId = null,
+  copyHighlightKey = 0,
 }: CanvasPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
@@ -86,6 +90,8 @@ export function CanvasPreview({
             currentTimeSec={currentTimeSec}
             durationSec={durationSec}
             isPlaying={isPlaying}
+            highlightedCopyId={highlightedCopyId}
+            copyHighlightKey={copyHighlightKey}
           />
         </div>
       )}

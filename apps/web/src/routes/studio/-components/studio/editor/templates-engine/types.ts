@@ -87,6 +87,8 @@ export interface TemplateProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
 }
 
 export interface TemplateMetadata {

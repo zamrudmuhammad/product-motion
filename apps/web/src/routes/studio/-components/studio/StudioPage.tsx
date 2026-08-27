@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
 import {
@@ -15,6 +15,7 @@ import { ProjectsView } from './projects/ProjectsView'
 import {
   migrateLayoutConfig,
   TEMPLATE_REGISTRY,
+  type CopyItemId,
   type ProductItemData,
   type TemplateElementLayout,
 } from './editor/templates-engine'
@@ -96,6 +97,12 @@ export function StudioPage() {
     }
   })
 
+  const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(null)
+  const [copyHighlightKey, setCopyHighlightKey] = useState(0)
+  const handleHighlightCopy = useCallback((id: CopyItemId | null) => {
+    setHighlightedCopyId(id)
+    if (id) setCopyHighlightKey((key) => key + 1)
+  }, [])
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [previewFps, setPreviewFps] = useState<PreviewFps>(readPreviewFps)
@@ -245,12 +252,15 @@ export function StudioPage() {
                 currentTimeSec={currentTimeSec}
                 durationSec={durationSec}
                 isPlaying={isPlaying}
+                highlightedCopyId={highlightedCopyId}
+                copyHighlightKey={copyHighlightKey}
               />
               <RightPanel
                 selectedTemplateId={activeTemplateId}
                 onSelectTemplate={handleSelectTemplate}
                 layoutConfig={layoutConfig}
                 onUpdateLayout={handleUpdateLayout}
+                onHighlightCopy={handleHighlightCopy}
               />
             </div>
           ) : (

@@ -12,7 +12,12 @@ import {
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
 import { CopyAccordion } from './copy/CopyAccordion'
-import { TEMPLATE_LIST, type TemplateCategory, type TemplateElementLayout } from './templates-engine'
+import {
+  TEMPLATE_LIST,
+  type CopyItemId,
+  type TemplateCategory,
+  type TemplateElementLayout,
+} from './templates-engine'
 
 function TemplateCard({
   title,
@@ -739,6 +744,7 @@ export interface RightPanelProps {
   onSelectTemplate: (templateId: string) => void
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  onHighlightCopy?: (id: CopyItemId | null) => void
   backgroundStyle?: React.CSSProperties
   onBackgroundChange?: (style: React.CSSProperties) => void
 }
@@ -748,6 +754,7 @@ export function RightPanel({
   onSelectTemplate,
   layoutConfig,
   onUpdateLayout,
+  onHighlightCopy,
 }: RightPanelProps) {
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
   const panelScrollRef = useRef<HTMLDivElement>(null)
@@ -858,7 +865,11 @@ export function RightPanel({
           gutterRef={panelGutterRef}
         />
 
-        <CopyAccordion layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
+        <CopyAccordion
+          layoutConfig={layoutConfig}
+          onUpdateLayout={onUpdateLayout}
+          onHighlightCopy={onHighlightCopy}
+        />
 
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>
           <BackgroundTabs />

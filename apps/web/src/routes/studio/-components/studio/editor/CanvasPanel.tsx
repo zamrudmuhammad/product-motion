@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowCounterClockwise } from '@phosphor-icons/react'
 import { CanvasPreview } from './canvas-preview'
-import type { ProductItemData, TemplateElementLayout } from './templates-engine'
+import type { CopyItemId, ProductItemData, TemplateElementLayout } from './templates-engine'
 
 type AspectRatioOption = '16:9' | '9:16' | '1:1' | '4:5' | '21:9'
 
@@ -56,6 +56,8 @@ export interface CanvasPanelProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
+  highlightedCopyId?: CopyItemId | null
+  copyHighlightKey?: number
 }
 
 export function CanvasPanel({
@@ -66,6 +68,8 @@ export function CanvasPanel({
   currentTimeSec = 0,
   durationSec = 6,
   isPlaying = false,
+  highlightedCopyId = null,
+  copyHighlightKey = 0,
 }: CanvasPanelProps) {
   const [aspectRatio, setAspectRatio] = useState<AspectRatioOption>('9:16')
 
@@ -142,6 +146,8 @@ export function CanvasPanel({
         currentTimeSec={currentTimeSec}
         durationSec={durationSec}
         isPlaying={isPlaying}
+        highlightedCopyId={highlightedCopyId}
+        copyHighlightKey={copyHighlightKey}
       />
     </section>
   )

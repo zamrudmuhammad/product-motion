@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Faders, TextT } from '@phosphor-icons/react'
 import { AccordionSection } from '../../common/AccordionSection'
 import {
@@ -12,12 +12,30 @@ import { CopyStylePopover } from './CopyStylePopover'
 export function CopyAccordion({
   layoutConfig,
   onUpdateLayout,
+  onHighlightCopy,
 }: {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  onHighlightCopy?: (id: CopyItemId | null) => void
 }) {
   const [openId, setOpenId] = useState<CopyItemId | null>(null)
-  const toggle = (id: CopyItemId) => setOpenId((prev) => (prev === id ? null : id))
+  const [focusedId, setFocusedId] = useState<CopyItemId | null>(null)
+  const toggle = (id: CopyItemId) => {
+    setOpenId((prev) => {
+      const next = prev === id ? null : id
+      if (next) onHighlightCopy?.(next)
+      return next
+    })
+  }
+  const highlightId = openId ?? focusedId
+
+  useEffect(() => {
+    onHighlightCopy?.(highlightId)
+  }, [highlightId, onHighlightCopy])
+
+  useEffect(() => {
+    return () => onHighlightCopy?.(null)
+  }, [onHighlightCopy])
 
   return (
     <AccordionSection title="Copy" icon={<TextT className="size-4" />} defaultOpen>
@@ -31,6 +49,8 @@ export function CopyAccordion({
               type="text"
               value={layoutConfig.customTitleText || 'Accessories'}
               onChange={(e) => onUpdateLayout({ customTitleText: e.target.value })}
+              onFocus={() => setFocusedId('title')}
+              onBlur={() => setFocusedId((prev) => (prev === 'title' ? null : prev))}
               placeholder={`${LAYOUT_ITEM_BY_ID.title.label}...`}
               className="h-7 min-w-0 flex-1 rounded border border-border bg-white px-2 text-[11px] outline-none focus:border-foreground"
             />
@@ -53,6 +73,8 @@ export function CopyAccordion({
               type="text"
               value={layoutConfig.ctaText ?? 'Shop Now'}
               onChange={(e) => onUpdateLayout({ ctaText: e.target.value })}
+              onFocus={() => setFocusedId('cta')}
+              onBlur={() => setFocusedId((prev) => (prev === 'cta' ? null : prev))}
               placeholder="Shop Now"
               className="h-7 min-w-0 flex-1 rounded border border-border bg-white px-2 text-[11px] outline-none focus:border-foreground"
             />
@@ -72,6 +94,8 @@ export function CopyAccordion({
             <select
               value={layoutConfig.clipartBadge}
               onChange={(e) => onUpdateLayout({ clipartBadge: e.target.value as ClipartBadge })}
+              onFocus={() => setFocusedId('clipart_badge')}
+              onBlur={() => setFocusedId((prev) => (prev === 'clipart_badge' ? null : prev))}
               className="h-7 min-w-0 flex-1 rounded border border-border bg-white px-2 text-[11px] font-medium text-foreground outline-none focus:border-foreground"
             >
               <option value="none">None</option>
