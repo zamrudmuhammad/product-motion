@@ -1,6 +1,13 @@
 import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
-import { shouldShowBrandLogo } from '../layout-items'
-import type { TemplateProps, ProductItemData, TemplateElementLayout } from '../types'
+import { copyStyleToCss, formatCopyText, resolveCopyStyle } from '../copy-style'
+import { itemsInZone, shouldShowBrandLogo } from '../layout-items'
+import type {
+  LayoutItemId,
+  ProductItemData,
+  TemplateElementLayout,
+  TemplateProps,
+} from '../types'
+import type { ReactNode } from 'react'
 
 const DEFAULT_PRODUCTS: ProductItemData[] = [
   {
@@ -30,10 +37,12 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
     product_info: 'product_card',
     clipart_badge: 'product_card',
     product_desc: 'product_card',
+    cta: 'product_card',
   },
   clipartBadge: 'none',
   customTitleText: 'Accessories',
   customBrandText: 'COMPLEX',
+  ctaText: 'Shop Now',
   brandMarkMode: 'text',
 }
 
@@ -64,17 +73,27 @@ export function ShuffleOneTemplate({
 
   const titleText = layoutConfig?.customTitleText || 'Accessories'
   const brandText = layoutConfig?.customBrandText || 'COMPLEX'
+  const ctaText = layoutConfig?.ctaText ?? 'Shop Now'
   const brandLogoImage = layoutConfig?.brandLogoImage
   const showBrandLogo = layoutConfig ? shouldShowBrandLogo(layoutConfig) : false
-
-  const titleZone = layoutConfig?.slots?.title || 'header'
-  const brandZone = layoutConfig?.slots?.logo || 'footer'
-  const productInfoZone = layoutConfig?.slots?.product_info || 'product_card'
-  const clipartZone = layoutConfig?.slots?.clipart_badge || 'product_card'
   const clipartBadge = layoutConfig?.clipartBadge || 'none'
   const zoneSpacing = layoutConfig?.zoneSpacing || 'spread'
+  const layout = layoutConfig ?? DEFAULT_LAYOUT
+  const headerItems = visibleZoneItems(layout, 'header', clipartBadge)
+  const footerItems = visibleZoneItems(layout, 'footer', clipartBadge)
+  const contentItems = visibleZoneItems(layout, 'product_card', clipartBadge)
 
   const currentProduct = activeProducts[currentStep % total]
+  const mediaCtx: MediaItemContext = {
+    titleText,
+    brandText,
+    ctaText,
+    brandLogoImage,
+    showBrandLogo,
+    clipartBadge,
+    product: currentProduct,
+    layout,
+  }
 
   return (
     <div
@@ -85,41 +104,11 @@ export function ShuffleOneTemplate({
       }`}
     >
       {/* 1. Header Zone (Top) */}
-      {titleZone === 'header' || brandZone === 'header' || productInfoZone === 'header' || (clipartZone === 'header' && clipartBadge !== 'none') ? (
-        <div className="pt-2 text-center transition-all flex flex-col items-center justify-center gap-1 shrink-0">
-          {clipartZone === 'header' && (
-            <ClipartBadgeRenderer badge={clipartBadge} />
-          )}
-          {brandZone === 'header' && (
-            showBrandLogo && brandLogoImage ? (
-              <img
-                src={brandLogoImage}
-                alt="Brand Logo"
-                className="max-h-8 max-w-[120px] object-contain drop-shadow"
-              />
-            ) : (
-              <span className="inline-block rounded bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-black">
-                {brandText}
-              </span>
-            )
-          )}
-          {titleZone === 'header' && (
-            <h2 className="text-xl font-bold tracking-tight text-white drop-shadow-sm sm:text-2xl">
-              {titleText}
-            </h2>
-          )}
-          {productInfoZone === 'header' && (
-            <div className="text-center">
-              <p className="text-sm font-bold tracking-wider text-white uppercase drop-shadow-sm">
-                {currentProduct?.headline}
-              </p>
-              {currentProduct?.description && (
-                <p className="text-xs font-medium text-white/80">
-                  {currentProduct?.description}
-                </p>
-              )}
-            </div>
-          )}
+      {headerItems.length > 0 ? (
+        <div className="flex shrink-0 flex-col items-center justify-center gap-1 pt-2 text-center transition-all">
+          {headerItems.map((item) => (
+            <MediaZoneItem key={item.id} id={item.id} size="header" ctx={mediaCtx} />
+          ))}
         </div>
       ) : (
         <div className="h-4" />
@@ -191,12 +180,13 @@ export function ShuffleOneTemplate({
                 <ShuffleProductCard
                   item={item}
                   isBackground={!isCenter}
-                  showTitleInside={titleZone === 'product_card'}
-                  showInfoInside={productInfoZone === 'product_card'}
+                  itemIds={contentItems.map((entry) => entry.id)}
                   titleText={titleText}
-                  brandLogoImage={brandZone === 'product_card' && showBrandLogo ? brandLogoImage : undefined}
-                  brandText={brandZone === 'product_card' && !showBrandLogo ? brandText : undefined}
-                  clipartBadge={clipartZone === 'product_card' ? clipartBadge : 'none'}
+                  brandLogoImage={showBrandLogo ? brandLogoImage : undefined}
+                  brandText={showBrandLogo ? undefined : brandText}
+                  clipartBadge={clipartBadge}
+                  ctaText={ctaText}
+                  layout={layout}
                 />
               </div>
             )
@@ -205,51 +195,11 @@ export function ShuffleOneTemplate({
       </div>
 
       {/* 3. Footer Zone (Bottom) */}
-      {brandZone === 'footer' || titleZone === 'footer' || productInfoZone === 'footer' || (clipartZone === 'footer' && clipartBadge !== 'none') ? (
-        <div className="pb-2 text-center transition-all flex flex-col items-center justify-center gap-1.5 shrink-0">
-          {clipartZone === 'footer' && (
-            <ClipartBadgeRenderer badge={clipartBadge} />
-          )}
-
-          {titleZone === 'footer' && (
-            <h3 className="text-lg font-bold tracking-tight text-white drop-shadow-sm">
-              {titleText}
-            </h3>
-          )}
-
-          {productInfoZone === 'footer' && (
-            <div className="text-center">
-              <p className="text-xs font-bold tracking-wider text-white uppercase">
-                {currentProduct?.headline}
-              </p>
-              {currentProduct?.description && (
-                <p className="text-[11px] font-medium text-white/80">
-                  {currentProduct?.description}
-                </p>
-              )}
-            </div>
-          )}
-
-          {brandZone === 'footer' && (
-            showBrandLogo && brandLogoImage ? (
-              <div className="flex items-center justify-center">
-                <img
-                  src={brandLogoImage}
-                  alt="Brand Logo"
-                  className="h-8 max-w-[140px] object-contain drop-shadow-md brightness-100"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none'
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 backdrop-blur-xs border border-white/15 shadow-sm">
-                <span className="text-xs font-black tracking-widest text-white uppercase">
-                  {brandText}
-                </span>
-              </div>
-            )
-          )}
+      {footerItems.length > 0 ? (
+        <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 pb-2 text-center transition-all">
+          {footerItems.map((item) => (
+            <MediaZoneItem key={item.id} id={item.id} size="footer" ctx={mediaCtx} />
+          ))}
         </div>
       ) : (
         <div className="h-4" />
@@ -258,30 +208,215 @@ export function ShuffleOneTemplate({
   )
 }
 
-function ClipartBadgeRenderer({ badge }: { badge: string }) {
+function visibleZoneItems(
+  layout: TemplateElementLayout,
+  zone: 'header' | 'product_card' | 'footer' | 'hidden',
+  clipartBadge: string,
+) {
+  return itemsInZone(layout, zone).filter(
+    (item) => item.id !== 'clipart_badge' || clipartBadge !== 'none',
+  )
+}
+
+function splitCardItems(ids: LayoutItemId[]) {
+  const cut = ids.findIndex((id) => id === 'product_info' || id === 'cta')
+  if (cut === -1) return { top: ids, bottom: [] as LayoutItemId[] }
+  return { top: ids.slice(0, cut), bottom: ids.slice(cut) }
+}
+
+type MediaItemContext = {
+  titleText: string
+  brandText: string
+  ctaText: string
+  brandLogoImage?: string
+  showBrandLogo: boolean
+  clipartBadge: string
+  product?: ProductItemData
+  layout?: TemplateElementLayout
+}
+
+function BrandMark({
+  ctx,
+  size,
+}: {
+  ctx: MediaItemContext
+  size: 'header' | 'footer' | 'card'
+}) {
+  if (ctx.showBrandLogo && ctx.brandLogoImage) {
+    return (
+      <img
+        src={ctx.brandLogoImage}
+        alt="Brand Logo"
+        className={
+          size === 'card'
+            ? 'max-h-4 max-w-[60px] object-contain'
+            : 'h-8 max-w-[140px] object-contain drop-shadow-md'
+        }
+        onError={(e) => {
+          e.currentTarget.style.display = 'none'
+        }}
+      />
+    )
+  }
+  if (size === 'card') {
+    return (
+      <span className="text-[9px] font-black uppercase tracking-widest text-black/80">
+        {ctx.brandText}
+      </span>
+    )
+  }
+  if (size === 'header') {
+    return (
+      <span className="inline-block rounded bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-black">
+        {ctx.brandText}
+      </span>
+    )
+  }
+  return (
+    <div className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-4 py-1.5 shadow-sm backdrop-blur-xs">
+      <span className="text-xs font-black uppercase tracking-widest text-white">
+        {ctx.brandText}
+      </span>
+    </div>
+  )
+}
+
+function ProductInfoBlock({
+  product,
+  tone,
+}: {
+  product?: ProductItemData
+  tone: 'media' | 'card'
+}) {
+  if (tone === 'card') {
+    return (
+      <div className="min-w-0 flex-1 pr-1">
+        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black">
+          {product?.headline || 'BRAND'}
+        </p>
+        <p className="truncate text-[10px] font-medium text-neutral-600">
+          {product?.description || 'Product Name'}
+        </p>
+      </div>
+    )
+  }
+  return (
+    <div className="text-center">
+      <p className="text-sm font-bold uppercase tracking-wider text-white drop-shadow-sm">
+        {product?.headline}
+      </p>
+      {product?.description && (
+        <p className="text-xs font-medium text-white/80">{product.description}</p>
+      )}
+    </div>
+  )
+}
+
+function MediaZoneItem({
+  id,
+  size,
+  ctx,
+}: {
+  id: LayoutItemId
+  size: 'header' | 'footer'
+  ctx: MediaItemContext
+}) {
+  if (id === 'clipart_badge') return <ClipartBadgeRenderer badge={ctx.clipartBadge} layout={ctx.layout} />
+  if (id === 'title') {
+    const copy = resolveCopyStyle('title', ctx.layout)
+    const css = copyStyleToCss(copy)
+    const label = formatCopyText(ctx.titleText, copy.textCase)
+    const Tag = size === 'header' ? 'h2' : 'h3'
+    if (copy.display === 'button') {
+      return (
+        <span className="inline-flex rounded-full bg-white px-3 py-1 shadow-sm" style={css}>
+          {label}
+        </span>
+      )
+    }
+    return (
+      <Tag className="drop-shadow-sm" style={css}>
+        {label}
+      </Tag>
+    )
+  }
+  if (id === 'logo') return <BrandMark ctx={ctx} size={size} />
+  if (id === 'product_info') return <ProductInfoBlock product={ctx.product} tone="media" />
+  if (id === 'cta') return <CtaChip text={ctx.ctaText} tone="on-media" layout={ctx.layout} />
+  return null
+}
+
+function CtaChip({
+  text,
+  tone,
+  layout,
+}: {
+  text: string
+  tone: 'on-media' | 'on-card'
+  layout?: TemplateElementLayout
+}) {
+  if (!text.trim()) return null
+  const copy = resolveCopyStyle('cta', layout)
+  const css = copyStyleToCss(copy)
+  const label = formatCopyText(text, copy.textCase)
+  if (copy.display === 'text') {
+    return <span style={css}>{label}</span>
+  }
+  return (
+    <span
+      className={`inline-flex max-w-full shrink-0 items-center rounded-full px-2 py-0.5 shadow-sm ${
+        tone === 'on-card' ? 'bg-black' : 'bg-white'
+      }`}
+      style={css}
+    >
+      <span className="truncate">{label}</span>
+    </span>
+  )
+}
+
+function ClipartBadgeRenderer({
+  badge,
+  layout,
+}: {
+  badge: string
+  layout?: TemplateElementLayout
+}) {
   if (badge === 'none') return null
+  const copy = resolveCopyStyle('clipart_badge', layout)
+  const css = copyStyleToCss(copy)
+  const wrap = (node: ReactNode, className: string) => (
+    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md ${className}`} style={css}>
+      {node}
+    </span>
+  )
   return (
     <div>
-      {badge === 'best_seller' && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-rose-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-md uppercase">
-          <Flame className="size-3.5" weight="fill" /> Best Seller
-        </span>
-      )}
-      {badge === 'new_arrival' && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-md uppercase">
-          <Sparkle className="size-3.5" weight="fill" /> New Drop
-        </span>
-      )}
-      {badge === 'discount_50' && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-md uppercase">
-          <Tag className="size-3.5" weight="fill" /> 50% OFF
-        </span>
-      )}
-      {badge === 'limited_edition' && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-black px-2 py-0.5 text-[10px] font-extrabold text-white shadow-md uppercase">
-          💎 Limited
-        </span>
-      )}
+      {badge === 'best_seller' &&
+        wrap(
+          <>
+            <Flame className="size-3.5" weight="fill" /> {formatCopyText('Best Seller', copy.textCase)}
+          </>,
+          'bg-rose-500',
+        )}
+      {badge === 'new_arrival' &&
+        wrap(
+          <>
+            <Sparkle className="size-3.5" weight="fill" /> {formatCopyText('New Drop', copy.textCase)}
+          </>,
+          'bg-amber-500',
+        )}
+      {badge === 'discount_50' &&
+        wrap(
+          <>
+            <Tag className="size-3.5" weight="fill" /> {formatCopyText('50% OFF', copy.textCase)}
+          </>,
+          'bg-emerald-600',
+        )}
+      {badge === 'limited_edition' &&
+        wrap(
+          <>{formatCopyText('Limited', copy.textCase)}</>,
+          'bg-black',
+        )}
     </div>
   )
 }
@@ -289,69 +424,85 @@ function ClipartBadgeRenderer({ badge }: { badge: string }) {
 function ShuffleProductCard({
   item,
   isBackground = false,
-  showTitleInside = false,
-  showInfoInside = true,
+  itemIds,
   titleText = '',
   brandLogoImage,
   brandText,
   clipartBadge = 'none',
+  ctaText,
+  layout,
 }: {
   item: ProductItemData
   isBackground?: boolean
-  showTitleInside?: boolean
-  showInfoInside?: boolean
+  itemIds: LayoutItemId[]
   titleText?: string
   brandLogoImage?: string
   brandText?: string
   clipartBadge?: string
+  ctaText?: string
+  layout?: TemplateElementLayout
 }) {
+  const { top, bottom } = splitCardItems(itemIds)
+  const showBadge = !isBackground && top.concat(bottom).includes('clipart_badge') && clipartBadge !== 'none'
+  const ctx: MediaItemContext = {
+    titleText,
+    brandText: brandText || '',
+    ctaText: ctaText ?? '',
+    brandLogoImage,
+    showBrandLogo: Boolean(brandLogoImage),
+    clipartBadge,
+    product: item,
+    layout,
+  }
+
+  const renderCardItem = (id: LayoutItemId) => {
+    if (id === 'clipart_badge') return null
+    if (id === 'title') {
+      const copy = resolveCopyStyle('title', layout)
+      const css = copyStyleToCss({ ...copy, color: copy.color === '#FFFFFF' ? '#111111' : copy.color })
+      const label = formatCopyText(titleText, copy.textCase)
+      if (copy.display === 'button') {
+        return (
+          <span className="inline-flex rounded-full bg-black px-2 py-0.5" style={css}>
+            {label}
+          </span>
+        )
+      }
+      return <span style={css}>{label}</span>
+    }
+    if (id === 'logo') return <BrandMark ctx={ctx} size="card" />
+    if (id === 'product_info') return <ProductInfoBlock product={item} tone="card" />
+    if (id === 'cta') {
+      if (isBackground) return null
+      return ctaText ? (
+        <CtaChip text={ctaText} tone="on-card" layout={layout} />
+      ) : (
+        <button
+          type="button"
+          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-black"
+          aria-label="Add to cart"
+        >
+          <Plus className="size-3" weight="bold" />
+        </button>
+      )
+    }
+    return null
+  }
+
   return (
     <div className="relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-2xl bg-white p-3 shadow-xl">
-      {/* Dynamic Clipart / Promo Sticker */}
-      {!isBackground && clipartBadge !== 'none' && (
+      {showBadge && (
         <div className="absolute top-2 left-2 z-10">
-          {clipartBadge === 'best_seller' && (
-            <span className="flex items-center gap-1 rounded-md bg-rose-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-md uppercase">
-              <Flame className="size-3" weight="fill" /> Best Seller
-            </span>
-          )}
-          {clipartBadge === 'new_arrival' && (
-            <span className="flex items-center gap-1 rounded-md bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-md uppercase">
-              <Sparkle className="size-3" weight="fill" /> New Drop
-            </span>
-          )}
-          {clipartBadge === 'discount_50' && (
-            <span className="flex items-center gap-1 rounded-md bg-emerald-600 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-md uppercase">
-              <Tag className="size-3" weight="fill" /> 50% OFF
-            </span>
-          )}
-          {clipartBadge === 'limited_edition' && (
-            <span className="flex items-center gap-1 rounded-md bg-black px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-md uppercase">
-              💎 Limited
-            </span>
-          )}
+          <ClipartBadgeRenderer badge={clipartBadge} layout={layout} />
         </div>
       )}
 
-      {/* Top Header inside Card */}
-      <div className="flex items-center justify-between">
-        {showTitleInside ? (
-          <span className="text-[10px] font-bold uppercase tracking-wider text-black/80">
-            {titleText}
-          </span>
-        ) : brandLogoImage ? (
-          <img
-            src={brandLogoImage}
-            alt="Logo"
-            className="max-h-4 max-w-[60px] object-contain"
-          />
-        ) : brandText ? (
-          <span className="text-[9px] font-black uppercase tracking-widest text-black/80">
-            {brandText}
-          </span>
-        ) : (
-          <div />
-        )}
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          {top.map((id) => (
+            <div key={id}>{renderCardItem(id)}</div>
+          ))}
+        </div>
         <button
           type="button"
           className="rounded-full p-1 text-black/50 transition-colors hover:text-black"
@@ -361,7 +512,6 @@ function ShuffleProductCard({
         </button>
       </div>
 
-      {/* Gambar Produk */}
       <div className="relative flex flex-1 items-center justify-center overflow-hidden p-1">
         {item.image ? (
           <img
@@ -376,28 +526,13 @@ function ShuffleProductCard({
         )}
       </div>
 
-      {/* Info Headline & Description Produk */}
-      {showInfoInside ? (
-        <div className="mt-2 border-t border-neutral-100 pt-2 text-left">
-          <div className="flex items-end justify-between">
-            <div className="min-w-0 flex-1 pr-1">
-              <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black">
-                {item.headline || 'BRAND'}
-              </p>
-              <p className="truncate text-[10px] font-medium text-neutral-600">
-                {item.description || 'Product Name'}
-              </p>
+      {bottom.length > 0 ? (
+        <div className="mt-2 flex items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left">
+          {bottom.map((id) => (
+            <div key={id} className={id === 'product_info' ? 'min-w-0 flex-1' : 'shrink-0'}>
+              {renderCardItem(id)}
             </div>
-            {!isBackground && (
-              <button
-                type="button"
-                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-black transition-colors hover:bg-neutral-200"
-                aria-label="Add to cart"
-              >
-                <Plus className="size-3" weight="bold" />
-              </button>
-            )}
-          </div>
+          ))}
         </div>
       ) : (
         <div className="h-1" />

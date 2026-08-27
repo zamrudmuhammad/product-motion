@@ -10,6 +10,7 @@ export const LAYOUT_ITEMS: LayoutItemDescriptor[] = [
   { id: 'title', label: 'Title', zone: 'header' },
   { id: 'clipart_badge', label: 'Badge', zone: 'product_card' },
   { id: 'product_info', label: 'Produk Info', zone: 'product_card' },
+  { id: 'cta', label: 'CTA', zone: 'product_card' },
   { id: 'logo', label: 'Logo', zone: 'footer' },
 ]
 

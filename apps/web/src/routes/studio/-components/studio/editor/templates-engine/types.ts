@@ -17,6 +17,7 @@ export type LayoutItemId =
   | 'product_info'
   | 'product_desc'
   | 'logo'
+  | 'cta'
 
 export interface LayoutItemDescriptor {
   id: LayoutItemId
@@ -31,15 +32,43 @@ export type ZoneSpacingMode = 'spread' | 'compact'
 
 export type BrandMarkMode = 'logo' | 'text'
 
+export type CopyItemId = 'title' | 'cta' | 'clipart_badge'
+
+export type CopyAlign = 'left' | 'center' | 'right' | 'justify'
+
+export type CopyVAlign = 'top' | 'middle' | 'bottom'
+
+export type CopyDecoration = 'none' | 'underline' | 'line-through'
+
+export type CopyCase = 'none' | 'uppercase' | 'lowercase' | 'capitalize' | 'small-caps'
+
+export type CopyDisplay = 'text' | 'button'
+
+export interface CopyStyle {
+  fontFamily?: string
+  fontWeight?: number
+  fontSize?: number
+  lineHeight?: number | 'auto'
+  letterSpacingPct?: number
+  align?: CopyAlign
+  valign?: CopyVAlign
+  decoration?: CopyDecoration
+  textCase?: CopyCase
+  color?: string
+  display?: CopyDisplay
+}
+
 export interface TemplateElementLayout {
   slots: Partial<Record<LayoutItemId, CanvasZone>>
   customTitleText?: string
   customBrandText?: string
+  ctaText?: string
   brandLogoImage?: string
   brandMarkMode?: BrandMarkMode
   clipartBadge: ClipartBadge
   zoneSpacing?: ZoneSpacingMode
   layoutOrder?: LayoutItemId[]
+  copyStyles?: Partial<Record<CopyItemId, CopyStyle>>
 }
 
 export interface ProductItemData {

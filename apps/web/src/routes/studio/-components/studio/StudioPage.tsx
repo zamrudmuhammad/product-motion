@@ -45,10 +45,12 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = {
     title: 'header',
     logo: 'footer',
     product_info: 'product_card',
+    cta: 'product_card',
   },
   clipartBadge: 'none',
   customTitleText: 'Accessories',
   customBrandText: 'COMPLEX',
+  ctaText: 'Shop Now',
   brandMarkMode: 'text',
 }
 
@@ -247,6 +249,8 @@ export function StudioPage() {
               <RightPanel
                 selectedTemplateId={activeTemplateId}
                 onSelectTemplate={handleSelectTemplate}
+                layoutConfig={layoutConfig}
+                onUpdateLayout={handleUpdateLayout}
               />
             </div>
           ) : (

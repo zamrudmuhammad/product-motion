@@ -10,7 +10,9 @@ import {
   VideoCamera,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
-import { TEMPLATE_LIST, type TemplateCategory } from './templates-engine'
+import { LayoutOrganizer } from './LayoutOrganizer'
+import { CopyAccordion } from './copy/CopyAccordion'
+import { TEMPLATE_LIST, type TemplateCategory, type TemplateElementLayout } from './templates-engine'
 
 function TemplateCard({
   title,
@@ -735,6 +737,8 @@ function BackgroundTabs() {
 export interface RightPanelProps {
   selectedTemplateId: string
   onSelectTemplate: (templateId: string) => void
+  layoutConfig: TemplateElementLayout
+  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
   backgroundStyle?: React.CSSProperties
   onBackgroundChange?: (style: React.CSSProperties) => void
 }
@@ -742,6 +746,8 @@ export interface RightPanelProps {
 export function RightPanel({
   selectedTemplateId,
   onSelectTemplate,
+  layoutConfig,
+  onUpdateLayout,
 }: RightPanelProps) {
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
   const panelScrollRef = useRef<HTMLDivElement>(null)
@@ -844,6 +850,15 @@ export function RightPanel({
             ))}
           </div>
         </AccordionSection>
+
+        <LayoutOrganizer
+          layoutConfig={layoutConfig}
+          onUpdateLayout={onUpdateLayout}
+          scrollRef={panelScrollRef}
+          gutterRef={panelGutterRef}
+        />
+
+        <CopyAccordion layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
 
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>
           <BackgroundTabs />
