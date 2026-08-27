@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { DownloadSimple, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
+import { DownloadSimple, Folder, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
 
 import { Button } from '@product-show/ui/components/button'
 import {
@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@product-show/ui/components/dropdown-menu'
+import { BrandLogo } from './BrandLogo'
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const location = useLocation()
@@ -19,21 +20,35 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="flex h-14 items-center justify-between bg-[#f5f5f5] px-4 lg:px-6">
         <div className="flex items-center gap-6">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="text-base font-semibold tracking-tight">Product Show</span>
+          <Link to="/" className="flex items-center gap-2" aria-label="Home">
+            <BrandLogo className="h-6 w-auto text-foreground" />
           </Link>
         </div>
 
         {isStudio && (
           <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2">
-            <span className="text-sm font-medium">Untitled project</span>
-            <button
-              type="button"
-              aria-label="Rename project"
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-semibold text-foreground">Untitled project</span>
+              <button
+                type="button"
+                aria-label="Rename project"
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <Pencil className="size-3" />
+              </button>
+            </div>
+
+            <span className="text-xs text-muted-foreground/50">/</span>
+
+            {/* Folder link (grey badge) */}
+            <Link
+              to="/studio"
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-black/10 hover:text-foreground"
+              title="Folder project"
             >
-              <Pencil className="size-3.5" />
-            </button>
+              <Folder className="size-3.5" />
+              <span>Summer Campaign</span>
+            </Link>
           </div>
         )}
 

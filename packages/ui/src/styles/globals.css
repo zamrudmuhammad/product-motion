@@ -51,6 +51,21 @@
     --font-sans: 'DM Sans Variable', sans-serif;
 }
 
+@keyframes studioFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-studio-fade {
+  animation: studioFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 :root {
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);

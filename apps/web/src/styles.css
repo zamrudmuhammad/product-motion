@@ -15,3 +15,18 @@ body,
 body {
   margin: 0;
 }
+
+@keyframes studioFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-studio-fade {
+  animation: studioFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
