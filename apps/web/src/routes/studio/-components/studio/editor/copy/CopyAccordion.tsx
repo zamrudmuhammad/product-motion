@@ -20,13 +20,7 @@ export function CopyAccordion({
 }) {
   const [openId, setOpenId] = useState<CopyItemId | null>(null)
   const [focusedId, setFocusedId] = useState<CopyItemId | null>(null)
-  const toggle = (id: CopyItemId) => {
-    setOpenId((prev) => {
-      const next = prev === id ? null : id
-      if (next) onHighlightCopy?.(next)
-      return next
-    })
-  }
+  const toggle = (id: CopyItemId) => setOpenId((prev) => (prev === id ? null : id))
   const highlightId = openId ?? focusedId
 
   useEffect(() => {

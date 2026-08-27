@@ -88,7 +88,6 @@ export interface TemplateProps {
   durationSec?: number
   isPlaying?: boolean
   highlightedCopyId?: CopyItemId | null
-  copyHighlightKey?: number
 }
 
 export interface TemplateMetadata {
