@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
+import { Flame, Plus, Sparkle, Tag } from '@phosphor-icons/react'
 import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
 import {
   cardTopCountAfterMove,
@@ -365,7 +365,7 @@ export function ShuffleOneTemplate({
       >
         {canvas.draggingId && (
           <span className="pointer-events-none absolute left-2 top-1 z-40 text-[9px] font-semibold uppercase tracking-wider text-white/50">
-            Content
+            Card
           </span>
         )}
         <div className="relative flex h-[360px] w-full max-w-[270px] items-center justify-center">
@@ -815,6 +815,7 @@ function ShuffleProductCard({
 }) {
   const canvasDrag: CanvasDrag = drag ?? { enabled: false, draggingId: null, onItemPointerDown: () => {} }
   const { top, bottom } = splitCardItems(itemIds, layout)
+  const cover = layout?.cardPreset === 'full_image'
   const ctx: MediaItemContext = {
     titleText,
     brandText: brandText || '',
@@ -881,17 +882,13 @@ function ShuffleProductCard({
   }
 
   return (
-    <div className="relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-2xl bg-white p-3 shadow-xl">
-      <button
-        type="button"
-        className="absolute top-2 right-2 z-10 rounded-full p-1 text-black/50 transition-colors hover:text-black"
-        aria-label="Wishlist"
-      >
-        <Heart className="size-4" weight="bold" />
-      </button>
-
-      {top.length > 0 && (
-        <div className="flex min-w-0 flex-col items-stretch gap-1 pr-7">
+    <div
+      className={`relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${
+        cover ? '' : 'justify-between p-3'
+      }`}
+    >
+      {!cover && top.length > 0 && (
+        <div className="flex min-w-0 flex-col items-stretch gap-1">
           {top.map((id) => (
             <CanvasItem
               key={id}
@@ -910,13 +907,34 @@ function ShuffleProductCard({
 
       <div
         data-canvas-photo=""
-        className="relative flex flex-1 items-center justify-center overflow-hidden p-1"
+        className={
+          cover
+            ? 'relative min-h-0 flex-1 overflow-hidden bg-neutral-100'
+            : 'relative flex flex-1 items-center justify-center overflow-hidden p-1'
+        }
       >
+        {cover && top.length > 0 && (
+          <div className="absolute top-2 left-2 right-2 z-10 flex min-w-0 flex-col items-stretch gap-1">
+            {top.map((id) => (
+              <CanvasItem
+                key={id}
+                id={id}
+                drag={canvasDrag}
+                layout={layout}
+                onUpdateLayout={onUpdateLayout}
+                highlightedCopyId={highlightedCopyId}
+                className={id === 'product_info' ? 'min-w-0' : ''}
+              >
+                {renderCardItem(id)}
+              </CanvasItem>
+            ))}
+          </div>
+        )}
         {item.image ? (
           <img
             src={item.image}
             alt={item.description}
-            className="h-full w-full object-contain"
+            className={cover ? 'absolute inset-0 size-full object-cover' : 'h-full w-full object-contain'}
           />
         ) : (
           <div className="flex size-full items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
@@ -926,7 +944,13 @@ function ShuffleProductCard({
       </div>
 
       {bottom.length > 0 ? (
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left">
+        <div
+          className={
+            cover
+              ? 'flex flex-wrap items-end justify-between gap-1.5 bg-white px-3 py-2.5 text-left'
+              : 'mt-2 flex flex-wrap items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left'
+          }
+        >
           {bottom.map((id) => (
             <CanvasItem
               key={id}
@@ -942,7 +966,7 @@ function ShuffleProductCard({
           ))}
         </div>
       ) : (
-        <div className="h-1" />
+        !cover && <div className="h-1" />
       )}
     </div>
   )

@@ -115,7 +115,7 @@ const LAYOUT_ZONES: {
   icon: ReactNode
 }[] = [
   { id: 'header', label: 'Header', icon: <AlignTop className="size-3.5" /> },
-  { id: 'product_card', label: 'Content', icon: <Square className="size-3.5" /> },
+  { id: 'product_card', label: 'Card', icon: <Square className="size-3.5" /> },
   { id: 'footer', label: 'Footer', icon: <AlignBottom className="size-3.5" /> },
 ]
 
@@ -327,6 +327,28 @@ export function LayoutOrganizer({
                 >
                   {zone.icon}
                   {zone.label}
+                  {zone.id === 'product_card' && (
+                    <div className="ml-auto flex rounded-md bg-[#529BF7] p-0.5">
+                      {([
+                        ['classic', 'Classic'],
+                        ['full_image', 'Full'],
+                      ] as const).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={() => onUpdateLayout({ cardPreset: id })}
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                            (layoutConfig.cardPreset || 'classic') === id
+                              ? 'bg-white text-foreground shadow-xs'
+                              : 'text-white/80 hover:text-white'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div data-layout-list className="flex min-h-8 flex-col gap-1">
                   {items.map((item) => (

@@ -38,6 +38,8 @@ export type ClipartBadge = 'none' | 'best_seller' | 'new_arrival' | 'discount_50
 
 export type ZoneSpacingMode = 'spread' | 'compact'
 
+export type CardPreset = 'classic' | 'full_image'
+
 export type BrandMarkMode = 'logo' | 'text'
 
 export type CopyItemId = string
@@ -77,8 +79,10 @@ export interface TemplateElementLayout {
   brandMarkMode?: BrandMarkMode
   clipartBadge: ClipartBadge
   zoneSpacing?: ZoneSpacingMode
+  /** Classic = padded photo. Full image = photo fills the card, info sits on a white bar below. */
+  cardPreset?: CardPreset
   layoutOrder?: LayoutItemId[]
-  /** How many Content items sit above the product photo. Unset = first Produk Info / CTA. */
+  /** How many Card items sit above the product photo. Unset = first Produk Info / CTA. */
   cardTopCount?: number
   copyStyles?: Partial<Record<string, CopyStyle>>
 }

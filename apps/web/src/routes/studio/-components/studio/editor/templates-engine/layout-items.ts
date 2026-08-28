@@ -104,9 +104,9 @@ export function itemsInZone(layout: TemplateElementLayout, zone: CanvasZone) {
 
 export function defaultLayoutPlacement(): Pick<
   TemplateElementLayout,
-  'nodes' | 'slots' | 'layoutOrder' | 'copyStyles' | 'cardTopCount'
+  'nodes' | 'slots' | 'layoutOrder' | 'copyStyles' | 'cardTopCount' | 'cardPreset'
 > {
-  return { ...syncFromNodes(defaultNodes()), copyStyles: {}, cardTopCount: undefined }
+  return { ...syncFromNodes(defaultNodes()), copyStyles: {}, cardTopCount: undefined, cardPreset: undefined }
 }
 
 export function defaultCardTopCount(ids: LayoutItemId[], layout?: TemplateElementLayout): number {
