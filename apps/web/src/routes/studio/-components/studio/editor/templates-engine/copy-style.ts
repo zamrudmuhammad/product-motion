@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import type { CanvasZone, CopyCase, CopyItemId, CopyStyle, TemplateElementLayout } from './types'
+import { getItemZone, getLayoutNode } from './layout-items'
+import type { CanvasZone, CopyAlign, CopyCase, CopyItemId, CopyStyle, TemplateElementLayout } from './types'
 
 export const COPY_FONT_OPTIONS = [
   { id: 'DM Sans Variable, sans-serif', label: 'DM Sans' },
@@ -31,18 +32,19 @@ export const COPY_LINE_HEIGHT_OPTIONS = [
   { id: 2, label: '2×' },
 ] as const
 
-export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
+export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
   title: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 700,
-    fontSize: 24,
+    fontSize: 36,
     lineHeight: 'auto',
     letterSpacingPct: 0,
-    align: 'center',
+    align: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
     color: '#FFFFFF',
+    backgroundColor: '',
     display: 'text',
   },
   cta: {
@@ -51,11 +53,12 @@ export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
     fontSize: 11,
     lineHeight: 'auto',
     letterSpacingPct: 8,
-    align: 'center',
+    align: 'auto',
     valign: 'middle',
     decoration: 'none',
     textCase: 'uppercase',
     color: '#111111',
+    backgroundColor: '',
     display: 'button',
   },
   clipart_badge: {
@@ -64,11 +67,12 @@ export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
     fontSize: 10,
     lineHeight: 'auto',
     letterSpacingPct: 4,
-    align: 'left',
+    align: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
     color: '#FFFFFF',
+    backgroundColor: '',
     display: 'button',
   },
   product_headline: {
@@ -77,11 +81,12 @@ export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
     fontSize: 9,
     lineHeight: 'auto',
     letterSpacingPct: 0,
-    align: 'left',
+    align: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
     color: '#000000',
+    backgroundColor: '',
     display: 'text',
   },
   product_desc: {
@@ -90,20 +95,40 @@ export const COPY_STYLE_DEFAULTS: Record<CopyItemId, Required<CopyStyle>> = {
     fontSize: 10,
     lineHeight: 'auto',
     letterSpacingPct: 0,
-    align: 'left',
+    align: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
     color: '#525252',
+    backgroundColor: '',
     display: 'text',
   },
+}
+
+export function templateAlign(
+  id: CopyItemId,
+  layout?: TemplateElementLayout,
+): Exclude<CopyAlign, 'auto'> {
+  const layoutId = id === 'product_headline' || id === 'product_desc' ? 'product_info' : id
+  const node = getLayoutNode(layout, layoutId)
+  const zone = node?.zone ?? (layout ? getItemZone(layout, layoutId) : 'header')
+  const kind = node?.kind ?? layoutId
+  if (zone === 'header' || zone === 'footer') return 'center'
+  if (kind === 'cta') return 'right'
+  if (kind === 'clipart_badge') return 'left'
+  return 'left'
 }
 
 export function resolveCopyStyle(
   id: CopyItemId,
   layout?: TemplateElementLayout,
 ): Required<CopyStyle> {
-  return { ...COPY_STYLE_DEFAULTS[id], ...layout?.copyStyles?.[id] }
+  const base = COPY_STYLE_DEFAULTS[id] ?? COPY_STYLE_DEFAULTS.title
+  const merged = { ...base, ...layout?.copyStyles?.[id] }
+  if (!merged.align || merged.align === 'auto') {
+    merged.align = templateAlign(id, layout)
+  }
+  return merged
 }
 
 export function formatCopyText(text: string, textCase: CopyCase = 'none') {
@@ -144,6 +169,21 @@ export function copyTypeOverrideCss(
   }
 }
 
+export function autoButtonFill(textColor?: string) {
+  const hex = (textColor || '#111111').replace('#', '').toUpperCase()
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex.padEnd(6, '0').slice(0, 6)
+  const n = Number.parseInt(full, 16)
+  if (Number.isNaN(n)) return '#FFFFFF'
+  const r = (n >> 16) & 255
+  const g = (n >> 8) & 255
+  const b = n & 255
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#111111' : '#FFFFFF'
+}
+
+export function resolveButtonFill(style: CopyStyle) {
+  return style.backgroundColor || autoButtonFill(style.color)
+}
+
 export function copyStyleToCss(style: CopyStyle): CSSProperties {
   const transform =
     style.textCase === 'uppercase' ||
@@ -158,7 +198,7 @@ export function copyStyleToCss(style: CopyStyle): CSSProperties {
     lineHeight: style.lineHeight === 'auto' || style.lineHeight == null ? 'normal' : style.lineHeight,
     letterSpacing:
       style.letterSpacingPct == null ? undefined : `${style.letterSpacingPct / 100}em`,
-    textAlign: style.align,
+    textAlign: style.align && style.align !== 'auto' ? style.align : undefined,
     textDecoration: style.decoration && style.decoration !== 'none' ? style.decoration : 'none',
     textTransform: transform,
     fontVariant: style.textCase === 'small-caps' ? 'small-caps' : undefined,

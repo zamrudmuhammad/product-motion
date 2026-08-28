@@ -1,14 +1,26 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Flame, Heart, Plus, Sparkle, Tag } from '@phosphor-icons/react'
-import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveCopyStyle } from '../copy-style'
-import { itemsInZone, shouldShowBrandLogo } from '../layout-items'
+import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
+import {
+  cardTopCountAfterMove,
+  getItemZone,
+  getLayoutNode,
+  itemsInZone,
+  moveLayoutItem,
+  resolveCardTopCount,
+  shouldShowBrandLogo,
+  zoneIndexFromVisibleInsert,
+} from '../layout-items'
 import type {
+  CanvasZone,
+  CopyAlign,
   CopyItemId,
   LayoutItemId,
   ProductItemData,
   TemplateElementLayout,
   TemplateProps,
 } from '../types'
-import type { ReactNode } from 'react'
+import { CanvasItemFrame } from '../../copy/CanvasItemFrame'
 
 const DEFAULT_PRODUCTS: ProductItemData[] = [
   {
@@ -37,11 +49,10 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
     logo: 'footer',
     product_info: 'product_card',
     clipart_badge: 'product_card',
-    product_desc: 'product_card',
     cta: 'product_card',
   },
   clipartBadge: 'none',
-  customTitleText: 'Accessories',
+  customTitleText: 'Headline',
   customBrandText: 'COMPLEX',
   ctaText: 'Shop Now',
   brandMarkMode: 'text',
@@ -51,27 +62,216 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
-function CopyEditRing({
+function alignBox(id: LayoutItemId, layout?: TemplateElementLayout) {
+  const styleId = id === 'product_info' ? 'product_headline' : id
+  const align: CopyAlign = resolveCopyStyle(styleId, layout).align
+  if (align === 'left' || align === 'justify') return 'flex justify-start text-left'
+  if (align === 'right') return 'flex justify-end text-right'
+  return 'flex justify-center text-center'
+}
+
+type CanvasDrag = {
+  enabled: boolean
+  draggingId: string | null
+  onItemPointerDown: (event: ReactPointerEvent, id: LayoutItemId) => void
+}
+
+function CanvasItem({
   id,
-  highlightedCopyId,
-  className = 'inline-flex w-fit',
+  drag,
+  layout,
+  className = '',
   children,
+  onUpdateLayout,
+  highlightedCopyId,
 }: {
-  id: CopyItemId
-  highlightedCopyId?: CopyItemId | null
+  id: LayoutItemId
+  drag: CanvasDrag
+  layout?: TemplateElementLayout
   className?: string
   children: ReactNode
+  onUpdateLayout?: TemplateProps['onUpdateLayout']
+  highlightedCopyId?: CopyItemId | null
 }) {
-  if (highlightedCopyId !== id) return children
   return (
-    <div className={`relative ${className}`}>
-      {children}
-      <span className="pointer-events-none absolute -top-1 -left-1 size-2.5 border-t-2 border-l-2 border-red-500" />
-      <span className="pointer-events-none absolute -top-1 -right-1 size-2.5 border-t-2 border-r-2 border-red-500" />
-      <span className="pointer-events-none absolute -bottom-1 -left-1 size-2.5 border-b-2 border-l-2 border-red-500" />
-      <span className="pointer-events-none absolute -bottom-1 -right-1 size-2.5 border-b-2 border-r-2 border-red-500" />
+    <div
+      data-canvas-item={id}
+      onPointerDown={drag.enabled ? (event) => drag.onItemPointerDown(event, id) : undefined}
+      className={`${alignBox(id, layout)} ${className} ${
+        drag.enabled ? 'cursor-grab' : ''
+      } ${drag.draggingId === id ? 'opacity-40' : ''}`}
+    >
+      <CanvasItemFrame
+        itemId={id}
+        layout={layout}
+        onUpdateLayout={drag.enabled ? onUpdateLayout : undefined}
+        highlightedCopyId={highlightedCopyId}
+        fill={className.includes('flex-1')}
+        quiet={Boolean(drag.draggingId)}
+      >
+        {children}
+      </CanvasItemFrame>
     </div>
   )
+}
+
+function zoneTone(dragging: boolean, hot: boolean) {
+  if (!dragging) return ''
+  return hot
+    ? 'outline outline-2 outline-sky-400 outline-offset-[-2px] bg-sky-400/15'
+    : 'outline outline-2 outline-dashed outline-white/35 outline-offset-[-2px] bg-white/5'
+}
+
+function useCanvasLayoutDrag(
+  layout: TemplateElementLayout,
+  onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void,
+) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const layoutRef = useRef(layout)
+  layoutRef.current = layout
+  const startRef = useRef<{ id: LayoutItemId; x: number; y: number } | null>(null)
+  const draggingRef = useRef<LayoutItemId | null>(null)
+  const [draggingId, setDraggingId] = useState<LayoutItemId | null>(null)
+  const [hotZone, setHotZone] = useState<CanvasZone | null>(null)
+
+  const zoneAtPoint = (x: number, y: number): CanvasZone | null => {
+    const zones = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-canvas-zone]') ?? [])
+    const hit = [...zones].reverse().find((zone) => {
+      const rect = zone.getBoundingClientRect()
+      return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+    })
+    return (hit?.dataset.canvasZone as CanvasZone) || null
+  }
+
+  const dropIndex = (zone: CanvasZone, y: number, draggedId: LayoutItemId) => {
+    const root = rootRef.current
+    const layout = layoutRef.current
+    const all = itemsInZone(layout, zone).filter((item) => item.id !== draggedId)
+
+    if (zone === 'product_card') {
+      const clipart = layout.clipartBadge || 'none'
+      const cardIds = visibleZoneItems(layout, 'product_card', clipart).map((item) => item.id)
+      const topCount = resolveCardTopCount(cardIds, layout)
+      const fromIndex = cardIds.indexOf(draggedId)
+      const wasInTop = fromIndex !== -1 && fromIndex < topCount
+      const remaining = cardIds.filter((id) => id !== draggedId)
+      const remainingTop = wasInTop ? topCount - 1 : Math.min(topCount, remaining.length)
+      const scope = root?.querySelector('[data-canvas-center]')
+      const seen = new Set<string>()
+      let passedPhoto = false
+      for (const el of Array.from(
+        scope?.querySelectorAll<HTMLElement>('[data-canvas-item], [data-canvas-photo]') ?? [],
+      )) {
+        if (el.hasAttribute('data-canvas-photo')) {
+          const rect = el.getBoundingClientRect()
+          if (y < rect.top + rect.height / 2) {
+            return { index: remainingTop, cardTopCount: remainingTop + 1 }
+          }
+          passedPhoto = true
+          continue
+        }
+        const id = el.dataset.canvasItem
+        if (!id || id === draggedId || seen.has(id)) continue
+        seen.add(id)
+        const rect = el.getBoundingClientRect()
+        if (y < rect.top + rect.height / 2) {
+          const index = remaining.findIndex((itemId) => itemId === id)
+          const insertAt = index === -1 ? remaining.length : index
+          return {
+            index: insertAt,
+            cardTopCount: passedPhoto ? remainingTop : remainingTop + 1,
+          }
+        }
+      }
+      return { index: remaining.length, cardTopCount: remainingTop }
+    }
+
+    const scope = root?.querySelector(`[data-canvas-zone="${zone}"]`)
+    const seen = new Set<string>()
+    for (const el of Array.from(scope?.querySelectorAll<HTMLElement>('[data-canvas-item]') ?? [])) {
+      const id = el.dataset.canvasItem
+      if (!id || id === draggedId || seen.has(id)) continue
+      seen.add(id)
+      const rect = el.getBoundingClientRect()
+      if (y < rect.top + rect.height / 2) {
+        const index = all.findIndex((item) => item.id === id)
+        const insertAt = index === -1 ? all.length : index
+        return {
+          index: insertAt,
+          cardTopCount: cardTopCountAfterMove(layout, draggedId, zone, insertAt),
+        }
+      }
+    }
+    return {
+      index: all.length,
+      cardTopCount: cardTopCountAfterMove(layout, draggedId, zone, all.length),
+    }
+  }
+
+  const onItemPointerDown = (event: ReactPointerEvent, id: LayoutItemId) => {
+    if (!onUpdateLayout || event.button !== 0) return
+    if ((event.target as HTMLElement).closest('button, input, textarea, select')) return
+    event.preventDefault()
+    startRef.current = { id, x: event.clientX, y: event.clientY }
+    rootRef.current?.setPointerCapture(event.pointerId)
+  }
+
+  const onRootPointerMove = (event: ReactPointerEvent) => {
+    const start = startRef.current
+    if (!start) return
+    if (!draggingRef.current) {
+      if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return
+      draggingRef.current = start.id
+      setDraggingId(start.id)
+    }
+    setHotZone(zoneAtPoint(event.clientX, event.clientY))
+  }
+
+  const endDrag = (event: ReactPointerEvent) => {
+    const draggedId = draggingRef.current
+    const start = startRef.current
+    startRef.current = null
+    draggingRef.current = null
+    if (rootRef.current?.hasPointerCapture(event.pointerId)) {
+      rootRef.current.releasePointerCapture(event.pointerId)
+    }
+    if (draggedId && onUpdateLayout) {
+      const zone = zoneAtPoint(event.clientX, event.clientY)
+      if (zone) {
+        const { index, cardTopCount } = dropIndex(zone, event.clientY, draggedId)
+        const layout = layoutRef.current
+        const clipart = layout.clipartBadge || 'none'
+        const zoneIndex =
+          zone === 'product_card'
+            ? zoneIndexFromVisibleInsert(layout, zone, draggedId, index, clipart)
+            : index
+        const from = getItemZone(layout, draggedId)
+        const fromIndex = itemsInZone(layout, zone).findIndex((item) => item.id === draggedId)
+        if (!(from === zone && fromIndex === zoneIndex && layout.cardTopCount === cardTopCount)) {
+          onUpdateLayout({
+            ...moveLayoutItem(layout, draggedId, zone, zoneIndex),
+            cardTopCount,
+          })
+        }
+      }
+    }
+    setDraggingId(null)
+    setHotZone(null)
+    void start
+  }
+
+  return {
+    rootRef,
+    draggingId,
+    hotZone,
+    drag: {
+      enabled: Boolean(onUpdateLayout),
+      draggingId,
+      onItemPointerDown,
+    } satisfies CanvasDrag,
+    onRootPointerMove,
+    endDrag,
+  }
 }
 
 export function ShuffleOneTemplate({
@@ -80,9 +280,12 @@ export function ShuffleOneTemplate({
   currentTimeSec = 0,
   durationSec = 6,
   highlightedCopyId = null,
+  onUpdateLayout,
 }: TemplateProps) {
   const activeProducts = products && products.length > 0 ? products : DEFAULT_PRODUCTS
   const total = activeProducts.length
+  const layout = layoutConfig ?? DEFAULT_LAYOUT
+  const canvas = useCanvasLayoutDrag(layout, onUpdateLayout)
 
   const rawProgress = (currentTimeSec / (durationSec || 6)) * total
   const currentStep = Math.floor(rawProgress)
@@ -96,14 +299,13 @@ export function ShuffleOneTemplate({
   }
   const smoothProgress = (currentStep + stepOffset) % total
 
-  const titleText = layoutConfig?.customTitleText || 'Accessories'
+  const titleText = layoutConfig?.customTitleText || 'Headline'
   const brandText = layoutConfig?.customBrandText || 'COMPLEX'
   const ctaText = layoutConfig?.ctaText ?? 'Shop Now'
   const brandLogoImage = layoutConfig?.brandLogoImage
   const showBrandLogo = layoutConfig ? shouldShowBrandLogo(layoutConfig) : false
   const clipartBadge = layoutConfig?.clipartBadge || 'none'
   const zoneSpacing = layoutConfig?.zoneSpacing || 'spread'
-  const layout = layoutConfig ?? DEFAULT_LAYOUT
   const headerItems = visibleZoneItems(layout, 'header', clipartBadge)
   const footerItems = visibleZoneItems(layout, 'footer', clipartBadge)
   const contentItems = visibleZoneItems(layout, 'product_card', clipartBadge)
@@ -118,34 +320,54 @@ export function ShuffleOneTemplate({
     clipartBadge,
     product: currentProduct,
     layout,
-    highlightedCopyId,
   }
 
   return (
     <div
+      ref={canvas.rootRef}
+      onPointerMove={canvas.onRootPointerMove}
+      onPointerUp={canvas.endDrag}
+      onPointerCancel={canvas.endDrag}
       className={`relative flex size-full flex-col overflow-hidden p-6 select-none ${
         zoneSpacing === 'compact'
           ? 'justify-center gap-4'
           : 'justify-between'
       }`}
     >
-      {/* 1. Header Zone (Top) */}
-      {headerItems.length > 0 ? (
-        <div className="flex shrink-0 flex-col items-center justify-center gap-1 pt-2 text-center transition-all">
-          {headerItems.map((item) => (
-            <MediaZoneItem key={item.id} id={item.id} size="header" ctx={mediaCtx} />
-          ))}
-        </div>
-      ) : (
-        <div className="h-4" />
-      )}
-
-      {/* 2. Area 3D Card Shuffle Stage (Product Zone) */}
       <div
+        data-canvas-zone="header"
+        className={`relative flex min-h-12 shrink-0 flex-col items-stretch justify-center gap-1 pt-2 transition-all ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === 'header')}`}
+      >
+        {canvas.draggingId && (
+          <span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
+            Header
+          </span>
+        )}
+        {headerItems.map((item) => (
+          <CanvasItem
+            key={item.id}
+            id={item.id}
+            drag={canvas.drag}
+            layout={layout}
+            onUpdateLayout={onUpdateLayout}
+            highlightedCopyId={highlightedCopyId}
+          >
+            <MediaZoneItem id={item.id} size="header" ctx={mediaCtx} />
+          </CanvasItem>
+        ))}
+      </div>
+
+      <div
+        data-canvas-zone="product_card"
         className={`relative flex w-full items-center justify-center overflow-visible py-2 ${
           zoneSpacing === 'compact' ? 'my-0 shrink-0' : 'my-auto'
-        }`}
+        } ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === 'product_card')}`}
       >
+        {canvas.draggingId && (
+          <span className="pointer-events-none absolute left-2 top-1 z-40 text-[9px] font-semibold uppercase tracking-wider text-white/50">
+            Content
+          </span>
+        )}
         <div className="relative flex h-[360px] w-full max-w-[270px] items-center justify-center">
           {activeProducts.map((item, idx) => {
             let diff = (idx - smoothProgress) % total
@@ -193,7 +415,8 @@ export function ShuffleOneTemplate({
             return (
               <div
                 key={item.id || idx}
-                className="absolute top-1/2 left-1/2 w-[82%] will-change-transform"
+                data-canvas-center={isCenter ? '' : undefined}
+                className={`absolute top-1/2 left-1/2 w-[82%] will-change-transform ${isCenter ? '' : 'pointer-events-none'}`}
                 style={{
                   transform: `translate(calc(-50% + ${xPercent}%), -50%) rotate(${rotateDeg}deg) scale(${scale})`,
                   opacity,
@@ -205,7 +428,6 @@ export function ShuffleOneTemplate({
               >
                 <ShuffleProductCard
                   item={item}
-                  isBackground={!isCenter}
                   itemIds={contentItems.map((entry) => entry.id)}
                   titleText={titleText}
                   brandLogoImage={showBrandLogo ? brandLogoImage : undefined}
@@ -214,6 +436,8 @@ export function ShuffleOneTemplate({
                   ctaText={ctaText}
                   layout={layout}
                   highlightedCopyId={highlightedCopyId}
+                  onUpdateLayout={onUpdateLayout}
+                  drag={isCenter ? canvas.drag : { ...canvas.drag, enabled: false }}
                 />
               </div>
             )
@@ -221,33 +445,44 @@ export function ShuffleOneTemplate({
         </div>
       </div>
 
-      {/* 3. Footer Zone (Bottom) */}
-      {footerItems.length > 0 ? (
-        <div className="flex shrink-0 flex-col items-center justify-center gap-1.5 pb-2 text-center transition-all">
-          {footerItems.map((item) => (
-            <MediaZoneItem key={item.id} id={item.id} size="footer" ctx={mediaCtx} />
-          ))}
-        </div>
-      ) : (
-        <div className="h-4" />
-      )}
+      <div
+        data-canvas-zone="footer"
+        className={`relative flex min-h-12 shrink-0 flex-col items-stretch justify-center gap-1.5 pb-2 transition-all ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === 'footer')}`}
+      >
+        {canvas.draggingId && (
+          <span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
+            Footer
+          </span>
+        )}
+        {footerItems.map((item) => (
+          <CanvasItem
+            key={item.id}
+            id={item.id}
+            drag={canvas.drag}
+            layout={layout}
+            onUpdateLayout={onUpdateLayout}
+            highlightedCopyId={highlightedCopyId}
+          >
+            <MediaZoneItem id={item.id} size="footer" ctx={mediaCtx} />
+          </CanvasItem>
+        ))}
+      </div>
     </div>
   )
 }
 
 function visibleZoneItems(
   layout: TemplateElementLayout,
-  zone: 'header' | 'product_card' | 'footer' | 'hidden',
+  zone: 'header' | 'product_card' | 'footer',
   clipartBadge: string,
 ) {
   return itemsInZone(layout, zone).filter(
-    (item) => item.id !== 'clipart_badge' || clipartBadge !== 'none',
+    (item) => !item.hidden && (item.id !== 'clipart_badge' || clipartBadge !== 'none'),
   )
 }
 
-function splitCardItems(ids: LayoutItemId[]) {
-  const cut = ids.findIndex((id) => id === 'product_info' || id === 'cta')
-  if (cut === -1) return { top: ids, bottom: [] as LayoutItemId[] }
+function splitCardItems(ids: LayoutItemId[], layout?: TemplateElementLayout) {
+  const cut = resolveCardTopCount(ids, layout)
   return { top: ids.slice(0, cut), bottom: ids.slice(cut) }
 }
 
@@ -260,7 +495,6 @@ type MediaItemContext = {
   clipartBadge: string
   product?: ProductItemData
   layout?: TemplateElementLayout
-  highlightedCopyId?: CopyItemId | null
 }
 
 function BrandMark({
@@ -320,20 +554,23 @@ function ProductInfoBlock({
 }) {
   const headlineCss = copyTypeOverrideCss('product_headline', layout)
   const descCss = copyTypeOverrideCss('product_desc', layout)
+  const align = resolveCopyStyle('product_headline', layout).align
   if (tone === 'card') {
+    const headline = headlineCss?.color === '#FFFFFF' ? { ...headlineCss, color: '#111111' } : headlineCss
+    const desc = descCss?.color === '#FFFFFF' ? { ...descCss, color: '#525252' } : descCss
     return (
-      <div className="min-w-0 flex-1 pr-1">
-        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black" style={headlineCss}>
+      <div className="min-w-0 flex-1 pr-1" style={{ textAlign: align }}>
+        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black" style={headline}>
           {product?.headline || 'BRAND'}
         </p>
-        <p className="truncate text-[10px] font-medium text-neutral-600" style={descCss}>
+        <p className="truncate text-[10px] font-medium text-neutral-600" style={desc}>
           {product?.description || 'Product Name'}
         </p>
       </div>
     )
   }
   return (
-    <div className="text-center">
+    <div style={{ textAlign: align }}>
       <p className="text-sm font-bold uppercase tracking-wider text-white drop-shadow-sm" style={headlineCss}>
         {product?.headline}
       </p>
@@ -343,6 +580,64 @@ function ProductInfoBlock({
         </p>
       )}
     </div>
+  )
+}
+
+function CustomTextNode({
+  id,
+  text,
+  layout,
+  onCard,
+  size,
+}: {
+  id: LayoutItemId
+  text: string
+  layout?: TemplateElementLayout
+  onCard?: boolean
+  size?: 'header' | 'footer'
+}) {
+  const copy = resolveCopyStyle(id, layout)
+  const css = copyStyleToCss({
+    ...copy,
+    color: onCard && copy.display !== 'button' && copy.color === '#FFFFFF' ? '#111111' : copy.color,
+  })
+  const label = formatCopyText(text, copy.textCase)
+  if (copy.display === 'button') {
+    return (
+      <span
+        className="inline-flex rounded-full px-3 py-1 shadow-sm"
+        style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
+      >
+        {label}
+      </span>
+    )
+  }
+  const Tag = size === 'footer' ? 'h3' : size === 'header' ? 'h2' : 'span'
+  return (
+    <Tag className={onCard ? undefined : 'drop-shadow-sm'} style={css}>
+      {label}
+    </Tag>
+  )
+}
+
+function CustomImageNode({
+  src,
+  size,
+}: {
+  src?: string
+  size: 'header' | 'footer' | 'card'
+}) {
+  if (!src) return null
+  return (
+    <img
+      src={src}
+      alt=""
+      className={
+        size === 'card'
+          ? 'max-h-8 max-w-[72px] object-contain'
+          : 'h-8 max-w-[140px] object-contain drop-shadow-md'
+      }
+    />
   )
 }
 
@@ -357,9 +652,11 @@ function MediaZoneItem({
 }) {
   if (id === 'clipart_badge') {
     return (
-      <CopyEditRing id="clipart_badge" highlightedCopyId={ctx.highlightedCopyId}>
-        <ClipartBadgeRenderer badge={ctx.clipartBadge} layout={ctx.layout} />
-      </CopyEditRing>
+      <ClipartBadgeSlot
+        visible={Boolean(ctx.product?.isHighlighted)}
+        badge={ctx.clipartBadge}
+        layout={ctx.layout}
+      />
     )
   }
   if (id === 'title') {
@@ -369,46 +666,47 @@ function MediaZoneItem({
     const Tag = size === 'header' ? 'h2' : 'h3'
     if (copy.display === 'button') {
       return (
-        <CopyEditRing id="title" highlightedCopyId={ctx.highlightedCopyId}>
-          <span className="inline-flex rounded-full bg-white px-3 py-1 shadow-sm" style={css}>
-            {label}
-          </span>
-        </CopyEditRing>
+        <span className="inline-flex rounded-full px-3 py-1 shadow-sm" style={{ ...css, backgroundColor: resolveButtonFill(copy) }}>
+          {label}
+        </span>
       )
     }
     return (
-      <CopyEditRing id="title" highlightedCopyId={ctx.highlightedCopyId}>
-        <Tag className="drop-shadow-sm" style={css}>
-          {label}
-        </Tag>
-      </CopyEditRing>
+      <Tag className="drop-shadow-sm" style={css}>
+        {label}
+      </Tag>
     )
   }
   if (id === 'logo') return <BrandMark ctx={ctx} size={size} />
   if (id === 'product_info') {
-    return (
-      <CopyEditRing id="product_headline" highlightedCopyId={ctx.highlightedCopyId}>
-        <ProductInfoBlock product={ctx.product} tone="media" layout={ctx.layout} />
-      </CopyEditRing>
-    )
+    return <ProductInfoBlock product={ctx.product} tone="media" layout={ctx.layout} />
   }
   if (id === 'cta') {
+    return <CtaChip text={ctx.ctaText} tone="on-media" layout={ctx.layout} />
+  }
+  const node = getLayoutNode(ctx.layout, id)
+  if (node?.kind === 'text') {
     return (
-      <CopyEditRing id="cta" highlightedCopyId={ctx.highlightedCopyId}>
-        <CtaChip text={ctx.ctaText} tone="on-media" layout={ctx.layout} />
-      </CopyEditRing>
+      <CustomTextNode
+        id={id}
+        text={node.text || ''}
+        layout={ctx.layout}
+        size={size}
+      />
     )
+  }
+  if (node?.kind === 'image') {
+    return <CustomImageNode src={node.imageUrl} size={size} />
   }
   return null
 }
 
 function CtaChip({
   text,
-  tone,
   layout,
 }: {
   text: string
-  tone: 'on-media' | 'on-card'
+  tone?: 'on-media' | 'on-card'
   layout?: TemplateElementLayout
 }) {
   if (!text.trim()) return null
@@ -420,14 +718,27 @@ function CtaChip({
   }
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center rounded-full px-2 py-0.5 shadow-sm ${
-        tone === 'on-card' ? 'bg-black' : 'bg-white'
-      }`}
-      style={css}
+      className="inline-flex max-w-full shrink-0 items-center rounded-full px-2 py-0.5 shadow-sm"
+      style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
     >
       <span className="truncate">{label}</span>
     </span>
   )
+}
+
+function ClipartBadgeSlot({
+  visible,
+  badge,
+  layout,
+}: {
+  visible: boolean
+  badge: string
+  layout?: TemplateElementLayout
+}) {
+  if (badge === 'none') return null
+  const node = <ClipartBadgeRenderer badge={badge} layout={layout} />
+  if (!visible) return <div className="invisible" aria-hidden>{node}</div>
+  return node
 }
 
 function ClipartBadgeRenderer({
@@ -441,7 +752,7 @@ function ClipartBadgeRenderer({
   const copy = resolveCopyStyle('clipart_badge', layout)
   const css = copyStyleToCss(copy)
   const wrap = (node: ReactNode, className: string) => (
-    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md ${className}`} style={css}>
+    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md ${className}`} style={{ ...css, backgroundColor: copy.backgroundColor || undefined }}>
       {node}
     </span>
   )
@@ -479,7 +790,6 @@ function ClipartBadgeRenderer({
 
 function ShuffleProductCard({
   item,
-  isBackground = false,
   itemIds,
   titleText = '',
   brandLogoImage,
@@ -488,9 +798,10 @@ function ShuffleProductCard({
   ctaText,
   layout,
   highlightedCopyId = null,
+  onUpdateLayout,
+  drag,
 }: {
   item: ProductItemData
-  isBackground?: boolean
   itemIds: LayoutItemId[]
   titleText?: string
   brandLogoImage?: string
@@ -499,9 +810,11 @@ function ShuffleProductCard({
   ctaText?: string
   layout?: TemplateElementLayout
   highlightedCopyId?: CopyItemId | null
+  onUpdateLayout?: TemplateProps['onUpdateLayout']
+  drag?: CanvasDrag
 }) {
-  const { top, bottom } = splitCardItems(itemIds)
-  const showBadge = !isBackground && top.concat(bottom).includes('clipart_badge') && clipartBadge !== 'none'
+  const canvasDrag: CanvasDrag = drag ?? { enabled: false, draggingId: null, onItemPointerDown: () => {} }
+  const { top, bottom } = splitCardItems(itemIds, layout)
   const ctx: MediaItemContext = {
     titleText,
     brandText: brandText || '',
@@ -511,48 +824,42 @@ function ShuffleProductCard({
     clipartBadge,
     product: item,
     layout,
-    highlightedCopyId,
   }
 
   const renderCardItem = (id: LayoutItemId) => {
-    if (id === 'clipart_badge') return null
+    if (id === 'clipart_badge') {
+      return (
+        <ClipartBadgeSlot
+          visible={Boolean(item.isHighlighted)}
+          badge={clipartBadge}
+          layout={layout}
+        />
+      )
+    }
     if (id === 'title') {
       const copy = resolveCopyStyle('title', layout)
-      const css = copyStyleToCss({ ...copy, color: copy.color === '#FFFFFF' ? '#111111' : copy.color })
+      const css = copyStyleToCss(
+        copy.display === 'button' || copy.color !== '#FFFFFF'
+          ? copy
+          : { ...copy, color: '#111111' },
+      )
       const label = formatCopyText(titleText, copy.textCase)
       if (copy.display === 'button') {
         return (
-          <CopyEditRing id="title" highlightedCopyId={highlightedCopyId}>
-            <span className="inline-flex rounded-full bg-black px-2 py-0.5" style={css}>
-              {label}
-            </span>
-          </CopyEditRing>
+          <span className="inline-flex rounded-full px-2 py-0.5" style={{ ...css, backgroundColor: resolveButtonFill(copy) }}>
+            {label}
+          </span>
         )
       }
-      return (
-        <CopyEditRing id="title" highlightedCopyId={highlightedCopyId}>
-          <span style={css}>{label}</span>
-        </CopyEditRing>
-      )
+      return <span style={css}>{label}</span>
     }
     if (id === 'logo') return <BrandMark ctx={ctx} size="card" />
     if (id === 'product_info') {
-      return (
-        <CopyEditRing
-          id="product_headline"
-          highlightedCopyId={highlightedCopyId}
-          className="min-w-0 flex-1"
-        >
-          <ProductInfoBlock product={item} tone="card" layout={layout} />
-        </CopyEditRing>
-      )
+      return <ProductInfoBlock product={item} tone="card" layout={layout} />
     }
     if (id === 'cta') {
-      if (isBackground) return null
       return ctaText ? (
-        <CopyEditRing id="cta" highlightedCopyId={highlightedCopyId}>
-          <CtaChip text={ctaText} tone="on-card" layout={layout} />
-        </CopyEditRing>
+        <CtaChip text={ctaText} tone="on-card" layout={layout} />
       ) : (
         <button
           type="button"
@@ -563,35 +870,48 @@ function ShuffleProductCard({
         </button>
       )
     }
+    const node = getLayoutNode(layout, id)
+    if (node?.kind === 'text') {
+      return <CustomTextNode id={id} text={node.text || ''} layout={layout} onCard />
+    }
+    if (node?.kind === 'image') {
+      return <CustomImageNode src={node.imageUrl} size="card" />
+    }
     return null
   }
 
   return (
     <div className="relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-2xl bg-white p-3 shadow-xl">
-      {showBadge && (
-        <div className="absolute top-2 left-2 z-10">
-          <CopyEditRing id="clipart_badge" highlightedCopyId={highlightedCopyId}>
-            <ClipartBadgeRenderer badge={clipartBadge} layout={layout} />
-          </CopyEditRing>
+      <button
+        type="button"
+        className="absolute top-2 right-2 z-10 rounded-full p-1 text-black/50 transition-colors hover:text-black"
+        aria-label="Wishlist"
+      >
+        <Heart className="size-4" weight="bold" />
+      </button>
+
+      {top.length > 0 && (
+        <div className="flex min-w-0 flex-col items-stretch gap-1 pr-7">
+          {top.map((id) => (
+            <CanvasItem
+              key={id}
+              id={id}
+              drag={canvasDrag}
+              layout={layout}
+              onUpdateLayout={onUpdateLayout}
+              highlightedCopyId={highlightedCopyId}
+              className={id === 'product_info' ? 'min-w-0' : ''}
+            >
+              {renderCardItem(id)}
+            </CanvasItem>
+          ))}
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-1">
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          {top.map((id) => (
-            <div key={id}>{renderCardItem(id)}</div>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="rounded-full p-1 text-black/50 transition-colors hover:text-black"
-          aria-label="Wishlist"
-        >
-          <Heart className="size-4" weight="bold" />
-        </button>
-      </div>
-
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-1">
+      <div
+        data-canvas-photo=""
+        className="relative flex flex-1 items-center justify-center overflow-hidden p-1"
+      >
         {item.image ? (
           <img
             src={item.image}
@@ -606,11 +926,19 @@ function ShuffleProductCard({
       </div>
 
       {bottom.length > 0 ? (
-        <div className="mt-2 flex items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left">
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left">
           {bottom.map((id) => (
-            <div key={id} className={id === 'product_info' ? 'min-w-0 flex-1' : 'shrink-0'}>
+            <CanvasItem
+              key={id}
+              id={id}
+              drag={canvasDrag}
+              layout={layout}
+              onUpdateLayout={onUpdateLayout}
+              highlightedCopyId={highlightedCopyId}
+              className={id === 'product_info' ? 'min-w-0 flex-1' : 'shrink-0'}
+            >
               {renderCardItem(id)}
-            </div>
+            </CanvasItem>
           ))}
         </div>
       ) : (

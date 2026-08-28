@@ -1,50 +1,164 @@
 import type {
   BrandMarkMode,
+  BuiltinLayoutId,
   CanvasZone,
   LayoutItemDescriptor,
   LayoutItemId,
+  LayoutNode,
+  LayoutNodeKind,
   TemplateElementLayout,
 } from './types'
 
 export const LAYOUT_ITEMS: LayoutItemDescriptor[] = [
-  { id: 'title', label: 'Title', zone: 'header' },
-  { id: 'clipart_badge', label: 'Badge', zone: 'product_card' },
-  { id: 'product_info', label: 'Produk Info', zone: 'product_card' },
-  { id: 'cta', label: 'CTA', zone: 'product_card' },
-  { id: 'logo', label: 'Logo', zone: 'footer' },
+  { id: 'title', kind: 'title', label: 'Headline', zone: 'header' },
+  { id: 'clipart_badge', kind: 'clipart_badge', label: 'Badge', zone: 'product_card' },
+  { id: 'product_info', kind: 'product_info', label: 'Produk Info', zone: 'product_card' },
+  { id: 'cta', kind: 'cta', label: 'CTA', zone: 'product_card' },
+  { id: 'logo', kind: 'logo', label: 'Logo', zone: 'footer' },
 ]
 
 export const LAYOUT_ITEM_BY_ID = Object.fromEntries(
   LAYOUT_ITEMS.map((item) => [item.id, item]),
-) as Record<LayoutItemId, LayoutItemDescriptor>
+) as Record<BuiltinLayoutId, LayoutItemDescriptor>
 
-export const LAYOUT_ZONE_ORDER: CanvasZone[] = ['header', 'product_card', 'footer', 'hidden']
+export const LAYOUT_ZONE_ORDER: CanvasZone[] = ['header', 'product_card', 'footer']
+
+function parseZone(raw: unknown, fallback: CanvasZone = 'product_card'): CanvasZone {
+  if (raw === 'header' || raw === 'product_card' || raw === 'footer') return raw
+  return fallback
+}
+
+function defaultNodes(): LayoutNode[] {
+  return LAYOUT_ITEMS.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    zone: item.zone,
+  }))
+}
+
+export function nodeLabel(node: LayoutNode): string {
+  if (node.kind === 'text') return node.text?.trim() || 'Text'
+  if (node.kind === 'image') return 'Image'
+  return LAYOUT_ITEM_BY_ID[node.kind as BuiltinLayoutId]?.label ?? node.kind
+}
+
+export function toDescriptor(node: LayoutNode): LayoutItemDescriptor {
+  return { id: node.id, kind: node.kind, label: nodeLabel(node), zone: node.zone, hidden: node.hidden }
+}
+
+function normalizeNode(node: LayoutNode): LayoutNode {
+  const legacy = node as LayoutNode & { lastZone?: unknown; zone: unknown }
+  const wasHidden = node.hidden || (legacy.zone as string) === 'hidden'
+  return {
+    ...node,
+    zone: parseZone((legacy.zone as string) === 'hidden' ? legacy.lastZone : legacy.zone, 'product_card'),
+    hidden: wasHidden || undefined,
+  }
+}
+
+export function resolveNodes(layout: TemplateElementLayout): LayoutNode[] {
+  if (layout.nodes?.length) {
+    const seen = new Set(layout.nodes.map((node) => node.id))
+    const missing = defaultNodes().filter((node) => !seen.has(node.id))
+    return [...layout.nodes.map(normalizeNode), ...missing]
+  }
+  const fallback = LAYOUT_ITEMS.map((item) => item.id)
+  const saved = layout.layoutOrder?.filter((id) => Boolean(LAYOUT_ITEM_BY_ID[id as BuiltinLayoutId]))
+  const order = saved?.length ? [...saved, ...fallback.filter((id) => !saved.includes(id))] : fallback
+  return order.map((id) => {
+    const spec = LAYOUT_ITEM_BY_ID[id as BuiltinLayoutId]
+    const raw = layout.slots?.[id]
+    return {
+      id,
+      kind: (spec?.kind ?? id) as LayoutNodeKind,
+      zone: parseZone(raw as string === 'hidden' ? spec?.zone : raw, spec?.zone ?? 'product_card'),
+      hidden: raw as string === 'hidden' || undefined,
+    }
+  })
+}
+
+function syncFromNodes(nodes: LayoutNode[]): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder'> {
+  return {
+    nodes,
+    slots: Object.fromEntries(nodes.map((node) => [node.id, node.zone])),
+    layoutOrder: nodes.map((node) => node.id),
+  }
+}
 
 export function resolveLayoutOrder(layout: TemplateElementLayout): LayoutItemId[] {
-  const fallback = LAYOUT_ITEMS.map((item) => item.id)
-  const saved = layout.layoutOrder?.filter((id) => Boolean(LAYOUT_ITEM_BY_ID[id]))
-  if (!saved?.length) return fallback
-  const seen = new Set(saved)
-  return [...saved, ...fallback.filter((id) => !seen.has(id))]
+  return resolveNodes(layout).map((node) => node.id)
 }
 
 export function getItemZone(layout: TemplateElementLayout, id: LayoutItemId): CanvasZone {
-  return layout.slots[id] || LAYOUT_ITEM_BY_ID[id]?.zone || 'product_card'
+  return resolveNodes(layout).find((node) => node.id === id)?.zone || 'product_card'
+}
+
+export function getLayoutNode(layout: TemplateElementLayout | undefined, id: LayoutItemId): LayoutNode | undefined {
+  if (!layout) return undefined
+  return resolveNodes(layout).find((node) => node.id === id)
 }
 
 export function itemsInZone(layout: TemplateElementLayout, zone: CanvasZone) {
-  return resolveLayoutOrder(layout)
-    .map((id) => LAYOUT_ITEM_BY_ID[id])
-    .filter((item): item is LayoutItemDescriptor => Boolean(item) && getItemZone(layout, item.id) === zone)
+  return resolveNodes(layout).filter((node) => node.zone === zone).map(toDescriptor)
 }
 
-export function defaultLayoutPlacement(): Pick<TemplateElementLayout, 'slots' | 'layoutOrder'> {
-  return {
-    slots: Object.fromEntries(LAYOUT_ITEMS.map((item) => [item.id, item.zone])) as Partial<
-      Record<LayoutItemId, CanvasZone>
-    >,
-    layoutOrder: LAYOUT_ITEMS.map((item) => item.id),
+export function defaultLayoutPlacement(): Pick<
+  TemplateElementLayout,
+  'nodes' | 'slots' | 'layoutOrder' | 'copyStyles' | 'cardTopCount'
+> {
+  return { ...syncFromNodes(defaultNodes()), copyStyles: {}, cardTopCount: undefined }
+}
+
+export function defaultCardTopCount(ids: LayoutItemId[], layout?: TemplateElementLayout): number {
+  const cut = ids.findIndex((id) => {
+    const kind = getLayoutNode(layout, id)?.kind ?? id
+    return kind === 'product_info' || kind === 'cta'
+  })
+  return cut === -1 ? ids.length : cut
+}
+
+export function resolveCardTopCount(ids: LayoutItemId[], layout?: TemplateElementLayout): number {
+  const fallback = defaultCardTopCount(ids, layout)
+  const saved = layout?.cardTopCount
+  if (typeof saved !== 'number' || !Number.isFinite(saved)) return fallback
+  return Math.max(0, Math.min(Math.round(saved), ids.length))
+}
+
+/** Top-count after moving `itemId` into `targetZone` at `targetIndex` (indexes = all nodes in that zone). */
+export function cardTopCountAfterMove(
+  layout: TemplateElementLayout,
+  itemId: LayoutItemId,
+  targetZone: CanvasZone,
+  targetIndex: number,
+): number | undefined {
+  const cardIds = itemsInZone(layout, 'product_card').map((item) => item.id)
+  const fromIndex = cardIds.indexOf(itemId)
+  const top = resolveCardTopCount(cardIds, layout)
+  const wasInTop = fromIndex !== -1 && fromIndex < top
+  const remaining = cardIds.filter((id) => id !== itemId)
+  if (!remaining.length) return undefined
+  const remainingTop = wasInTop ? top - 1 : Math.min(top, remaining.length)
+  if (targetZone !== 'product_card') return remainingTop
+  const nextIndex = Math.max(0, Math.min(targetIndex, remaining.length))
+  return nextIndex <= remainingTop ? remainingTop + 1 : remainingTop
+}
+
+export function zoneIndexFromVisibleInsert(
+  layout: TemplateElementLayout,
+  zone: CanvasZone,
+  draggedId: LayoutItemId,
+  visibleInsertIndex: number,
+  clipartBadge: string,
+): number {
+  const group = itemsInZone(layout, zone).filter((item) => item.id !== draggedId)
+  const visible = group.filter(
+    (item) => !item.hidden && (item.id !== 'clipart_badge' || clipartBadge !== 'none'),
+  )
+  if (visibleInsertIndex >= visible.length) {
+    if (!visible.length) return group.length
+    return group.findIndex((item) => item.id === visible[visible.length - 1].id) + 1
   }
+  return group.findIndex((item) => item.id === visible[visibleInsertIndex].id)
 }
 
 export function moveLayoutItem(
@@ -52,20 +166,75 @@ export function moveLayoutItem(
   itemId: LayoutItemId,
   targetZone: CanvasZone,
   targetIndex: number,
-): Pick<TemplateElementLayout, 'slots' | 'layoutOrder'> {
-  const without = resolveLayoutOrder(layout).filter((id) => id !== itemId)
-  const next: LayoutItemId[] = []
+): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder'> {
+  const nodes = resolveNodes(layout)
+  const current = nodes.find((node) => node.id === itemId)
+  if (!current) return syncFromNodes(nodes)
+  const without = nodes.filter((node) => node.id !== itemId)
+  const moved: LayoutNode = { ...current, zone: targetZone }
+  const next: LayoutNode[] = []
   for (const zone of LAYOUT_ZONE_ORDER) {
-    const ids = without.filter((id) => getItemZone(layout, id) === zone)
+    const group = without.filter((node) => node.zone === zone)
     if (zone === targetZone) {
-      ids.splice(Math.max(0, Math.min(targetIndex, ids.length)), 0, itemId)
+      group.splice(Math.max(0, Math.min(targetIndex, group.length)), 0, moved)
     }
-    next.push(...ids)
+    next.push(...group)
   }
-  return {
-    slots: { ...layout.slots, [itemId]: targetZone },
-    layoutOrder: next,
+  return syncFromNodes(next)
+}
+
+export function toggleLayoutItemHidden(
+  layout: TemplateElementLayout,
+  itemId: LayoutItemId,
+): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder'> {
+  const node = getLayoutNode(layout, itemId)
+  if (!node) return syncFromNodes(resolveNodes(layout))
+  return patchLayoutNode(layout, itemId, { hidden: !node.hidden })
+}
+
+export function addLayoutNode(
+  layout: TemplateElementLayout,
+  kind: 'text' | 'image',
+  zone: CanvasZone = 'product_card',
+): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder'> {
+  const nodes = resolveNodes(layout)
+  const node: LayoutNode = {
+    id: crypto.randomUUID(),
+    kind,
+    zone,
+    text: kind === 'text' ? 'Text' : undefined,
   }
+  const without = nodes.filter((entry) => entry.id !== node.id)
+  const next: LayoutNode[] = []
+  for (const z of LAYOUT_ZONE_ORDER) {
+    const group = without.filter((entry) => entry.zone === z)
+    if (z === zone) group.push(node)
+    next.push(...group)
+  }
+  return syncFromNodes(next)
+}
+
+export function patchLayoutNode(
+  layout: TemplateElementLayout,
+  itemId: LayoutItemId,
+  patch: Partial<LayoutNode>,
+): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder'> {
+  return syncFromNodes(
+    resolveNodes(layout).map((node) => (node.id === itemId ? { ...node, ...patch, id: node.id, kind: node.kind } : node)),
+  )
+}
+
+export function removeLayoutNode(
+  layout: TemplateElementLayout,
+  itemId: LayoutItemId,
+): Pick<TemplateElementLayout, 'nodes' | 'slots' | 'layoutOrder' | 'copyStyles'> {
+  const node = getLayoutNode(layout, itemId)
+  if (!node || (node.kind !== 'text' && node.kind !== 'image')) {
+    return { ...syncFromNodes(resolveNodes(layout)), copyStyles: layout.copyStyles }
+  }
+  const copyStyles = { ...layout.copyStyles }
+  delete copyStyles[itemId]
+  return { ...syncFromNodes(resolveNodes(layout).filter((entry) => entry.id !== itemId)), copyStyles }
 }
 
 export function resolveBrandMarkMode(layout: TemplateElementLayout): BrandMarkMode {
@@ -78,7 +247,7 @@ export function shouldShowBrandLogo(layout: TemplateElementLayout): boolean {
 }
 
 export function migrateLayoutConfig(layout: TemplateElementLayout): TemplateElementLayout {
-  const rawSlots = layout.slots as Partial<
+  const rawSlots = (layout.slots ?? {}) as Partial<
     Record<LayoutItemId | 'category_title' | 'brand_logo' | 'product_headline', CanvasZone>
   >
   const {
@@ -87,19 +256,17 @@ export function migrateLayoutConfig(layout: TemplateElementLayout): TemplateElem
     product_headline: legacyProductInfoZone,
     ...slots
   } = rawSlots
-  if (legacyTitleZone && !slots.title) {
-    slots.title = legacyTitleZone
-  }
-  if (legacyLogoZone && !slots.logo) {
-    slots.logo = legacyLogoZone
-  }
-  if (legacyProductInfoZone && !slots.product_info) {
-    slots.product_info = legacyProductInfoZone
-  }
+  if (legacyTitleZone && !slots.title) slots.title = legacyTitleZone
+  if (legacyLogoZone && !slots.logo) slots.logo = legacyLogoZone
+  if (legacyProductInfoZone && !slots.product_info) slots.product_info = legacyProductInfoZone
+  const migrated = { ...layout, slots }
   return {
-    ...layout,
-    slots,
-    brandMarkMode: resolveBrandMarkMode(layout),
-    layoutOrder: resolveLayoutOrder({ ...layout, slots }),
+    ...migrated,
+    customTitleText:
+      !migrated.customTitleText || migrated.customTitleText === 'Accessories'
+        ? 'Headline'
+        : migrated.customTitleText,
+    brandMarkMode: resolveBrandMarkMode(migrated),
+    ...syncFromNodes(resolveNodes(migrated)),
   }
 }

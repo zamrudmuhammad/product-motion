@@ -11,6 +11,7 @@ export interface CanvasPreviewProps {
   durationSec?: number
   isPlaying?: boolean
   highlightedCopyId?: CopyItemId | null
+  onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
 }
 
 const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
@@ -31,6 +32,7 @@ export function CanvasPreview({
   durationSec = 6,
   isPlaying = false,
   highlightedCopyId = null,
+  onUpdateLayout,
 }: CanvasPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
@@ -89,6 +91,7 @@ export function CanvasPreview({
             durationSec={durationSec}
             isPlaying={isPlaying}
             highlightedCopyId={highlightedCopyId}
+            onUpdateLayout={onUpdateLayout}
           />
         </div>
       )}

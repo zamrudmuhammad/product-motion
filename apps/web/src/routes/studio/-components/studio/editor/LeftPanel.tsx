@@ -3,17 +3,60 @@ import {
   DotsSixVertical,
   Gear,
   Image,
+  Layout,
   Package,
   Plus,
   Star,
+  VideoCamera,
   X,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
-import {
-  resolveBrandMarkMode,
-  type ProductItemData,
-  type TemplateElementLayout,
-} from './templates-engine'
+import { TEMPLATE_LIST, type ProductItemData, type TemplateCategory } from './templates-engine'
+
+const TEMPLATE_CATEGORIES: { id: TemplateCategory; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'ecommerce', label: 'E-Comm' },
+  { id: 'fashion', label: 'Fashion' },
+  { id: 'social', label: 'Reels' },
+  { id: 'minimal', label: 'Minimal' },
+  { id: 'cinematic', label: 'Cinema' },
+]
+
+function TemplateCard({
+  title,
+  active = false,
+  onClick,
+}: {
+  title: string
+  active?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex flex-col items-center gap-1.5 text-center focus:outline-none"
+    >
+      <div
+        className={`flex aspect-[4/3] w-full items-center justify-center rounded-lg transition-colors ${
+          active
+            ? 'bg-primary/10 text-primary ring-2 ring-primary'
+            : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+        }`}
+      >
+        <VideoCamera className="size-5" />
+      </div>
+      <p
+        className={`w-full truncate text-[10px] font-medium leading-tight ${
+          active ? 'text-foreground font-semibold' : 'text-muted-foreground group-hover:text-foreground'
+        }`}
+        title={title}
+      >
+        {title}
+      </p>
+    </button>
+  )
+}
 
 export interface LeftPanelProps {
   products: ProductItemData[]
@@ -21,8 +64,8 @@ export interface LeftPanelProps {
   onAddProduct: () => void
   onDeleteProduct: (id: string) => void
   onReorderProducts: (newProducts: ProductItemData[]) => void
-  layoutConfig: TemplateElementLayout
-  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  selectedTemplateId: string
+  onSelectTemplate: (templateId: string) => void
 }
 
 export function LeftPanel({
@@ -31,13 +74,13 @@ export function LeftPanel({
   onAddProduct,
   onDeleteProduct,
   onReorderProducts,
-  layoutConfig,
-  onUpdateLayout,
+  selectedTemplateId,
+  onSelectTemplate,
 }: LeftPanelProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const logoInputRef = useRef<HTMLInputElement>(null)
   const activeUploadId = useRef<string | null>(null)
   const [draggedProductIndex, setDraggedProductIndex] = useState<number | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
   const layoutScrollRef = useRef<HTMLDivElement>(null)
   const layoutScrollInnerRef = useRef<HTMLDivElement>(null)
   const layoutGutterRef = useRef<HTMLDivElement>(null)
@@ -94,19 +137,6 @@ export function LeftPanel({
     e.target.value = ''
   }
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    // Gunakan Data URL (Base64) agar permanen dan bisa disimpan di LocalStorage
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string
-      onUpdateLayout({ brandLogoImage: dataUrl, brandMarkMode: 'logo' })
-    }
-    reader.readAsDataURL(file)
-    e.target.value = ''
-  }
-
   // Product Reordering Handlers
   const handleProductDragStart = (index: number) => {
     setDraggedProductIndex(index)
@@ -122,7 +152,10 @@ export function LeftPanel({
     onReorderProducts(updated)
   }
 
-  const brandMode = resolveBrandMarkMode(layoutConfig)
+  const filteredTemplates =
+    selectedCategory === 'all'
+      ? TEMPLATE_LIST
+      : TEMPLATE_LIST.filter((template) => template.category === selectedCategory)
 
   return (
     <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
@@ -132,107 +165,6 @@ export function LeftPanel({
         className="[overflow-anchor:none] h-full overflow-y-auto p-3 pt-0 pr-0 pl-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
       <div ref={layoutScrollInnerRef} className="space-y-3">
-        
-        {/* Accordion 0: Brand mark (logo or text) */}
-        <div className="overflow-hidden rounded-lg bg-[#d4d4d4]">
-          <AccordionSection
-            title="Brand"
-            icon={<Image className="size-4" />}
-            defaultOpen
-          >
-            <div className="p-1 space-y-2.5">
-              <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted/40 p-1 border border-border/60">
-                <button
-                  type="button"
-                  onClick={() => onUpdateLayout({ brandMarkMode: 'logo' })}
-                  className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
-                    brandMode === 'logo'
-                      ? 'bg-white text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Logo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onUpdateLayout({ brandMarkMode: 'text' })}
-                  className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
-                    brandMode === 'text'
-                      ? 'bg-white text-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Teks
-                </button>
-              </div>
-
-              {brandMode === 'logo' ? (
-                <div className="flex items-center gap-3">
-                  <div
-                    onClick={() => logoInputRef.current?.click()}
-                    className="group relative flex size-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-white p-1 shadow-sm transition-colors hover:border-foreground/40"
-                    title="Upload Brand Logo"
-                  >
-                    {layoutConfig.brandLogoImage ? (
-                      <img
-                        src={layoutConfig.brandLogoImage}
-                        alt="Brand Logo"
-                        className="size-full object-contain"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center justify-center text-muted-foreground/60 group-hover:text-foreground">
-                        <Plus className="size-4" />
-                        <span className="text-[8px] font-semibold">LOGO</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-center gap-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-foreground truncate">
-                        {layoutConfig.brandLogoImage ? 'Custom Logo' : 'Belum ada logo'}
-                      </span>
-                      {layoutConfig.brandLogoImage && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateLayout({
-                              brandLogoImage: undefined,
-                            })
-                          }
-                          className="text-[10px] text-rose-500 hover:text-rose-600 font-medium"
-                        >
-                          Hapus
-                        </button>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => logoInputRef.current?.click()}
-                      className="inline-flex items-center justify-center rounded bg-white px-2 py-1 text-[11px] font-medium text-foreground shadow-xs border border-border/80 hover:bg-muted/30 transition-colors"
-                    >
-                      {layoutConfig.brandLogoImage ? 'Ganti Logo' : 'Upload Logo'}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <span className="text-[11px] font-medium text-foreground block mb-1">
-                    Brand Name
-                  </span>
-                  <input
-                    type="text"
-                    value={layoutConfig.customBrandText || 'COMPLEX'}
-                    onChange={(e) => onUpdateLayout({ customBrandText: e.target.value })}
-                    placeholder="Brand name..."
-                    className="h-7 w-full rounded border border-border bg-white px-2 text-[11px] outline-none focus:border-foreground"
-                  />
-                </div>
-              )}
-            </div>
-          </AccordionSection>
-        </div>
-
         {/* Accordion 1: Produk List */}
         <div className="overflow-hidden rounded-lg bg-[#d4d4d4]">
           <AccordionSection
@@ -338,21 +270,47 @@ export function LeftPanel({
           </AccordionSection>
         </div>
 
+        <div className="overflow-hidden rounded-lg bg-[#d4d4d4]">
+          <AccordionSection
+            title={`Templates (${filteredTemplates.length})`}
+            icon={<Layout className="size-4" />}
+            defaultOpen
+          >
+            <div className="mb-2.5 flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {TEMPLATE_CATEGORIES.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(category.id)}
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                    selectedCategory === category.id
+                      ? 'bg-foreground text-background font-semibold'
+                      : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  {category.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {filteredTemplates.map((template) => (
+                <TemplateCard
+                  key={template.id}
+                  title={template.name}
+                  active={selectedTemplateId === template.id}
+                  onClick={() => onSelectTemplate(template.id)}
+                />
+              ))}
+            </div>
+          </AccordionSection>
+        </div>
+
         {/* Hidden File Input for Image Upload */}
         <input
           ref={fileInputRef}
           type="file"
           accept=".svg,image/svg+xml,.webp,image/webp,image/png,image/jpeg,image/gif,image/*"
           onChange={handleImageUpload}
-          className="hidden"
-        />
-
-        {/* Hidden File Input for Brand Logo Upload */}
-        <input
-          ref={logoInputRef}
-          type="file"
-          accept=".svg,image/svg+xml,.webp,image/webp,image/png,image/jpeg,image/gif,image/*"
-          onChange={handleLogoUpload}
           className="hidden"
         />
 

@@ -8,22 +8,30 @@ export type TemplateCategory =
   | 'minimal'
   | 'cinematic'
 
-// Zona Layout Standar Video: Header, Product Stage, Footer
-export type CanvasZone = 'header' | 'product_card' | 'footer' | 'hidden'
+export type CanvasZone = 'header' | 'product_card' | 'footer'
 
-export type LayoutItemId =
-  | 'title'
-  | 'clipart_badge'
-  | 'product_info'
-  | 'product_desc'
-  | 'logo'
-  | 'cta'
+export type BuiltinLayoutId = 'title' | 'clipart_badge' | 'product_info' | 'logo' | 'cta'
+
+export type LayoutNodeKind = BuiltinLayoutId | 'text' | 'image'
+
+/** Built-in ids stay stable; custom text/image use UUID. */
+export type LayoutItemId = string
+
+export interface LayoutNode {
+  id: LayoutItemId
+  kind: LayoutNodeKind
+  zone: CanvasZone
+  hidden?: boolean
+  text?: string
+  imageUrl?: string
+}
 
 export interface LayoutItemDescriptor {
   id: LayoutItemId
+  kind: LayoutNodeKind
   label: string
   zone: CanvasZone
-  iconName?: string
+  hidden?: boolean
 }
 
 export type ClipartBadge = 'none' | 'best_seller' | 'new_arrival' | 'discount_50' | 'limited_edition'
@@ -32,9 +40,9 @@ export type ZoneSpacingMode = 'spread' | 'compact'
 
 export type BrandMarkMode = 'logo' | 'text'
 
-export type CopyItemId = 'title' | 'cta' | 'clipart_badge' | 'product_headline' | 'product_desc'
+export type CopyItemId = string
 
-export type CopyAlign = 'left' | 'center' | 'right' | 'justify'
+export type CopyAlign = 'auto' | 'left' | 'center' | 'right' | 'justify'
 
 export type CopyVAlign = 'top' | 'middle' | 'bottom'
 
@@ -55,11 +63,13 @@ export interface CopyStyle {
   decoration?: CopyDecoration
   textCase?: CopyCase
   color?: string
+  backgroundColor?: string
   display?: CopyDisplay
 }
 
 export interface TemplateElementLayout {
-  slots: Partial<Record<LayoutItemId, CanvasZone>>
+  nodes?: LayoutNode[]
+  slots?: Partial<Record<string, CanvasZone>>
   customTitleText?: string
   customBrandText?: string
   ctaText?: string
@@ -68,7 +78,9 @@ export interface TemplateElementLayout {
   clipartBadge: ClipartBadge
   zoneSpacing?: ZoneSpacingMode
   layoutOrder?: LayoutItemId[]
-  copyStyles?: Partial<Record<CopyItemId, CopyStyle>>
+  /** How many Content items sit above the product photo. Unset = first Produk Info / CTA. */
+  cardTopCount?: number
+  copyStyles?: Partial<Record<string, CopyStyle>>
 }
 
 export interface ProductItemData {
@@ -87,7 +99,8 @@ export interface TemplateProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
-  highlightedCopyId?: CopyItemId | null
+  highlightedCopyId?: string | null
+  onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
 }
 
 export interface TemplateMetadata {

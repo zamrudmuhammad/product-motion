@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   AlignLeft,
   AlignRight,
-  Faders,
+  Gear,
   TextAlignCenter,
   TextAlignJustify,
   TextStrikethrough,
@@ -14,8 +14,8 @@ import {
   COPY_LINE_HEIGHT_OPTIONS,
   COPY_SIZE_OPTIONS,
   COPY_WEIGHT_OPTIONS,
+  resolveButtonFill,
   resolveCopyStyle,
-  type CopyAlign,
   type CopyCase,
   type CopyDecoration,
   type CopyDisplay,
@@ -56,12 +56,14 @@ export function CopyStylePopover({
   onUpdateLayout,
   anchor,
   onClose,
+  preferRight = false,
 }: {
   itemId: CopyItemId
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
   anchor: HTMLElement
   onClose: () => void
+  preferRight?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const style = resolveCopyStyle(itemId, layoutConfig)
@@ -82,10 +84,12 @@ export function CopyStylePopover({
     const rect = anchor.getBoundingClientRect()
     const height = panel.offsetHeight
     const top = Math.max(8, Math.min(rect.top, window.innerHeight - height - 8))
-    const left = rect.left - POPOVER_WIDTH - 10
+    const left = preferRight
+      ? Math.min(rect.right + 10, window.innerWidth - POPOVER_WIDTH - 8)
+      : rect.left - POPOVER_WIDTH - 10
     panel.style.top = `${top}px`
     panel.style.left = `${Math.max(8, left)}px`
-  }, [anchor, itemId])
+  }, [anchor, itemId, preferRight])
 
   useEffect(() => {
     const onPointer = (event: PointerEvent) => {
@@ -104,7 +108,7 @@ export function CopyStylePopover({
     }
   }, [anchor, onClose])
 
-  const label = itemId === 'title' ? 'Title' : itemId === 'cta' ? 'CTA' : 'Badge'
+  const label = itemId === 'title' ? 'Headline' : itemId === 'cta' ? 'CTA' : 'Badge'
   const sizeOptions = (COPY_SIZE_OPTIONS as readonly number[]).includes(style.fontSize)
     ? [...COPY_SIZE_OPTIONS]
     : [...COPY_SIZE_OPTIONS, style.fontSize].sort((a, b) => a - b)
@@ -221,6 +225,7 @@ export function CopyStylePopover({
           <div className="flex min-w-0 flex-1 rounded-md bg-muted p-0.5">
             {(
               [
+                ['auto', 'Auto'],
                 ['left', <AlignLeft key="l" className="size-3.5" />],
                 ['center', <TextAlignCenter key="c" className="size-3.5" />],
                 ['right', <AlignRight key="r" className="size-3.5" />],
@@ -229,8 +234,8 @@ export function CopyStylePopover({
             ).map(([id, icon]) => (
               <SegButton
                 key={id}
-                active={style.align === id}
-                onClick={() => patchStyle({ align: id as CopyAlign })}
+                active={(layoutConfig.copyStyles?.[itemId]?.align ?? 'auto') === id}
+                onClick={() => patchStyle({ align: id })}
               >
                 {icon}
               </SegButton>
@@ -299,6 +304,22 @@ export function CopyStylePopover({
             </span>
           </div>
         </div>
+        {style.display === 'button' && (
+          <div className="flex items-center gap-2">
+            <span className="w-14 shrink-0 text-[10px] text-muted-foreground">Fill</span>
+            <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/70 px-1.5">
+              <input
+                type="color"
+                value={resolveButtonFill(style)}
+                onChange={(e) => patchStyle({ backgroundColor: e.target.value })}
+                className="size-4 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+              />
+              <span className="truncate text-[10px] font-medium uppercase text-foreground">
+                {style.backgroundColor || `Auto ${resolveButtonFill(style)}`}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>,
     document.body,
@@ -327,13 +348,13 @@ export function CopyStyleTrigger({
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => onToggle(itemId)}
-        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground ${
+        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground ${
           openId === itemId ? 'text-foreground' : ''
         }`}
         aria-label="Typography"
         title="Typography"
       >
-        <Faders className="size-3.5" />
+        <Gear className="size-3.5" />
       </button>
       {openId === itemId && buttonRef.current && (
         <CopyStylePopover

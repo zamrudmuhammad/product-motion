@@ -3,59 +3,13 @@ import {
   ArrowsClockwise,
   ArrowsLeftRight,
   Check,
-  Layout,
   Minus,
   PaintBucket,
   Plus,
-  VideoCamera,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
-import {
-  TEMPLATE_LIST,
-  type CopyItemId,
-  type TemplateCategory,
-  type TemplateElementLayout,
-} from './templates-engine'
-
-function TemplateCard({
-  title,
-  active = false,
-  onClick,
-}: {
-  title: string
-  duration?: number
-  active?: boolean
-  onClick?: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex flex-col items-center gap-1.5 text-center focus:outline-none"
-    >
-      <div
-        className={`flex aspect-[4/3] w-full items-center justify-center rounded-lg transition-colors ${
-          active
-            ? 'bg-primary/10 text-primary ring-2 ring-primary'
-            : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
-        }`}
-      >
-        <VideoCamera className="size-5" />
-      </div>
-      <p
-        className={`w-full truncate text-[10px] font-medium leading-tight ${
-          active
-            ? 'text-foreground font-semibold'
-            : 'text-muted-foreground group-hover:text-foreground'
-        }`}
-        title={title}
-      >
-        {title}
-      </p>
-    </button>
-  )
-}
+import { type CopyItemId, type TemplateElementLayout } from './templates-engine'
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '')
@@ -739,8 +693,6 @@ function BackgroundTabs() {
 }
 
 export interface RightPanelProps {
-  selectedTemplateId: string
-  onSelectTemplate: (templateId: string) => void
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
   onHighlightCopy?: (id: CopyItemId | null) => void
@@ -749,13 +701,10 @@ export interface RightPanelProps {
 }
 
 export function RightPanel({
-  selectedTemplateId,
-  onSelectTemplate,
   layoutConfig,
   onUpdateLayout,
   onHighlightCopy,
 }: RightPanelProps) {
-  const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
   const panelScrollRef = useRef<HTMLDivElement>(null)
   const panelScrollInnerRef = useRef<HTMLDivElement>(null)
   const panelGutterRef = useRef<HTMLDivElement>(null)
@@ -798,20 +747,6 @@ export function RightPanel({
     }
   }, [])
 
-  const categories: { id: TemplateCategory; label: string }[] = [
-    { id: 'all', label: 'All' },
-    { id: 'ecommerce', label: 'E-Comm' },
-    { id: 'fashion', label: 'Fashion' },
-    { id: 'social', label: 'Reels' },
-    { id: 'minimal', label: 'Minimal' },
-    { id: 'cinematic', label: 'Cinema' },
-  ]
-
-  const filteredTemplates =
-    selectedCategory === 'all'
-      ? TEMPLATE_LIST
-      : TEMPLATE_LIST.filter((t) => t.category === selectedCategory)
-
   return (
     <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-t-lg">
@@ -820,43 +755,6 @@ export function RightPanel({
         className="h-full overflow-y-auto p-3 pt-0 pr-0 pl-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
       <div ref={panelScrollInnerRef} className="space-y-3">
-        <AccordionSection
-          title={`Templates (${filteredTemplates.length})`}
-          icon={<Layout className="size-4" />}
-          defaultOpen
-        >
-          {/* Category Filter Pills */}
-          <div className="mb-2.5 flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setSelectedCategory(c.id)}
-                className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                  selectedCategory === c.id
-                    ? 'bg-foreground text-background font-semibold'
-                    : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-
-          {/* 3 Columns Grid for Templates */}
-          <div className="grid grid-cols-3 gap-2">
-            {filteredTemplates.map((t) => (
-              <TemplateCard
-                key={t.id}
-                title={t.name}
-                duration={t.durationSec}
-                active={selectedTemplateId === t.id}
-                onClick={() => onSelectTemplate(t.id)}
-              />
-            ))}
-          </div>
-        </AccordionSection>
-
         <LayoutOrganizer
           layoutConfig={layoutConfig}
           onUpdateLayout={onUpdateLayout}

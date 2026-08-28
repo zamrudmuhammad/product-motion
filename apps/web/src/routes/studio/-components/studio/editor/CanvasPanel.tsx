@@ -57,6 +57,7 @@ export interface CanvasPanelProps {
   durationSec?: number
   isPlaying?: boolean
   highlightedCopyId?: CopyItemId | null
+  onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
 }
 
 export function CanvasPanel({
@@ -68,6 +69,7 @@ export function CanvasPanel({
   durationSec = 6,
   isPlaying = false,
   highlightedCopyId = null,
+  onUpdateLayout,
 }: CanvasPanelProps) {
   const [aspectRatio, setAspectRatio] = useState<AspectRatioOption>('9:16')
 
@@ -145,6 +147,7 @@ export function CanvasPanel({
         durationSec={durationSec}
         isPlaying={isPlaying}
         highlightedCopyId={highlightedCopyId}
+        onUpdateLayout={onUpdateLayout}
       />
     </section>
   )

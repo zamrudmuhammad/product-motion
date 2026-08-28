@@ -1,33 +1,39 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
-import { createPortal } from 'react-dom'
 import {
   AlignBottom,
   AlignTop,
   ArrowClockwise,
   DotsSixVertical,
+  Eye,
   EyeSlash,
-  Faders,
   Gear,
+  Image as ImageIcon,
   Plus,
   SlidersHorizontal,
   Square,
-  X,
+  TextT,
+  Trash,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { CopyStyleTrigger } from './copy/CopyStylePopover'
+import { LogoSettings, ProductTypeSettings, SidePopover } from './copy/item-extra-settings'
 import {
-  COPY_SIZE_OPTIONS,
-  COPY_WEIGHT_OPTIONS,
+  addLayoutNode,
+  cardTopCountAfterMove,
   defaultLayoutPlacement,
   getItemZone,
+  getLayoutNode,
   itemsInZone,
+  LAYOUT_ZONE_ORDER,
   moveLayoutItem,
-  productTypeInherit,
-  resolveBrandMarkMode,
+  patchLayoutNode,
+  removeLayoutNode,
+  toggleLayoutItemHidden,
   type CanvasZone,
   type ClipartBadge,
   type CopyItemId,
   type LayoutItemId,
+  type LayoutNodeKind,
   type TemplateElementLayout,
 } from './templates-engine'
 
@@ -36,7 +42,9 @@ function zoneElementAtPoint(frame: HTMLElement | null, x: number, y: number) {
   const frameRect = frame.getBoundingClientRect()
   if (x < frameRect.left - 12 || x > frameRect.right + 12) return null
 
-  const zones = Array.from(frame.querySelectorAll<HTMLElement>('[data-layout-zone]'))
+  const zones = Array.from(frame.querySelectorAll<HTMLElement>('[data-layout-zone]')).filter(
+    (zone) => LAYOUT_ZONE_ORDER.includes(zone.dataset.layoutZone as CanvasZone),
+  )
   if (zones.length === 0) return null
 
   const containing = [...zones].reverse().find((zone) => {
@@ -109,7 +117,6 @@ const LAYOUT_ZONES: {
   { id: 'header', label: 'Header', icon: <AlignTop className="size-3.5" /> },
   { id: 'product_card', label: 'Content', icon: <Square className="size-3.5" /> },
   { id: 'footer', label: 'Footer', icon: <AlignBottom className="size-3.5" /> },
-  { id: 'hidden', label: 'Hidden', icon: <EyeSlash className="size-3.5" /> },
 ]
 
 export function LayoutOrganizer({
@@ -129,12 +136,31 @@ export function LayoutOrganizer({
   const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null)
   const [focusedCopyId, setFocusedCopyId] = useState<CopyItemId | null>(null)
   const [openExtraId, setOpenExtraId] = useState<'logo' | 'product_info' | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const addMenuRef = useRef<HTMLDivElement>(null)
   const highlightId =
     openCopyId ?? focusedCopyId ?? (openExtraId === 'product_info' ? 'product_headline' : null)
 
   useEffect(() => {
     onHighlightCopy?.(highlightId)
   }, [highlightId, onHighlightCopy])
+
+  useEffect(() => {
+    if (!addOpen) return
+    const onPointer = (event: PointerEvent) => {
+      if (addMenuRef.current?.contains(event.target as Node)) return
+      setAddOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAddOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [addOpen])
 
   useEffect(() => {
     return () => onHighlightCopy?.(null)
@@ -169,7 +195,7 @@ export function LayoutOrganizer({
     if (!first) return
     animateLayoutFlip(layoutFrameRef.current, first, draggedLayoutItemRef.current)
     layoutFlipFirstRef.current = null
-  }, [gutterRef, layoutConfig.layoutOrder, layoutConfig.slots, scrollRef])
+  }, [gutterRef, layoutConfig.layoutOrder, layoutConfig.nodes, layoutConfig.slots, scrollRef])
 
   const handleLayoutDragEnd = () => {
     draggedLayoutItemRef.current = null
@@ -179,8 +205,23 @@ export function LayoutOrganizer({
 
   const hideLayoutItem = (itemId: LayoutItemId) => {
     const layout = layoutConfigRef.current
-    if (getItemZone(layout, itemId) === 'hidden') return
-    const next = moveLayoutItem(layout, itemId, 'hidden', itemsInZone(layout, 'hidden').length)
+    const next = toggleLayoutItemHidden(layout, itemId)
+    layoutConfigRef.current = { ...layout, ...next }
+    onUpdateLayout(next)
+  }
+
+  const addItem = (kind: 'text' | 'image') => {
+    const layout = layoutConfigRef.current
+    const next = addLayoutNode(layout, kind, 'product_card')
+    layoutConfigRef.current = { ...layout, ...next }
+    layoutFlipFirstRef.current = snapshotLayoutRows(layoutFrameRef.current)
+    onUpdateLayout(next)
+    setAddOpen(false)
+  }
+
+  const deleteItem = (itemId: LayoutItemId) => {
+    const layout = layoutConfigRef.current
+    const next = removeLayoutNode(layout, itemId)
     layoutConfigRef.current = { ...layout, ...next }
     layoutFlipFirstRef.current = snapshotLayoutRows(layoutFrameRef.current)
     onUpdateLayout(next)
@@ -217,7 +258,10 @@ export function LayoutOrganizer({
     const layout = layoutConfigRef.current
     const fromIndex = itemsInZone(layout, targetZone).findIndex((entry) => entry.id === itemId)
     if (getItemZone(layout, itemId) === targetZone && fromIndex === nextIndex) return
-    const next = moveLayoutItem(layout, itemId, targetZone, nextIndex)
+    const next = {
+      ...moveLayoutItem(layout, itemId, targetZone, nextIndex),
+      cardTopCount: cardTopCountAfterMove(layout, itemId, targetZone, nextIndex),
+    }
     layoutConfigRef.current = { ...layout, ...next }
     layoutFlipFirstRef.current = snapshotLayoutRows(layoutFrameRef.current)
     layoutScrollTopRef.current = scrollRef?.current?.scrollTop ?? 0
@@ -276,7 +320,7 @@ export function LayoutOrganizer({
               <div
                 key={zone.id}
                 data-layout-zone={zone.id}
-                className={`p-1.5 ${zone.id === 'hidden' ? 'border-t border-border/60' : ''}`}
+                className="p-1.5"
               >
                 <div
                   className={`mb-1 flex items-center gap-1.5 px-1 py-0.5 text-[11px] font-medium text-muted-foreground ${zone.id === 'header' ? 'pr-7' : ''}`}
@@ -298,15 +342,16 @@ export function LayoutOrganizer({
                       <button
                         type="button"
                         onPointerDown={(e) => handleLayoutPointerDown(e, item.id)}
-                        className={`inline-flex size-6 shrink-0 touch-none items-center justify-center rounded-sm text-foreground/70 ${
+                        className={`inline-flex size-6 shrink-0 touch-none items-center justify-center rounded-sm text-foreground ${
                           draggedLayoutItem === item.id ? 'cursor-grabbing' : 'cursor-grab'
                         }`}
                         aria-label={`Drag ${item.label}`}
                       >
-                        <DotsSixVertical className="size-3.5" />
+                        <DotsSixVertical className="size-3.5" weight="bold" />
                       </button>
                       <LayoutRowEditor
                         itemId={item.id}
+                        kind={item.kind}
                         label={item.label}
                         layoutConfig={layoutConfig}
                         onUpdateLayout={onUpdateLayout}
@@ -316,16 +361,29 @@ export function LayoutOrganizer({
                         onToggleExtra={toggleExtra}
                         onFocusCopy={setFocusedCopyId}
                       />
-                      {zone.id !== 'hidden' && (
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => hideLayoutItem(item.id)}
+                        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm transition-colors hover:bg-black/5 ${
+                          item.hidden
+                            ? 'text-rose-400 hover:text-rose-500'
+                            : 'text-muted-foreground/70 hover:text-foreground'
+                        }`}
+                        aria-label={item.hidden ? `Tampilkan ${item.label}` : `Sembunyikan ${item.label}`}
+                        title={item.hidden ? 'Tampilkan' : 'Sembunyikan'}
+                      >
+                        {item.hidden ? <EyeSlash className="size-3.5" /> : <Eye className="size-3.5" />}
+                      </button>
+                      {(item.kind === 'text' || item.kind === 'image') && (
                         <button
                           type="button"
                           onPointerDown={(e) => e.stopPropagation()}
-                          onClick={() => hideLayoutItem(item.id)}
-                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground"
-                          aria-label={`Sembunyikan ${item.label}`}
-                          title="Pindahkan ke Hidden"
+                          onClick={() => deleteItem(item.id)}
+                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 hover:text-rose-500"
+                          aria-label={`Hapus ${item.label}`}
                         >
-                          <X className="size-3" weight="bold" />
+                          <Trash className="size-3.5" />
                         </button>
                       )}
                     </div>
@@ -336,9 +394,37 @@ export function LayoutOrganizer({
                     </div>
                   )}
                 </div>
-              </div>
-            )
+            </div>
+          )
           })}
+          <div ref={addMenuRef} className="relative border-t border-border/60 p-1.5">
+            <button
+              type="button"
+              onClick={() => setAddOpen((open) => !open)}
+              className="flex h-7 w-full items-center justify-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Plus className="size-3.5" />
+              Add item
+            </button>
+            {addOpen && (
+              <div className="absolute inset-x-1.5 bottom-9 z-20 overflow-hidden rounded-md border border-border/60 bg-white py-1 shadow-md">
+                <button
+                  type="button"
+                  onClick={() => addItem('text')}
+                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-muted"
+                >
+                  <TextT className="size-3.5" /> Text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addItem('image')}
+                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[11px] hover:bg-muted"
+                >
+                  <ImageIcon className="size-3.5" /> Image
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="border-t border-border/40 pt-2.5">
@@ -374,12 +460,15 @@ export function LayoutOrganizer({
 }
 
 const FIELD =
-  'h-6 min-w-0 flex-1 cursor-text border-0 border-b border-transparent bg-transparent px-1 text-[11px] outline-none hover:border-border/60 focus:border-foreground'
+  'h-6 min-w-0 flex-1 cursor-text rounded-sm border-0 bg-transparent px-1 text-[11px] outline-none hover:bg-white focus:bg-white'
+const SELECT_FIELD =
+  'h-6 min-w-0 flex-1 cursor-pointer border-0 border-b border-transparent bg-transparent px-1 text-[11px] outline-none hover:border-border/60 focus:border-foreground'
 const ICON_BTN =
-  'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground'
+  'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground'
 
 function LayoutRowEditor({
   itemId,
+  kind,
   label,
   layoutConfig,
   onUpdateLayout,
@@ -390,6 +479,7 @@ function LayoutRowEditor({
   onFocusCopy,
 }: {
   itemId: LayoutItemId
+  kind: LayoutNodeKind
   label: string
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -399,9 +489,37 @@ function LayoutRowEditor({
   onToggleExtra: (id: 'logo' | 'product_info') => void
   onFocusCopy: Dispatch<SetStateAction<CopyItemId | null>>
 }) {
+  const node = getLayoutNode(layoutConfig, itemId)
+
+  if (kind === 'text') {
+    return (
+      <>
+        <input
+          type="text"
+          value={node?.text ?? ''}
+          onPointerDown={(e) => e.stopPropagation()}
+          onChange={(e) => onUpdateLayout(patchLayoutNode(layoutConfig, itemId, { text: e.target.value }))}
+          onFocus={() => onFocusCopy(itemId)}
+          onBlur={() => onFocusCopy((prev) => (prev === itemId ? null : prev))}
+          placeholder="Text"
+          className={FIELD}
+        />
+        <CopyStyleTrigger
+          itemId={itemId}
+          openId={openCopyId}
+          onToggle={onToggleCopy}
+          layoutConfig={layoutConfig}
+          onUpdateLayout={onUpdateLayout}
+        />
+      </>
+    )
+  }
+
+  if (kind === 'image') {
+    return <CustomImageField itemId={itemId} layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
+  }
   if (itemId === 'title' || itemId === 'cta') {
-    const value =
-      itemId === 'title' ? layoutConfig.customTitleText || 'Accessories' : layoutConfig.ctaText ?? 'Shop Now'
+    const value = itemId === 'title' ? layoutConfig.customTitleText ?? '' : layoutConfig.ctaText ?? ''
     return (
       <>
         <input
@@ -436,7 +554,7 @@ function LayoutRowEditor({
           onChange={(e) => onUpdateLayout({ clipartBadge: e.target.value as ClipartBadge })}
           onFocus={() => onFocusCopy('clipart_badge')}
           onBlur={() => onFocusCopy((prev) => (prev === 'clipart_badge' ? null : prev))}
-          className={`${FIELD} appearance-none font-medium`}
+          className={`${SELECT_FIELD} appearance-none font-medium`}
         >
           <option value="none">None</option>
           <option value="best_seller">Best Seller</option>
@@ -473,6 +591,50 @@ function LayoutRowEditor({
   return <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
 }
 
+function CustomImageField({
+  itemId,
+  layoutConfig,
+  onUpdateLayout,
+}: {
+  itemId: LayoutItemId
+  layoutConfig: TemplateElementLayout
+  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const imageUrl = getLayoutNode(layoutConfig, itemId)?.imageUrl
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (!file) return
+          const reader = new FileReader()
+          reader.onload = (event) => {
+            onUpdateLayout(patchLayoutNode(layoutConfig, itemId, { imageUrl: event.target?.result as string }))
+          }
+          reader.readAsDataURL(file)
+          e.target.value = ''
+        }}
+      />
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => inputRef.current?.click()}
+        className="flex min-w-0 flex-1 items-center gap-1.5"
+      >
+        <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-dashed border-border bg-muted">
+          {imageUrl ? <img src={imageUrl} alt="" className="size-full object-contain" /> : <ImageIcon className="size-3 text-muted-foreground" />}
+        </span>
+        <span className="truncate text-[11px] text-muted-foreground">{imageUrl ? 'Ganti gambar' : 'Upload gambar'}</span>
+      </button>
+    </>
+  )
+}
+
 function ExtraTrigger({
   id,
   openId,
@@ -487,7 +649,6 @@ function ExtraTrigger({
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const Icon = id === 'logo' ? Gear : Faders
   return (
     <>
       <button
@@ -499,7 +660,7 @@ function ExtraTrigger({
         aria-label={id === 'logo' ? 'Brand' : 'Typography'}
         title={id === 'logo' ? 'Brand' : 'Typography'}
       >
-        <Icon className="size-3.5" />
+        <Gear className="size-3.5" />
       </button>
       {openId === id && buttonRef.current && (
         <SidePopover anchor={buttonRef.current} onClose={() => onToggle(id)}>
@@ -511,234 +672,5 @@ function ExtraTrigger({
         </SidePopover>
       )}
     </>
-  )
-}
-
-function SidePopover({
-  anchor,
-  onClose,
-  children,
-}: {
-  anchor: HTMLElement
-  onClose: () => void
-  children: ReactNode
-}) {
-  const panelRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const panel = panelRef.current
-    if (!panel) return
-    const rect = anchor.getBoundingClientRect()
-    const top = Math.max(8, Math.min(rect.top, window.innerHeight - panel.offsetHeight - 8))
-    panel.style.top = `${top}px`
-    panel.style.left = `${Math.max(8, rect.left - 240 - 10)}px`
-  }, [anchor])
-  useEffect(() => {
-    const onPointer = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (panelRef.current?.contains(target) || anchor.contains(target)) return
-      onClose()
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [anchor, onClose])
-  return createPortal(
-    <div
-      ref={panelRef}
-      className="fixed z-50 w-[230px] rounded-xl border border-border/60 bg-white p-2.5 shadow-lg"
-    >
-      {children}
-    </div>,
-    document.body,
-  )
-}
-
-function LogoSettings({
-  layoutConfig,
-  onUpdateLayout,
-}: {
-  layoutConfig: TemplateElementLayout
-  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
-}) {
-  const logoInputRef = useRef<HTMLInputElement>(null)
-  const brandMode = resolveBrandMarkMode(layoutConfig)
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-0.5">
-        <button
-          type="button"
-          onClick={() => onUpdateLayout({ brandMarkMode: 'logo' })}
-          className={`rounded-md py-1 text-[10px] font-semibold ${
-            brandMode === 'logo' ? 'bg-white shadow-xs' : 'text-muted-foreground'
-          }`}
-        >
-          Logo
-        </button>
-        <button
-          type="button"
-          onClick={() => onUpdateLayout({ brandMarkMode: 'text' })}
-          className={`rounded-md py-1 text-[10px] font-semibold ${
-            brandMode === 'text' ? 'bg-white shadow-xs' : 'text-muted-foreground'
-          }`}
-        >
-          Teks
-        </button>
-      </div>
-      <input
-        ref={logoInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (!file) return
-          const reader = new FileReader()
-          reader.onload = (event) => {
-            onUpdateLayout({ brandLogoImage: event.target?.result as string, brandMarkMode: 'logo' })
-          }
-          reader.readAsDataURL(file)
-          e.target.value = ''
-        }}
-      />
-      {brandMode === 'logo' ? (
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => logoInputRef.current?.click()}
-            className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed border-border bg-muted"
-          >
-            {layoutConfig.brandLogoImage ? (
-              <img src={layoutConfig.brandLogoImage} alt="" className="size-full object-contain" />
-            ) : (
-              <Plus className="size-4 text-muted-foreground" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => logoInputRef.current?.click()}
-            className="h-6 rounded border border-border bg-white px-2 text-[10px] font-medium"
-          >
-            {layoutConfig.brandLogoImage ? 'Ganti' : 'Upload'}
-          </button>
-        </div>
-      ) : (
-        <input
-          type="text"
-          value={layoutConfig.customBrandText || 'COMPLEX'}
-          onChange={(e) => onUpdateLayout({ customBrandText: e.target.value })}
-          className={FIELD}
-        />
-      )}
-    </div>
-  )
-}
-
-function ProductTypeSettings({
-  layoutConfig,
-  onUpdateLayout,
-}: {
-  layoutConfig: TemplateElementLayout
-  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
-}) {
-  const inherit = productTypeInherit(getItemZone(layoutConfig, 'product_info'))
-  return (
-    <div className="space-y-3">
-      <ProductTypeRow
-        label="Name"
-        id="product_headline"
-        layoutConfig={layoutConfig}
-        inherit={inherit.product_headline}
-        onUpdateLayout={onUpdateLayout}
-      />
-      <ProductTypeRow
-        label="Desc"
-        id="product_desc"
-        layoutConfig={layoutConfig}
-        inherit={inherit.product_desc}
-        onUpdateLayout={onUpdateLayout}
-      />
-    </div>
-  )
-}
-
-function ProductTypeRow({
-  label,
-  id,
-  layoutConfig,
-  inherit,
-  onUpdateLayout,
-}: {
-  label: string
-  id: 'product_headline' | 'product_desc'
-  layoutConfig: TemplateElementLayout
-  inherit: { fontWeight: number; fontSize: number; color: string }
-  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
-}) {
-  const saved = layoutConfig.copyStyles?.[id]
-  const value = { ...inherit, ...saved }
-  const patch = (next: { fontWeight?: number; fontSize?: number; color?: string }) => {
-    onUpdateLayout({
-      copyStyles: {
-        ...layoutConfig.copyStyles,
-        [id]: { ...saved, ...next },
-      },
-    })
-  }
-  const reset = () => {
-    const copyStyles = { ...layoutConfig.copyStyles }
-    delete copyStyles[id]
-    onUpdateLayout({ copyStyles })
-  }
-  const sizes = [...new Set([value.fontSize, ...COPY_SIZE_OPTIONS])].sort((a, b) => a - b)
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold text-muted-foreground">{label}</span>
-        <button
-          type="button"
-          onClick={reset}
-          disabled={!saved}
-          className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
-        >
-          Reset
-        </button>
-      </div>
-      <div className="grid grid-cols-[1fr_44px_28px] gap-1">
-        <select
-          value={value.fontWeight}
-          onChange={(e) => patch({ fontWeight: Number(e.target.value) })}
-          className="h-7 rounded-md border border-border/70 bg-white px-1 text-[10px] outline-none"
-        >
-          {COPY_WEIGHT_OPTIONS.map((weight) => (
-            <option key={weight.id} value={weight.id}>
-              {weight.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={value.fontSize}
-          onChange={(e) => patch({ fontSize: Number(e.target.value) })}
-          className="h-7 rounded-md border border-border/70 bg-white px-1 text-[10px] outline-none"
-        >
-          {sizes.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-        <input
-          type="color"
-          value={value.color.slice(0, 7)}
-          onChange={(e) => patch({ color: e.target.value })}
-          className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"
-        />
-      </div>
-    </div>
   )
 }

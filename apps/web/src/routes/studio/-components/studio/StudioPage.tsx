@@ -41,19 +41,20 @@ const INITIAL_PRODUCTS: ProductItemData[] = [
   },
 ]
 
-const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = {
+const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
   slots: {
     title: 'header',
     logo: 'footer',
     product_info: 'product_card',
+    clipart_badge: 'product_card',
     cta: 'product_card',
   },
   clipartBadge: 'none',
-  customTitleText: 'Accessories',
+  customTitleText: 'Headline',
   customBrandText: 'COMPLEX',
   ctaText: 'Shop Now',
   brandMarkMode: 'text',
-}
+})
 
 const STORAGE_KEY_PRODUCTS = 'product_show_studio_products'
 const STORAGE_KEY_LAYOUT = 'product_show_studio_layout'
@@ -237,8 +238,8 @@ export function StudioPage() {
                 onAddProduct={handleAddProduct}
                 onDeleteProduct={handleDeleteProduct}
                 onReorderProducts={handleReorderProducts}
-                layoutConfig={layoutConfig}
-                onUpdateLayout={handleUpdateLayout}
+                selectedTemplateId={activeTemplateId}
+                onSelectTemplate={handleSelectTemplate}
               />
               <CanvasPanel
                 activeTemplateId={activeTemplateId}
@@ -248,10 +249,9 @@ export function StudioPage() {
                 durationSec={durationSec}
                 isPlaying={isPlaying}
                 highlightedCopyId={highlightedCopyId}
+                onUpdateLayout={handleUpdateLayout}
               />
               <RightPanel
-                selectedTemplateId={activeTemplateId}
-                onSelectTemplate={handleSelectTemplate}
                 layoutConfig={layoutConfig}
                 onUpdateLayout={handleUpdateLayout}
                 onHighlightCopy={setHighlightedCopyId}
