@@ -1,5 +1,6 @@
 export * from './types'
 export * from './layout-items'
 export * from './copy-style'
+export * from './badge'
 export * from './registry'
 export { TemplateRenderer } from './TemplateRenderer'

@@ -13,7 +13,15 @@ import {
   getItemZone,
   productTypeInherit,
   resolveBrandMarkMode,
+  resolveCopyStyle,
+  BADGE_KIND_OPTIONS,
+  BADGE_ICON_OPTIONS,
+  BadgeIconMark,
+  resolveBadgeLook,
+  type BadgeKind,
   type CopyAlign,
+  type ProductBadge,
+  type ProductItemData,
   type TemplateElementLayout,
 } from '../templates-engine'
 
@@ -253,12 +261,16 @@ function ProductTypeRow({
   layoutConfig,
   inherit,
   onUpdateLayout,
+  showColor = true,
+  showReset = true,
 }: {
   label: string
-  id: 'product_headline' | 'product_desc'
+  id: 'product_headline' | 'product_desc' | 'clipart_badge'
   layoutConfig: TemplateElementLayout
   inherit: { fontWeight: number; fontSize: number; color: string }
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  showColor?: boolean
+  showReset?: boolean
 }) {
   const saved = layoutConfig.copyStyles?.[id]
   const value = { ...inherit, ...saved }
@@ -280,16 +292,18 @@ function ProductTypeRow({
     <div className="space-y-1">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold text-muted-foreground">{label}</span>
-        <button
-          type="button"
-          onClick={reset}
-          disabled={!saved}
-          className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
-        >
-          Reset
-        </button>
+        {showReset && (
+          <button
+            type="button"
+            onClick={reset}
+            disabled={!saved}
+            className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
+          >
+            Reset
+          </button>
+        )}
       </div>
-      <div className="grid grid-cols-[1fr_44px_28px] gap-1">
+      <div className={`grid gap-1 ${showColor ? 'grid-cols-[1fr_44px_28px]' : 'grid-cols-[1fr_44px]'}`}>
         <select
           value={value.fontWeight}
           onChange={(e) => patch({ fontWeight: Number(e.target.value) })}
@@ -312,11 +326,156 @@ function ProductTypeRow({
             </option>
           ))}
         </select>
-        <input
-          type="color"
-          value={value.color.slice(0, 7)}
-          onChange={(e) => patch({ color: e.target.value })}
-          className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+        {showColor && (
+          <input
+            type="color"
+            value={value.color.slice(0, 7)}
+            onChange={(e) => patch({ color: e.target.value })}
+            className="size-7 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function BadgeSettings({
+  products,
+  onUpdateProduct,
+  layoutConfig,
+  onUpdateLayout,
+}: {
+  products: ProductItemData[]
+  onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void
+  layoutConfig: TemplateElementLayout
+  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+}) {
+  const inherit = resolveCopyStyle('clipart_badge', layoutConfig)
+  const typeSaved = layoutConfig.copyStyles?.clipart_badge
+  const resetType = () => {
+    const copyStyles = { ...layoutConfig.copyStyles }
+    delete copyStyles.clipart_badge
+    onUpdateLayout({ copyStyles })
+  }
+  const patchBadge = (productId: string, current: ProductBadge | undefined, next: Partial<ProductBadge>) => {
+    const kind = next.kind ?? current?.kind ?? 'none'
+    if (kind === 'none') {
+      onUpdateProduct(productId, { badge: undefined })
+      return
+    }
+    onUpdateProduct(productId, { badge: { ...current, ...next, kind } })
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold text-muted-foreground">Badge</span>
+        <button
+          type="button"
+          onClick={resetType}
+          disabled={!typeSaved}
+          className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
+        >
+          Reset
+        </button>
+      </div>
+      <div className="max-h-52 space-y-2 overflow-y-auto">
+        {products.map((product) => {
+          const kind = product.badge?.kind ?? 'none'
+          const look = product.badge ? resolveBadgeLook(product.badge) : null
+          return (
+            <div key={product.id} className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                {product.image ? (
+                  <img src={product.image} alt="" className="size-6 shrink-0 rounded object-cover" />
+                ) : (
+                  <span className="size-6 shrink-0 rounded bg-muted" />
+                )}
+                <span className="min-w-0 truncate text-[11px] font-medium">
+                  {product.headline || 'Product'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <select
+                  value={kind}
+                  onChange={(e) => {
+                    const next = e.target.value as BadgeKind
+                    onUpdateProduct(product.id, {
+                      badge:
+                        next === 'none'
+                          ? undefined
+                          : { kind: next, text: next === 'custom' ? product.badge?.text ?? '' : undefined },
+                    })
+                  }}
+                  className="h-6 min-w-0 flex-1 rounded-md border border-border bg-white px-1 text-[11px] outline-none"
+                >
+                  {BADGE_KIND_OPTIONS.map((opt) => (
+                    <option key={opt.kind} value={opt.kind}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                {look && (
+                  <>
+                    <input
+                      type="color"
+                      value={look.bg}
+                      title="Badge color"
+                      onChange={(e) => patchBadge(product.id, product.badge, { bg: e.target.value.toUpperCase() })}
+                      className="size-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+                    />
+                    <input
+                      type="color"
+                      value={look.color}
+                      title="Text color"
+                      onChange={(e) => patchBadge(product.id, product.badge, { color: e.target.value.toUpperCase() })}
+                      className="size-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+                    />
+                  </>
+                )}
+              </div>
+              {kind === 'custom' && (
+                <input
+                  type="text"
+                  value={product.badge?.text ?? ''}
+                  placeholder="Badge text"
+                  onChange={(e) => patchBadge(product.id, product.badge, { text: e.target.value })}
+                  className="h-6 w-full rounded-md border border-border px-1 text-[11px] outline-none"
+                />
+              )}
+              {look && (
+                <div className="flex flex-wrap gap-0.5">
+                  {BADGE_ICON_OPTIONS.map((icon) => (
+                    <button
+                      key={icon}
+                      type="button"
+                      title={icon}
+                      onClick={() => patchBadge(product.id, product.badge, { icon })}
+                      className={`inline-flex size-6 items-center justify-center rounded-md ${
+                        look.icon === icon ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/70'
+                      }`}
+                    >
+                      {icon === 'none' ? (
+                        <span className="text-[9px] font-semibold">—</span>
+                      ) : (
+                        <BadgeIconMark id={icon} className="size-3" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <div className="border-t border-border/50 pt-2">
+        <ProductTypeRow
+          label="Typography"
+          id="clipart_badge"
+          layoutConfig={layoutConfig}
+          inherit={{ fontWeight: inherit.fontWeight, fontSize: inherit.fontSize, color: inherit.color }}
+          onUpdateLayout={onUpdateLayout}
+          showColor={false}
+          showReset={false}
         />
       </div>
     </div>

@@ -14,6 +14,7 @@ import { OverviewView } from './overview/OverviewView'
 import { ProjectsView } from './projects/ProjectsView'
 import {
   migrateLayoutConfig,
+  migrateProductBadges,
   TEMPLATE_REGISTRY,
   type CopyItemId,
   type ProductItemData,
@@ -82,7 +83,14 @@ export function StudioPage() {
     if (typeof window === 'undefined') return INITIAL_PRODUCTS
     try {
       const saved = localStorage.getItem(STORAGE_KEY_PRODUCTS)
-      return saved ? JSON.parse(saved) : INITIAL_PRODUCTS
+      const parsed = saved ? (JSON.parse(saved) as ProductItemData[]) : INITIAL_PRODUCTS
+      let clipart: string | undefined
+      try {
+        clipart = JSON.parse(localStorage.getItem(STORAGE_KEY_LAYOUT) || '{}')?.clipartBadge
+      } catch {
+        clipart = undefined
+      }
+      return migrateProductBadges(parsed, clipart)
     } catch {
       return INITIAL_PRODUCTS
     }
@@ -256,6 +264,8 @@ export function StudioPage() {
               <RightPanel
                 layoutConfig={layoutConfig}
                 onUpdateLayout={handleUpdateLayout}
+                products={products}
+                onUpdateProduct={handleUpdateProduct}
                 onHighlightCopy={setHighlightedCopyId}
                 onBackgroundChange={setBackgroundStyle}
               />

@@ -34,7 +34,45 @@ export interface LayoutItemDescriptor {
   hidden?: boolean
 }
 
-export type ClipartBadge = 'none' | 'best_seller' | 'new_arrival' | 'discount_50' | 'limited_edition'
+export type BadgeKind =
+  | 'none'
+  | 'best_seller'
+  | 'new_arrival'
+  | 'discount_50'
+  | 'limited_edition'
+  | 'custom'
+
+export type BadgeIcon = 'flame' | 'sparkle' | 'tag' | 'star' | 'lightning' | 'percent' | 'none'
+
+/** @deprecated use BadgeKind / ProductBadge */
+export type ClipartBadge = BadgeKind
+
+export interface ProductBadge {
+  kind: BadgeKind
+  text?: string
+  bg?: string
+  color?: string
+  icon?: BadgeIcon
+}
+
+export const BADGE_KIND_OPTIONS: { kind: BadgeKind; label: string }[] = [
+  { kind: 'none', label: 'None' },
+  { kind: 'best_seller', label: 'Best Seller' },
+  { kind: 'new_arrival', label: 'New Drop' },
+  { kind: 'discount_50', label: '50% OFF' },
+  { kind: 'limited_edition', label: 'Limited' },
+  { kind: 'custom', label: 'Custom' },
+]
+
+export const BADGE_ICON_OPTIONS: BadgeIcon[] = [
+  'flame',
+  'sparkle',
+  'tag',
+  'star',
+  'lightning',
+  'percent',
+  'none',
+]
 
 export type ZoneSpacingMode = 'spread' | 'compact'
 
@@ -77,7 +115,7 @@ export interface TemplateElementLayout {
   ctaText?: string
   brandLogoImage?: string
   brandMarkMode?: BrandMarkMode
-  clipartBadge: ClipartBadge
+  clipartBadge?: ClipartBadge
   zoneSpacing?: ZoneSpacingMode
   /** Classic = padded photo. Full image = photo fills the card, info sits on a white bar below. */
   cardPreset?: CardPreset
@@ -92,6 +130,8 @@ export interface ProductItemData {
   headline: string
   description: string
   image?: string
+  badge?: ProductBadge
+  /** @deprecated migrated into badge */
   isHighlighted?: boolean
 }
 

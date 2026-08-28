@@ -6,7 +6,6 @@ import {
   Layout,
   Package,
   Plus,
-  Star,
   VideoCamera,
   X,
 } from '@phosphor-icons/react'
@@ -241,20 +240,7 @@ export function LeftPanel({
                     />
                   </div>
 
-                  {/* Star & Delete */}
                   <div className="flex shrink-0 items-center">
-                    <button
-                      type="button"
-                      onClick={() => onUpdateProduct(item.id, { isHighlighted: !item.isHighlighted })}
-                      className={`rounded p-1 transition-colors ${
-                        item.isHighlighted
-                          ? 'text-amber-500 hover:text-amber-600'
-                          : 'text-muted-foreground/60 hover:text-foreground'
-                      }`}
-                      aria-label="Highlight product"
-                    >
-                      <Star className="size-3.5" weight={item.isHighlighted ? 'fill' : 'regular'} />
-                    </button>
                     <button
                       type="button"
                       onClick={() => onDeleteProduct(item.id)}

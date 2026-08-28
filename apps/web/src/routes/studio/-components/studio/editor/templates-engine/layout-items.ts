@@ -1,4 +1,5 @@
 import type {
+  BadgeKind,
   BrandMarkMode,
   BuiltinLayoutId,
   CanvasZone,
@@ -6,6 +7,7 @@ import type {
   LayoutItemId,
   LayoutNode,
   LayoutNodeKind,
+  ProductItemData,
   TemplateElementLayout,
 } from './types'
 
@@ -154,12 +156,9 @@ export function zoneIndexFromVisibleInsert(
   zone: CanvasZone,
   draggedId: LayoutItemId,
   visibleInsertIndex: number,
-  clipartBadge: string,
 ): number {
   const group = itemsInZone(layout, zone).filter((item) => item.id !== draggedId)
-  const visible = group.filter(
-    (item) => !item.hidden && (item.id !== 'clipart_badge' || clipartBadge !== 'none'),
-  )
+  const visible = group.filter((item) => !item.hidden)
   if (visibleInsertIndex >= visible.length) {
     if (!visible.length) return group.length
     return group.findIndex((item) => item.id === visible[visible.length - 1].id) + 1
@@ -275,4 +274,27 @@ export function migrateLayoutConfig(layout: TemplateElementLayout): TemplateElem
     brandMarkMode: resolveBrandMarkMode(migrated),
     ...syncFromNodes(resolveNodes(migrated)),
   }
+}
+
+const LEGACY_BADGE_KINDS: BadgeKind[] = [
+  'best_seller',
+  'new_arrival',
+  'discount_50',
+  'limited_edition',
+]
+
+export function migrateProductBadges(
+  products: ProductItemData[],
+  layoutClipart?: string,
+): ProductItemData[] {
+  const legacyKind =
+    layoutClipart && LEGACY_BADGE_KINDS.includes(layoutClipart as BadgeKind)
+      ? (layoutClipart as BadgeKind)
+      : undefined
+  return products.map((product) => {
+    const { isHighlighted, ...rest } = product
+    if (rest.badge) return rest
+    if (isHighlighted && legacyKind) return { ...rest, badge: { kind: legacyKind } }
+    return rest
+  })
 }

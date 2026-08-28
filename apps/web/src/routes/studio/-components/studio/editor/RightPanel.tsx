@@ -9,7 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
-import { type CopyItemId, type TemplateElementLayout } from './templates-engine'
+import { type CopyItemId, type ProductItemData, type TemplateElementLayout } from './templates-engine'
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '')
@@ -503,12 +503,21 @@ function CustomGradientEditor({
   )
 }
 
+const BG_TABS = [
+  { id: 'solid', label: 'Solid' },
+  { id: 'gradient', label: 'Gradient' },
+  { id: 'image', label: 'Image' },
+  { id: 'deco', label: 'Deco' },
+] as const
+
+type BgTab = (typeof BG_TABS)[number]['id']
+
 function BackgroundTabs({
   onBackgroundChange,
 }: {
   onBackgroundChange?: (style: React.CSSProperties) => void
 }) {
-  const [tab, setTab] = useState<'solid' | 'gradient' | 'image'>('solid')
+  const [tab, setTab] = useState<BgTab>('solid')
   const [baseColor, setBaseColor] = useState('#000000')
   const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null)
   const [activeSolid, setActiveSolid] = useState('#000000')
@@ -557,23 +566,23 @@ function BackgroundTabs({
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 rounded-full bg-[#f5f5f5] p-0.5">
-        {(['solid', 'gradient', 'image'] as const).map((t) => (
+      <div className="flex gap-0.5 rounded-full bg-[#f5f5f5] p-0.5">
+        {BG_TABS.map((t) => (
           <button
-            key={t}
+            key={t.id}
             type="button"
             onClick={() => {
-              setTab(t)
-              if (t === 'solid') applySolid(activeSolid)
-              if (t === 'image' && imageUrl) applyImage(imageUrl)
+              setTab(t.id)
+              if (t.id === 'solid') applySolid(activeSolid)
+              if (t.id === 'image' && imageUrl) applyImage(imageUrl)
             }}
-            className={`flex-1 rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
-              tab === t
+            className={`flex-1 rounded-full px-1.5 py-1 text-[10px] font-medium transition-colors ${
+              tab === t.id
                 ? 'bg-white text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {t.charAt(0).toUpperCase() + t.slice(1)}
+            {t.label}
           </button>
         ))}
       </div>
@@ -762,6 +771,8 @@ function BackgroundTabs({
 export interface RightPanelProps {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  products: ProductItemData[]
+  onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void
   onHighlightCopy?: (id: CopyItemId | null) => void
   backgroundStyle?: React.CSSProperties
   onBackgroundChange?: (style: React.CSSProperties) => void
@@ -770,6 +781,8 @@ export interface RightPanelProps {
 export function RightPanel({
   layoutConfig,
   onUpdateLayout,
+  products,
+  onUpdateProduct,
   onHighlightCopy,
   onBackgroundChange,
 }: RightPanelProps) {
@@ -816,7 +829,7 @@ export function RightPanel({
   }, [])
 
   return (
-    <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
+    <aside className="flex min-h-0 w-64 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-t-lg">
       <div
         ref={panelScrollRef}
@@ -826,6 +839,8 @@ export function RightPanel({
         <LayoutOrganizer
           layoutConfig={layoutConfig}
           onUpdateLayout={onUpdateLayout}
+          products={products}
+          onUpdateProduct={onUpdateProduct}
           onHighlightCopy={onHighlightCopy}
           scrollRef={panelScrollRef}
           gutterRef={panelGutterRef}

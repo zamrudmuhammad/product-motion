@@ -16,7 +16,7 @@ import {
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { CopyStyleTrigger } from './copy/CopyStylePopover'
-import { LogoSettings, ProductTypeSettings, SidePopover } from './copy/item-extra-settings'
+import { LogoSettings, ProductTypeSettings, BadgeSettings, SidePopover } from './copy/item-extra-settings'
 import {
   addLayoutNode,
   cardTopCountAfterMove,
@@ -30,10 +30,10 @@ import {
   removeLayoutNode,
   toggleLayoutItemHidden,
   type CanvasZone,
-  type ClipartBadge,
   type CopyItemId,
   type LayoutItemId,
   type LayoutNodeKind,
+  type ProductItemData,
   type TemplateElementLayout,
 } from './templates-engine'
 
@@ -122,12 +122,16 @@ const LAYOUT_ZONES: {
 export function LayoutOrganizer({
   layoutConfig,
   onUpdateLayout,
+  products,
+  onUpdateProduct,
   onHighlightCopy,
   scrollRef,
   gutterRef,
 }: {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  products: ProductItemData[]
+  onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void
   onHighlightCopy?: (id: CopyItemId | null) => void
   scrollRef?: RefObject<HTMLDivElement | null>
   gutterRef?: RefObject<HTMLDivElement | null>
@@ -135,11 +139,11 @@ export function LayoutOrganizer({
   const [draggedLayoutItem, setDraggedLayoutItem] = useState<LayoutItemId | null>(null)
   const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null)
   const [focusedCopyId, setFocusedCopyId] = useState<CopyItemId | null>(null)
-  const [openExtraId, setOpenExtraId] = useState<'logo' | 'product_info' | null>(null)
+  const [openExtraId, setOpenExtraId] = useState<'logo' | 'product_info' | 'clipart_badge' | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const addMenuRef = useRef<HTMLDivElement>(null)
   const highlightId =
-    openCopyId ?? focusedCopyId ?? (openExtraId === 'product_info' ? 'product_headline' : null)
+    openCopyId ?? focusedCopyId ?? (openExtraId === 'product_info' ? 'product_headline' : openExtraId === 'clipart_badge' ? 'clipart_badge' : null)
 
   useEffect(() => {
     onHighlightCopy?.(highlightId)
@@ -170,7 +174,7 @@ export function LayoutOrganizer({
     setOpenExtraId(null)
     setOpenCopyId((prev) => (prev === id ? null : id))
   }
-  const toggleExtra = (id: 'logo' | 'product_info') => {
+  const toggleExtra = (id: 'logo' | 'product_info' | 'clipart_badge') => {
     setOpenCopyId(null)
     setOpenExtraId((prev) => (prev === id ? null : id))
   }
@@ -377,6 +381,8 @@ export function LayoutOrganizer({
                         label={item.label}
                         layoutConfig={layoutConfig}
                         onUpdateLayout={onUpdateLayout}
+                        products={products}
+                        onUpdateProduct={onUpdateProduct}
                         openCopyId={openCopyId}
                         onToggleCopy={toggleCopy}
                         openExtraId={openExtraId}
@@ -485,8 +491,6 @@ const ROW_TEXT =
   'box-border block h-6 min-w-0 w-0 flex-1 px-1 text-left text-[11px] font-medium leading-6 text-foreground'
 const FIELD =
   `${ROW_TEXT} cursor-text overflow-x-auto rounded-sm border-0 bg-transparent outline-none placeholder:text-foreground hover:bg-white focus:bg-white`
-const SELECT_FIELD =
-  `${ROW_TEXT} cursor-pointer appearance-none rounded-sm border-0 bg-transparent outline-none hover:bg-white focus:bg-white`
 const ICON_BTN =
   'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground'
 
@@ -496,6 +500,8 @@ function LayoutRowEditor({
   label,
   layoutConfig,
   onUpdateLayout,
+  products,
+  onUpdateProduct,
   openCopyId,
   onToggleCopy,
   openExtraId,
@@ -507,10 +513,12 @@ function LayoutRowEditor({
   label: string
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  products: ProductItemData[]
+  onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void
   openCopyId: CopyItemId | null
   onToggleCopy: (id: CopyItemId) => void
-  openExtraId: 'logo' | 'product_info' | null
-  onToggleExtra: (id: 'logo' | 'product_info') => void
+  openExtraId: 'logo' | 'product_info' | 'clipart_badge' | null
+  onToggleExtra: (id: 'logo' | 'product_info' | 'clipart_badge') => void
   onFocusCopy: Dispatch<SetStateAction<CopyItemId | null>>
 }) {
   const node = getLayoutNode(layoutConfig, itemId)
@@ -572,26 +580,15 @@ function LayoutRowEditor({
   if (itemId === 'clipart_badge') {
     return (
       <>
-        <select
-          value={layoutConfig.clipartBadge}
-          onPointerDown={(e) => e.stopPropagation()}
-          onChange={(e) => onUpdateLayout({ clipartBadge: e.target.value as ClipartBadge })}
-          onFocus={() => onFocusCopy('clipart_badge')}
-          onBlur={() => onFocusCopy((prev) => (prev === 'clipart_badge' ? null : prev))}
-          className={`${SELECT_FIELD}`}
-        >
-          <option value="none">Badge</option>
-          <option value="best_seller">Best Seller</option>
-          <option value="new_arrival">New Drop</option>
-          <option value="discount_50">50% OFF</option>
-          <option value="limited_edition">Limited</option>
-        </select>
-        <CopyStyleTrigger
-          itemId="clipart_badge"
-          openId={openCopyId}
-          onToggle={onToggleCopy}
+        <span className={`${ROW_TEXT} truncate`}>{label}</span>
+        <ExtraTrigger
+          id="clipart_badge"
+          openId={openExtraId}
+          onToggle={onToggleExtra}
           layoutConfig={layoutConfig}
           onUpdateLayout={onUpdateLayout}
+          products={products}
+          onUpdateProduct={onUpdateProduct}
         />
       </>
     )
@@ -607,6 +604,8 @@ function LayoutRowEditor({
           onToggle={onToggleExtra}
           layoutConfig={layoutConfig}
           onUpdateLayout={onUpdateLayout}
+          products={products}
+          onUpdateProduct={onUpdateProduct}
         />
       </>
     )
@@ -665,14 +664,19 @@ function ExtraTrigger({
   onToggle,
   layoutConfig,
   onUpdateLayout,
+  products,
+  onUpdateProduct,
 }: {
-  id: 'logo' | 'product_info'
-  openId: 'logo' | 'product_info' | null
-  onToggle: (id: 'logo' | 'product_info') => void
+  id: 'logo' | 'product_info' | 'clipart_badge'
+  openId: 'logo' | 'product_info' | 'clipart_badge' | null
+  onToggle: (id: 'logo' | 'product_info' | 'clipart_badge') => void
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+  products: ProductItemData[]
+  onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void
 }) {
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const extraLabel = id === 'logo' ? 'Brand' : id === 'product_info' ? 'Typography' : 'Badge'
   return (
     <>
       <button
@@ -681,8 +685,8 @@ function ExtraTrigger({
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => onToggle(id)}
         className={`${ICON_BTN} ${openId === id ? 'text-foreground' : ''}`}
-        aria-label={id === 'logo' ? 'Brand' : 'Typography'}
-        title={id === 'logo' ? 'Brand' : 'Typography'}
+        aria-label={extraLabel}
+        title={extraLabel}
       >
         <Gear className="size-3.5" />
       </button>
@@ -690,8 +694,15 @@ function ExtraTrigger({
         <SidePopover anchor={buttonRef.current} onClose={() => onToggle(id)}>
           {id === 'logo' ? (
             <LogoSettings layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
-          ) : (
+          ) : id === 'product_info' ? (
             <ProductTypeSettings layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
+          ) : (
+            <BadgeSettings
+              products={products}
+              onUpdateProduct={onUpdateProduct}
+              layoutConfig={layoutConfig}
+              onUpdateLayout={onUpdateLayout}
+            />
           )}
         </SidePopover>
       )}

@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { Flame, Plus, Sparkle, Tag } from '@phosphor-icons/react'
+import { Plus } from '@phosphor-icons/react'
 import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
+import { BadgeIconMark, resolveBadgeLook } from '../badge'
 import {
   cardTopCountAfterMove,
   getItemZone,
@@ -16,6 +17,7 @@ import type {
   CopyAlign,
   CopyItemId,
   LayoutItemId,
+  ProductBadge,
   ProductItemData,
   TemplateElementLayout,
   TemplateProps,
@@ -149,8 +151,7 @@ function useCanvasLayoutDrag(
     const all = itemsInZone(layout, zone).filter((item) => item.id !== draggedId)
 
     if (zone === 'product_card') {
-      const clipart = layout.clipartBadge || 'none'
-      const cardIds = visibleZoneItems(layout, 'product_card', clipart).map((item) => item.id)
+      const cardIds = visibleZoneItems(layout, 'product_card').map((item) => item.id)
       const topCount = resolveCardTopCount(cardIds, layout)
       const fromIndex = cardIds.indexOf(draggedId)
       const wasInTop = fromIndex !== -1 && fromIndex < topCount
@@ -240,10 +241,9 @@ function useCanvasLayoutDrag(
       if (zone) {
         const { index, cardTopCount } = dropIndex(zone, event.clientY, draggedId)
         const layout = layoutRef.current
-        const clipart = layout.clipartBadge || 'none'
         const zoneIndex =
           zone === 'product_card'
-            ? zoneIndexFromVisibleInsert(layout, zone, draggedId, index, clipart)
+            ? zoneIndexFromVisibleInsert(layout, zone, draggedId, index)
             : index
         const from = getItemZone(layout, draggedId)
         const fromIndex = itemsInZone(layout, zone).findIndex((item) => item.id === draggedId)
@@ -304,11 +304,10 @@ export function ShuffleOneTemplate({
   const ctaText = layoutConfig?.ctaText ?? 'Shop Now'
   const brandLogoImage = layoutConfig?.brandLogoImage
   const showBrandLogo = layoutConfig ? shouldShowBrandLogo(layoutConfig) : false
-  const clipartBadge = layoutConfig?.clipartBadge || 'none'
   const zoneSpacing = layoutConfig?.zoneSpacing || 'compact'
-  const headerItems = visibleZoneItems(layout, 'header', clipartBadge)
-  const footerItems = visibleZoneItems(layout, 'footer', clipartBadge)
-  const contentItems = visibleZoneItems(layout, 'product_card', clipartBadge)
+  const headerItems = visibleZoneItems(layout, 'header')
+  const footerItems = visibleZoneItems(layout, 'footer')
+  const contentItems = visibleZoneItems(layout, 'product_card')
 
   const currentProduct = activeProducts[currentStep % total]
   const mediaCtx: MediaItemContext = {
@@ -317,7 +316,6 @@ export function ShuffleOneTemplate({
     ctaText,
     brandLogoImage,
     showBrandLogo,
-    clipartBadge,
     product: currentProduct,
     layout,
   }
@@ -432,7 +430,6 @@ export function ShuffleOneTemplate({
                   titleText={titleText}
                   brandLogoImage={showBrandLogo ? brandLogoImage : undefined}
                   brandText={showBrandLogo ? undefined : brandText}
-                  clipartBadge={clipartBadge}
                   ctaText={ctaText}
                   layout={layout}
                   highlightedCopyId={highlightedCopyId}
@@ -474,11 +471,8 @@ export function ShuffleOneTemplate({
 function visibleZoneItems(
   layout: TemplateElementLayout,
   zone: 'header' | 'product_card' | 'footer',
-  clipartBadge: string,
 ) {
-  return itemsInZone(layout, zone).filter(
-    (item) => !item.hidden && (item.id !== 'clipart_badge' || clipartBadge !== 'none'),
-  )
+  return itemsInZone(layout, zone).filter((item) => !item.hidden)
 }
 
 function splitCardItems(ids: LayoutItemId[], layout?: TemplateElementLayout) {
@@ -502,7 +496,6 @@ type MediaItemContext = {
   ctaText: string
   brandLogoImage?: string
   showBrandLogo: boolean
-  clipartBadge: string
   product?: ProductItemData
   layout?: TemplateElementLayout
 }
@@ -661,13 +654,7 @@ function MediaZoneItem({
   ctx: MediaItemContext
 }) {
   if (id === 'clipart_badge') {
-    return (
-      <ClipartBadgeSlot
-        visible={Boolean(ctx.product?.isHighlighted)}
-        badge={ctx.clipartBadge}
-        layout={ctx.layout}
-      />
-    )
+    return <ClipartBadgeSlot product={ctx.product} layout={ctx.layout} />
   }
   if (id === 'title') {
     const copy = resolveCopyStyle('title', ctx.layout)
@@ -736,65 +723,44 @@ function CtaChip({
   )
 }
 
+function activeBadge(product?: ProductItemData): ProductBadge | null {
+  const badge = product?.badge
+  if (!badge || badge.kind === 'none') return null
+  if (badge.kind === 'custom' && !badge.text?.trim()) return null
+  return badge
+}
+
 function ClipartBadgeSlot({
-  visible,
-  badge,
+  product,
   layout,
 }: {
-  visible: boolean
-  badge: string
+  product?: ProductItemData
   layout?: TemplateElementLayout
 }) {
-  if (badge === 'none') return null
-  const node = <ClipartBadgeRenderer badge={badge} layout={layout} />
-  if (!visible) return <div className="invisible" aria-hidden>{node}</div>
-  return node
+  const badge = activeBadge(product)
+  if (!badge) return null
+  return <ClipartBadgeRenderer badge={badge} layout={layout} />
 }
 
 function ClipartBadgeRenderer({
   badge,
   layout,
 }: {
-  badge: string
+  badge: ProductBadge
   layout?: TemplateElementLayout
 }) {
-  if (badge === 'none') return null
+  const look = resolveBadgeLook(badge)
+  if (!look) return null
   const copy = resolveCopyStyle('clipart_badge', layout)
-  const css = copyStyleToCss(copy)
-  const wrap = (node: ReactNode, className: string) => (
-    <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md ${className}`} style={{ ...css, backgroundColor: copy.backgroundColor || undefined }}>
-      {node}
-    </span>
-  )
+  const css = copyStyleToCss({ ...copy, color: look.color })
   return (
-    <div>
-      {badge === 'best_seller' &&
-        wrap(
-          <>
-            <Flame className="size-3.5" weight="fill" /> {formatCopyText('Best Seller', copy.textCase)}
-          </>,
-          'bg-rose-500',
-        )}
-      {badge === 'new_arrival' &&
-        wrap(
-          <>
-            <Sparkle className="size-3.5" weight="fill" /> {formatCopyText('New Drop', copy.textCase)}
-          </>,
-          'bg-amber-500',
-        )}
-      {badge === 'discount_50' &&
-        wrap(
-          <>
-            <Tag className="size-3.5" weight="fill" /> {formatCopyText('50% OFF', copy.textCase)}
-          </>,
-          'bg-emerald-600',
-        )}
-      {badge === 'limited_edition' &&
-        wrap(
-          <>{formatCopyText('Limited', copy.textCase)}</>,
-          'bg-black',
-        )}
-    </div>
+    <span
+      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md"
+      style={{ ...css, backgroundColor: look.bg, color: look.color }}
+    >
+      <BadgeIconMark id={look.icon} />
+      {formatCopyText(look.label, copy.textCase)}
+    </span>
   )
 }
 
@@ -804,7 +770,6 @@ function ShuffleProductCard({
   titleText = '',
   brandLogoImage,
   brandText,
-  clipartBadge = 'none',
   ctaText,
   layout,
   highlightedCopyId = null,
@@ -816,7 +781,6 @@ function ShuffleProductCard({
   titleText?: string
   brandLogoImage?: string
   brandText?: string
-  clipartBadge?: string
   ctaText?: string
   layout?: TemplateElementLayout
   highlightedCopyId?: CopyItemId | null
@@ -833,7 +797,6 @@ function ShuffleProductCard({
     ctaText: ctaText ?? '',
     brandLogoImage,
     showBrandLogo: Boolean(brandLogoImage),
-    clipartBadge,
     product: item,
     layout,
   }
@@ -841,11 +804,7 @@ function ShuffleProductCard({
   const renderCardItem = (id: LayoutItemId) => {
     if (id === 'clipart_badge') {
       return (
-        <ClipartBadgeSlot
-          visible={Boolean(item.isHighlighted)}
-          badge={clipartBadge}
-          layout={layout}
-        />
+        <ClipartBadgeSlot product={item} layout={layout} />
       )
     }
     if (id === 'title') {
