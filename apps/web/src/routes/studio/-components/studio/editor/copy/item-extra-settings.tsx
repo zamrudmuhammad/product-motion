@@ -16,7 +16,9 @@ import {
   resolveCopyStyle,
   BADGE_KIND_OPTIONS,
   BADGE_ICON_OPTIONS,
+  BADGE_SHAPE_OPTIONS,
   BadgeIconMark,
+  BadgeShapeThumb,
   resolveBadgeLook,
   type BadgeKind,
   type CopyAlign,
@@ -399,11 +401,13 @@ export function BadgeSettings({
                   value={kind}
                   onChange={(e) => {
                     const next = e.target.value as BadgeKind
-                    onUpdateProduct(product.id, {
-                      badge:
-                        next === 'none'
-                          ? undefined
-                          : { kind: next, text: next === 'custom' ? product.badge?.text ?? '' : undefined },
+                    if (next === 'none') {
+                      onUpdateProduct(product.id, { badge: undefined })
+                      return
+                    }
+                    patchBadge(product.id, product.badge, {
+                      kind: next,
+                      text: next === 'custom' ? product.badge?.text ?? '' : product.badge?.text,
                     })
                   }}
                   className="h-6 min-w-0 flex-1 rounded-md border border-border bg-white px-1 text-[11px] outline-none"
@@ -416,6 +420,50 @@ export function BadgeSettings({
                 </select>
                 {look && (
                   <>
+                    <label className="relative size-6 shrink-0 overflow-hidden rounded-md border border-border" title="Icon">
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
+                        {look.icon === 'none' ? (
+                          <span className="text-[9px] font-semibold">—</span>
+                        ) : (
+                          <BadgeIconMark id={look.icon} className="size-3" />
+                        )}
+                      </span>
+                      <select
+                        aria-label="Icon"
+                        value={look.icon}
+                        onChange={(e) =>
+                          patchBadge(product.id, product.badge, { icon: e.target.value as typeof look.icon })
+                        }
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                      >
+                        {BADGE_ICON_OPTIONS.map((icon) => (
+                          <option key={icon} value={icon}>
+                            {icon === 'none' ? 'None' : icon}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="relative h-6 w-7 shrink-0 overflow-hidden rounded-md border border-border" title="Shape">
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
+                        <BadgeShapeThumb shape={look.shape} fill="currentColor" />
+                      </span>
+                      <select
+                        aria-label="Shape"
+                        value={look.shape}
+                        onChange={(e) =>
+                          patchBadge(product.id, product.badge, {
+                            shape: e.target.value as typeof look.shape,
+                          })
+                        }
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                      >
+                        {BADGE_SHAPE_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                     <input
                       type="color"
                       value={look.bg}
@@ -441,27 +489,6 @@ export function BadgeSettings({
                   onChange={(e) => patchBadge(product.id, product.badge, { text: e.target.value })}
                   className="h-6 w-full rounded-md border border-border px-1 text-[11px] outline-none"
                 />
-              )}
-              {look && (
-                <div className="flex flex-wrap gap-0.5">
-                  {BADGE_ICON_OPTIONS.map((icon) => (
-                    <button
-                      key={icon}
-                      type="button"
-                      title={icon}
-                      onClick={() => patchBadge(product.id, product.badge, { icon })}
-                      className={`inline-flex size-6 items-center justify-center rounded-md ${
-                        look.icon === icon ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/70'
-                      }`}
-                    >
-                      {icon === 'none' ? (
-                        <span className="text-[9px] font-semibold">—</span>
-                      ) : (
-                        <BadgeIconMark id={icon} className="size-3" />
-                      )}
-                    </button>
-                  ))}
-                </div>
               )}
             </div>
           )

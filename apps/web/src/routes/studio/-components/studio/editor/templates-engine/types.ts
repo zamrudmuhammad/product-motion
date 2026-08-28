@@ -47,12 +47,15 @@ export type BadgeIcon = 'flame' | 'sparkle' | 'tag' | 'star' | 'lightning' | 'pe
 /** @deprecated use BadgeKind / ProductBadge */
 export type ClipartBadge = BadgeKind
 
+export type BadgeShape = 'button' | 'promo' | 'coupon' | 'chat' | 'splash'
+
 export interface ProductBadge {
   kind: BadgeKind
   text?: string
   bg?: string
   color?: string
   icon?: BadgeIcon
+  shape?: BadgeShape
 }
 
 export const BADGE_KIND_OPTIONS: { kind: BadgeKind; label: string }[] = [
@@ -72,6 +75,14 @@ export const BADGE_ICON_OPTIONS: BadgeIcon[] = [
   'lightning',
   'percent',
   'none',
+]
+
+export const BADGE_SHAPE_OPTIONS: { id: BadgeShape; label: string }[] = [
+  { id: 'button', label: 'Button' },
+  { id: 'promo', label: 'Promo' },
+  { id: 'coupon', label: 'Coupon' },
+  { id: 'chat', label: 'Chat' },
+  { id: 'splash', label: 'Splash' },
 ]
 
 export type ZoneSpacingMode = 'spread' | 'compact'

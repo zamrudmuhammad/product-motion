@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNod
 import { Plus } from '@phosphor-icons/react'
 import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
 import { BadgeIconMark, resolveBadgeLook } from '../badge'
+import { BadgeShapeFrame } from '../badge-shapes'
 import {
   cardTopCountAfterMove,
   getItemZone,
@@ -754,13 +755,19 @@ function ClipartBadgeRenderer({
   const copy = resolveCopyStyle('clipart_badge', layout)
   const css = copyStyleToCss({ ...copy, color: look.color })
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 shadow-md"
-      style={{ ...css, backgroundColor: look.bg, color: look.color }}
-    >
-      <BadgeIconMark id={look.icon} />
-      {formatCopyText(look.label, copy.textCase)}
-    </span>
+    <BadgeShapeFrame shape={look.shape} fill={look.bg} color={look.color}>
+      <span
+        className={
+          look.shape === 'promo' || look.shape === 'splash'
+            ? 'inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 text-center leading-tight'
+            : 'inline-flex max-w-full items-center gap-1'
+        }
+        style={css}
+      >
+        <BadgeIconMark id={look.icon} />
+        {formatCopyText(look.label, copy.textCase)}
+      </span>
+    </BadgeShapeFrame>
   )
 }
 

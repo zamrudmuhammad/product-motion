@@ -20,6 +20,7 @@ export function resolveBadgeLook(badge: ProductBadge) {
     color: badge.color || preset.color,
     icon: badge.icon ?? preset.icon,
     label: badge.text?.trim() || preset.label,
+    shape: badge.shape ?? 'button',
   }
 }
 
