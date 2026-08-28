@@ -328,7 +328,7 @@ export function LayoutOrganizer({
                   {zone.icon}
                   {zone.label}
                   {zone.id === 'product_card' && (
-                    <div className="ml-auto flex rounded-md bg-[#529BF7] p-0.5">
+                    <div className="ml-auto flex rounded-full bg-[#529BF7] p-0.5">
                       {([
                         ['classic', 'Classic'],
                         ['full_image', 'Full'],
@@ -338,7 +338,7 @@ export function LayoutOrganizer({
                           type="button"
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => onUpdateLayout({ cardPreset: id })}
-                          className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                          className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
                             (layoutConfig.cardPreset || 'classic') === id
                               ? 'bg-white text-foreground shadow-xs'
                               : 'text-white/80 hover:text-white'
@@ -350,12 +350,12 @@ export function LayoutOrganizer({
                     </div>
                   )}
                 </div>
-                <div data-layout-list className="flex min-h-8 flex-col gap-1">
+                <div data-layout-list className="flex min-h-7 flex-col gap-1">
                   {items.map((item) => (
                     <div
                       key={item.id}
                       data-layout-row={item.id}
-                      className={`flex min-h-8 w-full items-center gap-1 rounded-md bg-muted px-1.5 py-1 ${
+                      className={`flex min-h-7 w-full items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 ${
                         draggedLayoutItem === item.id
                           ? 'pointer-events-none bg-muted-foreground/15'
                           : 'hover:bg-muted-foreground/15'
@@ -411,7 +411,7 @@ export function LayoutOrganizer({
                     </div>
                   ))}
                   {items.length === 0 && (
-                    <div className="flex h-8 items-center px-2 text-[11px] text-muted-foreground/70">
+                    <div className="flex h-7 items-center px-2 text-[11px] text-muted-foreground/70">
                       Drop here
                     </div>
                   )}
@@ -419,17 +419,17 @@ export function LayoutOrganizer({
             </div>
           )
           })}
-          <div ref={addMenuRef} className="relative border-t border-border/60 p-1.5">
+          <div ref={addMenuRef} className="relative border-t border-border/60 p-1">
             <button
               type="button"
               onClick={() => setAddOpen((open) => !open)}
-              className="flex h-7 w-full items-center justify-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex h-6 w-full items-center justify-center gap-1 rounded-md text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Plus className="size-3.5" />
               Add item
             </button>
             {addOpen && (
-              <div className="absolute inset-x-1.5 bottom-9 z-20 overflow-hidden rounded-md border border-border/60 bg-white py-1 shadow-md">
+              <div className="absolute inset-x-1.5 bottom-8 z-20 overflow-hidden rounded-md border border-border/60 bg-white py-1 shadow-md">
                 <button
                   type="button"
                   onClick={() => addItem('text')}
@@ -449,14 +449,14 @@ export function LayoutOrganizer({
           </div>
         </div>
 
-        <div className="border-t border-border/40 pt-2.5">
-          <span className="mb-1.5 block text-[11px] font-medium text-foreground">Spacing</span>
-          <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border/60 bg-muted/40 p-1">
+        <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
+          <span className="shrink-0 text-[11px] font-medium text-foreground">Spacing</span>
+          <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
             <button
               type="button"
               onClick={() => onUpdateLayout({ zoneSpacing: 'spread' })}
-              className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
-                (layoutConfig.zoneSpacing || 'spread') === 'spread'
+              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+                (layoutConfig.zoneSpacing || 'compact') === 'spread'
                   ? 'bg-white text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
@@ -466,8 +466,8 @@ export function LayoutOrganizer({
             <button
               type="button"
               onClick={() => onUpdateLayout({ zoneSpacing: 'compact' })}
-              className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
-                layoutConfig.zoneSpacing === 'compact'
+              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+                (layoutConfig.zoneSpacing || 'compact') === 'compact'
                   ? 'bg-white text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
@@ -481,12 +481,14 @@ export function LayoutOrganizer({
   )
 }
 
+const ROW_TEXT =
+  'box-border block h-6 min-w-0 w-0 flex-1 px-1 text-left text-[11px] font-medium leading-6 text-foreground'
 const FIELD =
-  'h-6 min-w-0 flex-1 cursor-text rounded-sm border-0 bg-transparent px-1 text-[11px] outline-none hover:bg-white focus:bg-white'
+  `${ROW_TEXT} cursor-text overflow-x-auto rounded-sm border-0 bg-transparent outline-none placeholder:text-foreground hover:bg-white focus:bg-white`
 const SELECT_FIELD =
-  'h-6 min-w-0 flex-1 cursor-pointer border-0 border-b border-transparent bg-transparent px-1 text-[11px] outline-none hover:border-border/60 focus:border-foreground'
+  `${ROW_TEXT} cursor-pointer appearance-none rounded-sm border-0 bg-transparent outline-none hover:bg-white focus:bg-white`
 const ICON_BTN =
-  'inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground'
+  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground'
 
 function LayoutRowEditor({
   itemId,
@@ -576,9 +578,9 @@ function LayoutRowEditor({
           onChange={(e) => onUpdateLayout({ clipartBadge: e.target.value as ClipartBadge })}
           onFocus={() => onFocusCopy('clipart_badge')}
           onBlur={() => onFocusCopy((prev) => (prev === 'clipart_badge' ? null : prev))}
-          className={`${SELECT_FIELD} appearance-none font-medium`}
+          className={`${SELECT_FIELD}`}
         >
-          <option value="none">None</option>
+          <option value="none">Badge</option>
           <option value="best_seller">Best Seller</option>
           <option value="new_arrival">New Drop</option>
           <option value="discount_50">50% OFF</option>
@@ -598,7 +600,7 @@ function LayoutRowEditor({
   if (itemId === 'logo' || itemId === 'product_info') {
     return (
       <>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+        <span className={`${ROW_TEXT} truncate`}>{label}</span>
         <ExtraTrigger
           id={itemId}
           openId={openExtraId}
@@ -610,7 +612,7 @@ function LayoutRowEditor({
     )
   }
 
-  return <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+  return <span className={`${ROW_TEXT} truncate`}>{label}</span>
 }
 
 function CustomImageField({
@@ -651,7 +653,7 @@ function CustomImageField({
         <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-dashed border-border bg-muted">
           {imageUrl ? <img src={imageUrl} alt="" className="size-full object-contain" /> : <ImageIcon className="size-3 text-muted-foreground" />}
         </span>
-        <span className="truncate text-[11px] text-muted-foreground">{imageUrl ? 'Ganti gambar' : 'Upload gambar'}</span>
+        <span className="truncate text-[11px] font-medium text-foreground">{imageUrl ? 'Ganti gambar' : 'Upload gambar'}</span>
       </button>
     </>
   )

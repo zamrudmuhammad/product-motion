@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
 import {
@@ -98,6 +98,7 @@ export function StudioPage() {
     }
   })
 
+  const [backgroundStyle, setBackgroundStyle] = useState<CSSProperties>({ background: '#000000' })
   const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(null)
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -245,6 +246,7 @@ export function StudioPage() {
                 activeTemplateId={activeTemplateId}
                 products={products}
                 layoutConfig={layoutConfig}
+                backgroundStyle={backgroundStyle}
                 currentTimeSec={currentTimeSec}
                 durationSec={durationSec}
                 isPlaying={isPlaying}
@@ -255,6 +257,7 @@ export function StudioPage() {
                 layoutConfig={layoutConfig}
                 onUpdateLayout={handleUpdateLayout}
                 onHighlightCopy={setHighlightedCopyId}
+                onBackgroundChange={setBackgroundStyle}
               />
             </div>
           ) : (

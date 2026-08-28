@@ -88,7 +88,7 @@ export function CanvasItemFrame({
 
   return (
     <div
-      className={`group/frame relative inline-flex max-w-full p-1.5 ${fill ? 'w-full' : ''}`}
+      className={`group/frame relative p-1.5 ${fill ? 'flex w-full min-w-0' : 'inline-flex max-w-full'}`}
     >
       {editing && layout && onUpdateLayout && textValue !== null ? (
         <input

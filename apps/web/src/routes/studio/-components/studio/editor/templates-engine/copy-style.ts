@@ -36,7 +36,7 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
   title: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 700,
-    fontSize: 36,
+    fontSize: 48,
     lineHeight: 'auto',
     letterSpacingPct: 0,
     align: 'auto',

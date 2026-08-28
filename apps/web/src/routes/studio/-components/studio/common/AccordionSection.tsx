@@ -8,6 +8,7 @@ export function AccordionSection({
   footer,
   defaultOpen = false,
   wrapperClassName = 'rounded-lg',
+  contentClassName,
 }: {
   title: string
   icon?: React.ReactNode
@@ -15,6 +16,7 @@ export function AccordionSection({
   footer?: React.ReactNode
   defaultOpen?: boolean
   wrapperClassName?: string
+  contentClassName?: string
 }) {
   const [open, setOpen] = useState(defaultOpen)
 
@@ -37,7 +39,7 @@ export function AccordionSection({
           />
         </button>
         {open && (
-          <div className="rounded-b-lg bg-white px-3 pb-3 pt-0">
+          <div className={`rounded-b-lg bg-white pb-3 pt-0 text-[11px] ${contentClassName ?? 'px-3'}`}>
             {children}
           </div>
         )}

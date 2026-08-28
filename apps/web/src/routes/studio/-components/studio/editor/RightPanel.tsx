@@ -196,7 +196,11 @@ function resolveSlot(desired: number, existing: number[], min = 5, max = 95, min
   return clamped
 }
 
-function CustomGradientEditor() {
+function CustomGradientEditor({
+  onCssChange,
+}: {
+  onCssChange?: (css: string) => void
+}) {
   const [type, setType] = useState<'linear' | 'radial'>('linear')
   const [angle, setAngle] = useState(90)
   const [stops, setStops] = useState<GradientStop[]>([
@@ -208,6 +212,8 @@ function CustomGradientEditor() {
   const barRef = useRef<HTMLDivElement>(null)
   const draggingId = useRef<string | null>(null)
   const justDragged = useRef(false)
+  const onCssChangeRef = useRef(onCssChange)
+  onCssChangeRef.current = onCssChange
 
   const sorted = [...stops].sort((a, b) => a.pos - b.pos)
 
@@ -229,6 +235,10 @@ function CustomGradientEditor() {
             return `${colorStr} ${s.pos}%`
           })
           .join(', ')})`
+
+  useEffect(() => {
+    onCssChangeRef.current?.(gradientCss)
+  }, [gradientCss])
 
   const updateStop = (id: string, patch: Partial<GradientStop>) => {
     setStops((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)))
@@ -366,7 +376,7 @@ function CustomGradientEditor() {
       <div
         ref={barRef}
         onClick={onBarClick}
-        className="relative mb-3 h-7 cursor-copy rounded-lg border border-border"
+        className="relative mb-3 h-6 cursor-copy rounded-lg border border-border"
         style={{ background: gradientCss }}
       >
         <div
@@ -493,14 +503,30 @@ function CustomGradientEditor() {
   )
 }
 
-function BackgroundTabs() {
+function BackgroundTabs({
+  onBackgroundChange,
+}: {
+  onBackgroundChange?: (style: React.CSSProperties) => void
+}) {
   const [tab, setTab] = useState<'solid' | 'gradient' | 'image'>('solid')
   const [baseColor, setBaseColor] = useState('#000000')
   const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null)
   const [activeSolid, setActiveSolid] = useState('#000000')
   const [inputHex, setInputHex] = useState('000000')
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
 
   const colorInputRef = useRef<HTMLInputElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
+
+  const apply = (style: React.CSSProperties) => onBackgroundChange?.(style)
+  const applySolid = (hex: string) => apply({ background: hex })
+  const applyGradient = (css: string) => apply({ background: css })
+  const applyImage = (url: string) =>
+    apply({
+      backgroundImage: `url(${url})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    })
 
   const steps = [0.0, 0.25, 0.5, 0.75, 1.0]
   const currentStepTones = steps.map((t) => toneAtPos(baseColor, t))
@@ -511,12 +537,14 @@ function BackgroundTabs() {
     setInputHex(upper.replace('#', ''))
     setSelectedTonePos(null)
     setActiveSolid(upper)
+    applySolid(upper)
   }
 
   const handleToneStepSelect = (toneHex: string, stepIndex: number) => {
     setSelectedTonePos(stepIndex)
     setActiveSolid(toneHex)
     setInputHex(toneHex.replace('#', ''))
+    applySolid(toneHex)
   }
 
   const handleHexInputChange = (raw: string) => {
@@ -529,13 +557,17 @@ function BackgroundTabs() {
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-1 rounded-full bg-[#f5f5f5] p-1">
+      <div className="flex gap-1 rounded-full bg-[#f5f5f5] p-0.5">
         {(['solid', 'gradient', 'image'] as const).map((t) => (
           <button
             key={t}
             type="button"
-            onClick={() => setTab(t)}
-            className={`flex-1 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors ${
+            onClick={() => {
+              setTab(t)
+              if (t === 'solid') applySolid(activeSolid)
+              if (t === 'image' && imageUrl) applyImage(imageUrl)
+            }}
+            className={`flex-1 rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
               tab === t
                 ? 'bg-white text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -553,7 +585,7 @@ function BackgroundTabs() {
               type="button"
               onClick={() => handleBaseChange('#000000')}
               aria-label="#000000"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[8px] transition-all hover:scale-[1.04]"
+              className="flex size-7 shrink-0 items-center justify-center rounded-[8px] transition-all hover:scale-[1.04]"
               style={{ background: '#000000' }}
             >
               {activeSolid.toUpperCase() === '#000000' && (
@@ -564,7 +596,7 @@ function BackgroundTabs() {
               type="button"
               onClick={() => handleBaseChange('#FFFFFF')}
               aria-label="#FFFFFF"
-              className="flex size-8 shrink-0 items-center justify-center rounded-[8px] transition-all hover:scale-[1.04] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]"
+              className="flex size-7 shrink-0 items-center justify-center rounded-[8px] transition-all hover:scale-[1.04] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.12)]"
               style={{ background: '#FFFFFF' }}
             >
               {activeSolid.toUpperCase() === '#FFFFFF' && (
@@ -579,7 +611,7 @@ function BackgroundTabs() {
               aria-valuemax={100}
               aria-valuenow={50}
               tabIndex={0}
-              className="relative h-8 flex-1 cursor-pointer touch-none select-none rounded-[8px]"
+              className="relative h-7 flex-1 cursor-pointer touch-none select-none rounded-[8px]"
             >
               <div className="flex h-full w-full gap-0 overflow-hidden rounded-[8px]">
                 {currentStepTones.map((toneHex, idx) => {
@@ -626,7 +658,7 @@ function BackgroundTabs() {
                 placeholder="000000"
                 maxLength={6}
                 spellCheck={false}
-                className="h-9 w-full rounded-lg border border-border bg-white pl-7 pr-3 text-[11px] font-medium uppercase tracking-widest outline-none placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-1 focus:ring-foreground"
+                className="h-8 w-full rounded-lg border border-border bg-white pl-7 pr-3 text-[11px] font-medium uppercase tracking-widest outline-none placeholder:text-muted-foreground/50 focus:border-foreground focus:ring-1 focus:ring-foreground"
               />
             </div>
 
@@ -635,7 +667,7 @@ function BackgroundTabs() {
               onClick={() => colorInputRef.current?.click()}
               aria-label="Pick color"
               title="Pick color"
-              className="relative isolate size-9 shrink-0 overflow-hidden rounded-[8px] bg-white p-1 transition-all hover:scale-[1.04]"
+              className="relative isolate size-8 shrink-0 overflow-hidden rounded-[8px] bg-white p-1 transition-all hover:scale-[1.04]"
             >
               <span
                 className="block size-full scale-[1.35] rounded-full blur-[6px] saturate-[1.8] brightness-[1.08]"
@@ -675,17 +707,52 @@ function BackgroundTabs() {
                 aria-label={`Gradient ${i + 1}`}
                 className="aspect-square rounded-[8px] transition-transform hover:scale-105"
                 style={{ background: grad }}
+                onClick={() => applyGradient(grad)}
               />
             ))}
           </div>
 
-          <CustomGradientEditor />
+          <CustomGradientEditor onCssChange={applyGradient} />
         </div>
       )}
 
       {tab === 'image' && (
-        <div className="py-6 text-center text-xs text-muted-foreground">
-          No image uploaded
+        <div className="space-y-2">
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const reader = new FileReader()
+              reader.onload = (event) => {
+                const url = event.target?.result as string
+                setImageUrl(url)
+                applyImage(url)
+              }
+              reader.readAsDataURL(file)
+              e.target.value = ''
+            }}
+          />
+          {imageUrl ? (
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="h-16 w-full overflow-hidden rounded-lg border border-border bg-cover bg-center"
+              style={{ backgroundImage: `url(${imageUrl})` }}
+              aria-label="Ganti background image"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed border-border text-[11px] text-muted-foreground hover:bg-muted/40"
+            >
+              Upload gambar
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -704,6 +771,7 @@ export function RightPanel({
   layoutConfig,
   onUpdateLayout,
   onHighlightCopy,
+  onBackgroundChange,
 }: RightPanelProps) {
   const panelScrollRef = useRef<HTMLDivElement>(null)
   const panelScrollInnerRef = useRef<HTMLDivElement>(null)
@@ -764,7 +832,7 @@ export function RightPanel({
         />
 
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>
-          <BackgroundTabs />
+          <BackgroundTabs onBackgroundChange={onBackgroundChange} />
         </AccordionSection>
       </div>
       </div>

@@ -171,12 +171,13 @@ export function LeftPanel({
             title={`Produk (${products.length})`}
             icon={<Package className="size-4" />}
             defaultOpen
+            contentClassName="pl-0 pr-1.5"
             footer={
               <div className="flex items-stretch gap-1">
                 <button
                   type="button"
                   onClick={onAddProduct}
-                  className="flex flex-1 items-center gap-2 rounded-lg px-3 py-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-[#dcdcdc]"
+                  className="flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-[#dcdcdc]"
                 >
                   <Plus className="size-4" />
                   Add product
@@ -229,14 +230,14 @@ export function LeftPanel({
                       value={item.headline}
                       onChange={(e) => onUpdateProduct(item.id, { headline: e.target.value })}
                       placeholder="Headline"
-                      className="w-full bg-transparent px-1 py-0.5 text-xs font-medium text-foreground placeholder:text-foreground/70 outline-none"
+                      className="w-full bg-transparent px-1 py-0.5 text-[11px] font-medium text-foreground placeholder:text-foreground/70 outline-none"
                     />
                     <input
                       type="text"
                       value={item.description}
                       onChange={(e) => onUpdateProduct(item.id, { description: e.target.value })}
                       placeholder="Description"
-                      className="w-full bg-transparent px-1 py-0.5 text-xs text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
+                      className="w-full bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
                     />
                   </div>
 

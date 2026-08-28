@@ -106,7 +106,7 @@ function CanvasItem({
         layout={layout}
         onUpdateLayout={drag.enabled ? onUpdateLayout : undefined}
         highlightedCopyId={highlightedCopyId}
-        fill={className.includes('flex-1')}
+        fill={className.includes('flex-1') || className.includes('w-full')}
         quiet={Boolean(drag.draggingId)}
       >
         {children}
@@ -305,7 +305,7 @@ export function ShuffleOneTemplate({
   const brandLogoImage = layoutConfig?.brandLogoImage
   const showBrandLogo = layoutConfig ? shouldShowBrandLogo(layoutConfig) : false
   const clipartBadge = layoutConfig?.clipartBadge || 'none'
-  const zoneSpacing = layoutConfig?.zoneSpacing || 'spread'
+  const zoneSpacing = layoutConfig?.zoneSpacing || 'compact'
   const headerItems = visibleZoneItems(layout, 'header', clipartBadge)
   const footerItems = visibleZoneItems(layout, 'footer', clipartBadge)
   const contentItems = visibleZoneItems(layout, 'product_card', clipartBadge)
@@ -416,7 +416,7 @@ export function ShuffleOneTemplate({
               <div
                 key={item.id || idx}
                 data-canvas-center={isCenter ? '' : undefined}
-                className={`absolute top-1/2 left-1/2 w-[82%] will-change-transform ${isCenter ? '' : 'pointer-events-none'}`}
+                className={`absolute top-1/2 left-1/2 w-[82%] rounded-2xl will-change-transform ${isCenter ? '' : 'pointer-events-none'}`}
                 style={{
                   transform: `translate(calc(-50% + ${xPercent}%), -50%) rotate(${rotateDeg}deg) scale(${scale})`,
                   opacity,
@@ -484,6 +484,16 @@ function visibleZoneItems(
 function splitCardItems(ids: LayoutItemId[], layout?: TemplateElementLayout) {
   const cut = resolveCardTopCount(ids, layout)
   return { top: ids.slice(0, cut), bottom: ids.slice(cut) }
+}
+
+function splitFooterRows(ids: LayoutItemId[]) {
+  const copy = ids.filter((id) => id === 'product_info')
+  const chips = ids.filter((id) => id !== 'product_info')
+  return {
+    copy,
+    chips,
+    stacked: copy.length > 0 && chips.length > 0,
+  }
 }
 
 type MediaItemContext = {
@@ -559,11 +569,11 @@ function ProductInfoBlock({
     const headline = headlineCss?.color === '#FFFFFF' ? { ...headlineCss, color: '#111111' } : headlineCss
     const desc = descCss?.color === '#FFFFFF' ? { ...descCss, color: '#525252' } : descCss
     return (
-      <div className="min-w-0 flex-1 pr-1" style={{ textAlign: align }}>
-        <p className="truncate text-[9px] font-bold uppercase tracking-wider text-black" style={headline}>
+      <div className="min-w-0 flex-1 pr-1" style={{ textAlign: align === 'auto' ? undefined : align }}>
+        <p className="whitespace-normal text-[9px] font-bold uppercase tracking-wider text-black" style={headline}>
           {product?.headline || 'BRAND'}
         </p>
-        <p className="truncate text-[10px] font-medium text-neutral-600" style={desc}>
+        <p className="whitespace-normal text-[10px] font-medium text-neutral-600" style={desc}>
           {product?.description || 'Product Name'}
         </p>
       </div>
@@ -714,14 +724,14 @@ function CtaChip({
   const css = copyStyleToCss(copy)
   const label = formatCopyText(text, copy.textCase)
   if (copy.display === 'text') {
-    return <span style={css}>{label}</span>
+    return <span className="max-w-full whitespace-normal break-words" style={css}>{label}</span>
   }
   return (
     <span
-      className="inline-flex max-w-full shrink-0 items-center rounded-full px-2 py-0.5 shadow-sm"
+      className="inline-flex max-w-full items-center justify-center rounded-full px-2 py-0.5 text-center shadow-sm"
       style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
     >
-      <span className="truncate">{label}</span>
+      <span className="whitespace-normal break-words">{label}</span>
     </span>
   )
 }
@@ -816,6 +826,7 @@ function ShuffleProductCard({
   const canvasDrag: CanvasDrag = drag ?? { enabled: false, draggingId: null, onItemPointerDown: () => {} }
   const { top, bottom } = splitCardItems(itemIds, layout)
   const cover = layout?.cardPreset === 'full_image'
+  const footer = splitFooterRows(bottom)
   const ctx: MediaItemContext = {
     titleText,
     brandText: brandText || '',
@@ -881,9 +892,27 @@ function ShuffleProductCard({
     return null
   }
 
+  const footerItem = (id: LayoutItemId, className: string) => (
+    <CanvasItem
+      key={id}
+      id={id}
+      drag={canvasDrag}
+      layout={layout}
+      onUpdateLayout={onUpdateLayout}
+      highlightedCopyId={highlightedCopyId}
+      className={className}
+    >
+      {renderCardItem(id)}
+    </CanvasItem>
+  )
+
+  const footerShell = cover
+    ? 'bg-white px-3 py-2.5 text-left'
+    : 'mt-2 border-t border-neutral-100 pt-2 text-left'
+
   return (
     <div
-      className={`relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl ${
+      className={`relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-white ${
         cover ? '' : 'justify-between p-3'
       }`}
     >
@@ -944,27 +973,22 @@ function ShuffleProductCard({
       </div>
 
       {bottom.length > 0 ? (
-        <div
-          className={
-            cover
-              ? 'flex flex-wrap items-end justify-between gap-1.5 bg-white px-3 py-2.5 text-left'
-              : 'mt-2 flex flex-wrap items-end justify-between gap-1.5 border-t border-neutral-100 pt-2 text-left'
-          }
-        >
-          {bottom.map((id) => (
-            <CanvasItem
-              key={id}
-              id={id}
-              drag={canvasDrag}
-              layout={layout}
-              onUpdateLayout={onUpdateLayout}
-              highlightedCopyId={highlightedCopyId}
-              className={id === 'product_info' ? 'min-w-0 flex-1' : 'shrink-0'}
-            >
-              {renderCardItem(id)}
-            </CanvasItem>
-          ))}
-        </div>
+        footer.stacked ? (
+          <div className={`flex flex-col gap-1.5 ${footerShell}`}>
+            <div className="min-w-0 w-full">
+              {footer.copy.map((id) => footerItem(id, 'min-w-0 w-full'))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {footer.chips.map((id) => footerItem(id, 'min-w-0 max-w-full shrink-0'))}
+            </div>
+          </div>
+        ) : (
+          <div className={`flex flex-wrap items-start gap-1.5 ${footerShell}`}>
+            {bottom.map((id) =>
+              footerItem(id, id === 'product_info' ? 'min-w-0 w-full' : 'min-w-0 max-w-full shrink-0'),
+            )}
+          </div>
+        )
       ) : (
         !cover && <div className="h-1" />
       )}
