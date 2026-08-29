@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Gear, PencilSimple } from '@phosphor-icons/react'
 import {
+  copyFlexJustify,
   copyStyleToCss,
   getLayoutNode,
   patchLayoutNode,
   resolveCopyStyle,
   type LayoutItemId,
+  type ProductItemData,
   type TemplateElementLayout,
 } from '../templates-engine'
 import { CopyStylePopover } from './CopyStylePopover'
-import { LogoSettings, ProductTypeSettings, SidePopover } from './item-extra-settings'
+import { BadgeSettings, LogoSettings, ProductTypeSettings, SidePopover } from './item-extra-settings'
 
 function isHighlighted(itemId: LayoutItemId, highlightedCopyId?: string | null) {
   if (!highlightedCopyId) return false
@@ -23,6 +25,7 @@ function isHighlighted(itemId: LayoutItemId, highlightedCopyId?: string | null) 
 function configKind(itemId: LayoutItemId, layout?: TemplateElementLayout) {
   if (itemId === 'logo') return 'logo' as const
   if (itemId === 'product_info') return 'product_info' as const
+  if (itemId === 'clipart_badge') return 'badge' as const
   if (getLayoutNode(layout, itemId)?.kind === 'image') return 'image' as const
   return 'copy' as const
 }
@@ -55,6 +58,8 @@ export function CanvasItemFrame({
   itemId,
   layout,
   onUpdateLayout,
+  onUpdateProduct,
+  products,
   highlightedCopyId,
   fill = false,
   quiet = false,
@@ -63,6 +68,8 @@ export function CanvasItemFrame({
   itemId: LayoutItemId
   layout?: TemplateElementLayout
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
+  onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
+  products?: ProductItemData[]
   highlightedCopyId?: string | null
   fill?: boolean
   quiet?: boolean
@@ -86,9 +93,17 @@ export function CanvasItemFrame({
     }
   }, [quiet])
 
+  const chromeMin = canEdit && !fill ? (textValue !== null ? 'min-w-10' : 'min-w-5') : ''
+  const styleId = itemId === 'product_info' ? 'product_headline' : itemId
+  const justify = copyFlexJustify(layout ? resolveCopyStyle(styleId, layout).align : 'left')
+
   return (
     <div
-      className={`group/frame relative p-1.5 ${fill ? 'flex w-full min-w-0' : 'inline-flex max-w-full'}`}
+      className={`group/frame relative box-border p-1.5 ${
+        fill
+          ? `flex w-full min-w-0 ${justify}`
+          : `inline-flex max-w-full min-w-0 shrink-0 ${chromeMin} ${justify}`
+      }`}
     >
       {editing && layout && onUpdateLayout && textValue !== null ? (
         <input
@@ -101,18 +116,25 @@ export function CanvasItemFrame({
             if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur()
           }}
           aria-label="Edit text"
-          className="min-w-[3ch] bg-transparent p-0 outline-none"
-          style={copyStyleToCss(resolveCopyStyle(itemId === 'logo' ? 'title' : itemId, layout))}
+          size={Math.max(textValue.length, 2)}
+          className={
+            fill
+              ? 'w-full min-w-0 bg-transparent p-0 leading-none outline-none'
+              : 'field-sizing-content w-auto min-w-[2ch] max-w-full bg-transparent p-0 leading-none outline-none'
+          }
+          style={copyStyleToCss(resolveCopyStyle(itemId, layout))}
         />
       ) : (
         children
       )}
       <span
-        className={`pointer-events-none absolute inset-0 rounded-md outline outline-2 outline-blue-400 ${chromeShow}`}
+        className={`pointer-events-none absolute inset-0 rounded-b-md border-x-2 border-b-2 border-t-0 border-blue-400 ${chromeShow}`}
       />
       {canEdit && (
         <>
-          <div className={`absolute top-0 right-0 z-20 flex ${chromeShow}`}>
+          <div
+            className={`absolute inset-x-0 bottom-full z-20 flex h-5 justify-center overflow-hidden rounded-t-sm bg-blue-400 ${chromeShow}`}
+          >
             {textValue !== null && (
               <button
                 type="button"
@@ -125,7 +147,7 @@ export function CanvasItemFrame({
                   if (itemId === 'logo') onUpdateLayout?.({ brandMarkMode: 'text' })
                   setEditing((prev) => !prev)
                 }}
-                className={`${CHROME_BTN} rounded-bl-sm`}
+                className={`${CHROME_BTN} rounded-none`}
                 aria-label="Edit text"
               >
                 <PencilSimple className="size-3" weight="bold" />
@@ -143,7 +165,7 @@ export function CanvasItemFrame({
                 }
                 setOpen((prev) => !prev)
               }}
-              className={`${CHROME_BTN} rounded-tr-sm ${textValue === null ? 'rounded-bl-sm' : ''}`}
+              className={`${CHROME_BTN} rounded-none`}
               aria-label="Configure item"
             >
               <Gear className="size-3" weight="bold" />
@@ -181,6 +203,13 @@ export function CanvasItemFrame({
             <SidePopover anchor={gearRef.current} onClose={() => setOpen(false)} preferRight>
               {kind === 'logo' ? (
                 <LogoSettings layoutConfig={layout} onUpdateLayout={onUpdateLayout} />
+              ) : kind === 'badge' && products && onUpdateProduct ? (
+                <BadgeSettings
+                  products={products}
+                  onUpdateProduct={onUpdateProduct}
+                  layoutConfig={layout}
+                  onUpdateLayout={onUpdateLayout}
+                />
               ) : (
                 <ProductTypeSettings layoutConfig={layout} onUpdateLayout={onUpdateLayout} />
               )}

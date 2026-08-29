@@ -1,12 +1,14 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Plus } from '@phosphor-icons/react'
-import { copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
+import { copyFlexJustify, copyStyleToCss, copyTypeOverrideCss, formatCopyText, resolveButtonFill, resolveCopyStyle } from '../copy-style'
 import { BadgeIconMark, resolveBadgeLook } from '../badge'
 import { BadgeShapeFrame } from '../badge-shapes'
 import {
   cardTopCountAfterMove,
   getItemZone,
   getLayoutNode,
+  isCardFooterItem,
+  isCardPhotoOverlay,
   itemsInZone,
   moveLayoutItem,
   resolveCardTopCount,
@@ -15,7 +17,6 @@ import {
 } from '../layout-items'
 import type {
   CanvasZone,
-  CopyAlign,
   CopyItemId,
   LayoutItemId,
   ProductBadge,
@@ -59,23 +60,31 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
   customBrandText: 'COMPLEX',
   ctaText: 'Shop Now',
   brandMarkMode: 'text',
+  cardPreset: 'full_image',
 }
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
-function alignBox(id: LayoutItemId, layout?: TemplateElementLayout) {
-  const styleId = id === 'product_info' ? 'product_headline' : id
-  const align: CopyAlign = resolveCopyStyle(styleId, layout).align
-  if (align === 'left' || align === 'justify') return 'flex justify-start text-left'
-  if (align === 'right') return 'flex justify-end text-right'
-  return 'flex justify-center text-center'
+type PlaceSide = 'left' | 'center' | 'right'
+type PlaceTarget = 'header' | 'footer' | 'card_photo' | 'card_footer'
+
+function placementStyleId(id: LayoutItemId) {
+  return id === 'product_info' ? 'product_headline' : id
+}
+
+function sideOf(id: LayoutItemId, layout?: TemplateElementLayout): PlaceSide {
+  const place = resolveCopyStyle(placementStyleId(id), layout).placement
+  return place === 'left' || place === 'right' ? place : 'center'
 }
 
 type CanvasDrag = {
   enabled: boolean
   draggingId: string | null
+  hotZone: CanvasZone | null
+  hotPlacement: PlaceSide | null
+  hotPlaceTarget: PlaceTarget | null
   onItemPointerDown: (event: ReactPointerEvent, id: LayoutItemId) => void
 }
 
@@ -86,6 +95,8 @@ function CanvasItem({
   className = '',
   children,
   onUpdateLayout,
+  onUpdateProduct,
+  products,
   highlightedCopyId,
 }: {
   id: LayoutItemId
@@ -94,13 +105,17 @@ function CanvasItem({
   className?: string
   children: ReactNode
   onUpdateLayout?: TemplateProps['onUpdateLayout']
+  onUpdateProduct?: TemplateProps['onUpdateProduct']
+  products?: ProductItemData[]
   highlightedCopyId?: CopyItemId | null
 }) {
+  const styleId = id === 'product_info' ? 'product_headline' : id
+  const justify = copyFlexJustify(resolveCopyStyle(styleId, layout).align)
   return (
     <div
       data-canvas-item={id}
       onPointerDown={drag.enabled ? (event) => drag.onItemPointerDown(event, id) : undefined}
-      className={`${alignBox(id, layout)} ${className} ${
+      className={`relative z-[11] flex w-full min-w-0 max-w-full ${justify} ${className} ${
         drag.enabled ? 'cursor-grab' : ''
       } ${drag.draggingId === id ? 'opacity-40' : ''}`}
     >
@@ -108,8 +123,9 @@ function CanvasItem({
         itemId={id}
         layout={layout}
         onUpdateLayout={drag.enabled ? onUpdateLayout : undefined}
+        onUpdateProduct={drag.enabled ? onUpdateProduct : undefined}
+        products={products}
         highlightedCopyId={highlightedCopyId}
-        fill={className.includes('flex-1') || className.includes('w-full')}
         quiet={Boolean(drag.draggingId)}
       >
         {children}
@@ -125,6 +141,95 @@ function zoneTone(dragging: boolean, hot: boolean) {
     : 'outline outline-2 outline-dashed outline-white/35 outline-offset-[-2px] bg-white/5'
 }
 
+function dragSlotRing(on: boolean, tone: 'light' | 'dark') {
+  if (!on) return ''
+  return tone === 'dark'
+    ? 'rounded-md outline outline-1 outline-dashed outline-black/25'
+    : 'rounded-md outline outline-1 outline-dashed outline-white/45'
+}
+
+function PlaceLanes({
+  show,
+  active,
+  lit,
+  tone,
+}: {
+  show: boolean
+  active: PlaceSide | null
+  lit: boolean
+  tone: 'light' | 'dark'
+}) {
+  if (!show) return null
+  const idle = tone === 'dark' ? 'border-black/25' : 'border-white/40'
+  const hot = 'border-sky-400 bg-sky-400/20'
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex gap-1 p-0.5">
+      {(['left', 'center', 'right'] as const).map((side) => (
+        <span
+          key={side}
+          aria-hidden
+          className={`min-h-full min-w-0 flex-1 rounded-md border border-dashed ${
+            lit && active === side ? hot : idle
+          }`}
+        />
+      ))}
+    </div>
+  )
+}
+
+function laneFromX(rect: DOMRect, x: number): PlaceSide {
+  const t = (x - rect.left) / Math.max(1, rect.width)
+  if (t < 1 / 3) return 'left'
+  if (t < 2 / 3) return 'center'
+  return 'right'
+}
+
+function isCompactLane(ids: LayoutItemId[], layout?: TemplateElementLayout) {
+  return ids.every((id) => {
+    const kind = getLayoutNode(layout, id)?.kind ?? id
+    if (kind === 'cta' || kind === 'clipart_badge' || kind === 'logo' || kind === 'image') return true
+    return resolveCopyStyle(id === 'product_info' ? 'product_headline' : id, layout).display === 'button'
+  })
+}
+
+function PlaceColumns({
+  ids,
+  layout,
+  render,
+  className = '',
+}: {
+  ids: LayoutItemId[]
+  layout?: TemplateElementLayout
+  render: (id: LayoutItemId) => ReactNode
+  className?: string
+}) {
+  const lanes: Record<PlaceSide, LayoutItemId[]> = { left: [], center: [], right: [] }
+  for (const id of ids) lanes[sideOf(id, layout)].push(id)
+  const sides = (['left', 'center', 'right'] as const).filter((side) => lanes[side].length > 0)
+  if (sides.length <= 1) {
+    return (
+      <div className={`relative z-[11] flex w-full min-w-0 flex-col gap-1 ${className}`}>
+        {ids.map(render)}
+      </div>
+    )
+  }
+  const cols = sides
+    .map((side) => (isCompactLane(lanes[side], layout) ? 'auto' : 'minmax(0,1fr)'))
+    .join(' ')
+  return (
+    <div
+      className={`relative z-[11] grid w-full items-center gap-1 ${className}`}
+      style={{ gridTemplateColumns: cols }}
+    >
+      {sides.map((side) => (
+        <div key={side} className="flex min-w-0 flex-col items-stretch gap-1">
+          {lanes[side].map(render)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function useCanvasLayoutDrag(
   layout: TemplateElementLayout,
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void,
@@ -136,6 +241,8 @@ function useCanvasLayoutDrag(
   const draggingRef = useRef<LayoutItemId | null>(null)
   const [draggingId, setDraggingId] = useState<LayoutItemId | null>(null)
   const [hotZone, setHotZone] = useState<CanvasZone | null>(null)
+  const [hotPlacement, setHotPlacement] = useState<PlaceSide | null>(null)
+  const [hotPlaceTarget, setHotPlaceTarget] = useState<PlaceTarget | null>(null)
 
   const zoneAtPoint = (x: number, y: number): CanvasZone | null => {
     const zones = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-canvas-zone]') ?? [])
@@ -144,6 +251,36 @@ function useCanvasLayoutDrag(
       return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
     })
     return (hit?.dataset.canvasZone as CanvasZone) || null
+  }
+
+  const placeHitAtPoint = (
+    x: number,
+    y: number,
+  ): { rect: DOMRect; target: PlaceTarget } | null => {
+    const root = rootRef.current
+    const zone = zoneAtPoint(x, y)
+    if (!root || !zone) return null
+    if (zone === 'header' || zone === 'footer') {
+      const el = root.querySelector<HTMLElement>(`[data-canvas-zone="${zone}"]`)
+      const rect = el?.getBoundingClientRect()
+      return rect ? { rect, target: zone } : null
+    }
+    const footer = root.querySelector<HTMLElement>('[data-card-footer]')
+    const photo = root.querySelector<HTMLElement>('[data-canvas-photo]')
+    const hit = [footer, photo].find((el) => {
+      if (!el) return false
+      const r = el.getBoundingClientRect()
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+    })
+    if (hit) {
+      return {
+        rect: hit.getBoundingClientRect(),
+        target: hit === footer ? 'card_footer' : 'card_photo',
+      }
+    }
+    const el = root.querySelector<HTMLElement>('[data-canvas-zone="product_card"]')
+    const rect = el?.getBoundingClientRect()
+    return rect ? { rect, target: 'card_photo' } : null
   }
 
   const dropIndex = (zone: CanvasZone, y: number, draggedId: LayoutItemId) => {
@@ -227,11 +364,13 @@ function useCanvasLayoutDrag(
       setDraggingId(start.id)
     }
     setHotZone(zoneAtPoint(event.clientX, event.clientY))
+    const hit = placeHitAtPoint(event.clientX, event.clientY)
+    setHotPlacement(hit ? laneFromX(hit.rect, event.clientX) : null)
+    setHotPlaceTarget(hit?.target ?? null)
   }
 
   const endDrag = (event: ReactPointerEvent) => {
     const draggedId = draggingRef.current
-    const start = startRef.current
     startRef.current = null
     draggingRef.current = null
     if (rootRef.current?.hasPointerCapture(event.pointerId)) {
@@ -239,26 +378,35 @@ function useCanvasLayoutDrag(
     }
     if (draggedId && onUpdateLayout) {
       const zone = zoneAtPoint(event.clientX, event.clientY)
+      const layout = layoutRef.current
+      const hit = placeHitAtPoint(event.clientX, event.clientY)
+      const placement = hit ? laneFromX(hit.rect, event.clientX) : null
+      const styleId = placementStyleId(draggedId)
+      const copyStyles = placement
+        ? {
+            ...layout.copyStyles,
+            [styleId]: { ...layout.copyStyles?.[styleId], placement },
+          }
+        : layout.copyStyles
       if (zone) {
         const { index, cardTopCount } = dropIndex(zone, event.clientY, draggedId)
-        const layout = layoutRef.current
         const zoneIndex =
           zone === 'product_card'
             ? zoneIndexFromVisibleInsert(layout, zone, draggedId, index)
             : index
-        const from = getItemZone(layout, draggedId)
-        const fromIndex = itemsInZone(layout, zone).findIndex((item) => item.id === draggedId)
-        if (!(from === zone && fromIndex === zoneIndex && layout.cardTopCount === cardTopCount)) {
-          onUpdateLayout({
-            ...moveLayoutItem(layout, draggedId, zone, zoneIndex),
-            cardTopCount,
-          })
-        }
+        onUpdateLayout({
+          ...moveLayoutItem(layout, draggedId, zone, zoneIndex),
+          cardTopCount,
+          copyStyles,
+        })
+      } else if (placement) {
+        onUpdateLayout({ copyStyles })
       }
     }
     setDraggingId(null)
     setHotZone(null)
-    void start
+    setHotPlacement(null)
+    setHotPlaceTarget(null)
   }
 
   return {
@@ -268,6 +416,9 @@ function useCanvasLayoutDrag(
     drag: {
       enabled: Boolean(onUpdateLayout),
       draggingId,
+      hotZone,
+      hotPlacement,
+      hotPlaceTarget,
       onItemPointerDown,
     } satisfies CanvasDrag,
     onRootPointerMove,
@@ -282,6 +433,7 @@ export function ShuffleOneTemplate({
   durationSec = 6,
   highlightedCopyId = null,
   onUpdateLayout,
+  onUpdateProduct,
 }: TemplateProps) {
   const activeProducts = products && products.length > 0 ? products : DEFAULT_PRODUCTS
   const total = activeProducts.length
@@ -337,23 +489,37 @@ export function ShuffleOneTemplate({
         data-canvas-zone="header"
         className={`relative flex min-h-12 shrink-0 flex-col items-stretch justify-center gap-1 pt-2 transition-all ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === 'header')}`}
       >
+        <PlaceLanes
+          show={Boolean(canvas.draggingId)}
+          active={canvas.drag.hotPlacement}
+          lit={canvas.drag.hotPlaceTarget === 'header'}
+          tone="light"
+        />
         {canvas.draggingId && (
           <span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
             Header
           </span>
         )}
-        {headerItems.map((item) => (
-          <CanvasItem
-            key={item.id}
-            id={item.id}
-            drag={canvas.drag}
+        {headerItems.length > 0 || canvas.draggingId ? (
+          <PlaceColumns
+            ids={headerItems.map((item) => item.id)}
             layout={layout}
-            onUpdateLayout={onUpdateLayout}
-            highlightedCopyId={highlightedCopyId}
-          >
-            <MediaZoneItem id={item.id} size="header" ctx={mediaCtx} />
-          </CanvasItem>
-        ))}
+            render={(id) => (
+              <CanvasItem
+                key={id}
+                id={id}
+                drag={canvas.drag}
+                layout={layout}
+                onUpdateLayout={onUpdateLayout}
+                onUpdateProduct={onUpdateProduct}
+                products={activeProducts}
+                highlightedCopyId={highlightedCopyId}
+              >
+                <MediaZoneItem id={id} size="header" ctx={mediaCtx} />
+              </CanvasItem>
+            )}
+          />
+        ) : null}
       </div>
 
       <div
@@ -415,7 +581,7 @@ export function ShuffleOneTemplate({
               <div
                 key={item.id || idx}
                 data-canvas-center={isCenter ? '' : undefined}
-                className={`absolute top-1/2 left-1/2 w-[82%] rounded-2xl will-change-transform ${isCenter ? '' : 'pointer-events-none'}`}
+                className={`absolute top-1/2 left-1/2 w-[82%] overflow-visible rounded-2xl will-change-transform ${isCenter ? '' : 'pointer-events-none'}`}
                 style={{
                   transform: `translate(calc(-50% + ${xPercent}%), -50%) rotate(${rotateDeg}deg) scale(${scale})`,
                   opacity,
@@ -429,12 +595,14 @@ export function ShuffleOneTemplate({
                   item={item}
                   itemIds={contentItems.map((entry) => entry.id)}
                   titleText={titleText}
-                  brandLogoImage={showBrandLogo ? brandLogoImage : undefined}
-                  brandText={showBrandLogo ? undefined : brandText}
+                  brandLogoImage={brandLogoImage}
+                  brandText={brandText}
                   ctaText={ctaText}
                   layout={layout}
                   highlightedCopyId={highlightedCopyId}
                   onUpdateLayout={onUpdateLayout}
+                  onUpdateProduct={onUpdateProduct}
+                  products={activeProducts}
                   drag={isCenter ? canvas.drag : { ...canvas.drag, enabled: false }}
                 />
               </div>
@@ -447,23 +615,37 @@ export function ShuffleOneTemplate({
         data-canvas-zone="footer"
         className={`relative flex min-h-12 shrink-0 flex-col items-stretch justify-center gap-1.5 pb-2 transition-all ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === 'footer')}`}
       >
+        <PlaceLanes
+          show={Boolean(canvas.draggingId)}
+          active={canvas.drag.hotPlacement}
+          lit={canvas.drag.hotPlaceTarget === 'footer'}
+          tone="light"
+        />
         {canvas.draggingId && (
           <span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
             Footer
           </span>
         )}
-        {footerItems.map((item) => (
-          <CanvasItem
-            key={item.id}
-            id={item.id}
-            drag={canvas.drag}
+        {footerItems.length > 0 || canvas.draggingId ? (
+          <PlaceColumns
+            ids={footerItems.map((item) => item.id)}
             layout={layout}
-            onUpdateLayout={onUpdateLayout}
-            highlightedCopyId={highlightedCopyId}
-          >
-            <MediaZoneItem id={item.id} size="footer" ctx={mediaCtx} />
-          </CanvasItem>
-        ))}
+            render={(id) => (
+              <CanvasItem
+                key={id}
+                id={id}
+                drag={canvas.drag}
+                layout={layout}
+                onUpdateLayout={onUpdateLayout}
+                onUpdateProduct={onUpdateProduct}
+                products={activeProducts}
+                highlightedCopyId={highlightedCopyId}
+              >
+                <MediaZoneItem id={id} size="footer" ctx={mediaCtx} />
+              </CanvasItem>
+            )}
+          />
+        ) : null}
       </div>
     </div>
   )
@@ -476,19 +658,18 @@ function visibleZoneItems(
   return itemsInZone(layout, zone).filter((item) => !item.hidden)
 }
 
+/** `top` overlays the photo; `bottom` is the card footer. See isCardPhotoOverlay. */
 function splitCardItems(ids: LayoutItemId[], layout?: TemplateElementLayout) {
   const cut = resolveCardTopCount(ids, layout)
-  return { top: ids.slice(0, cut), bottom: ids.slice(cut) }
-}
-
-function splitFooterRows(ids: LayoutItemId[]) {
-  const copy = ids.filter((id) => id === 'product_info')
-  const chips = ids.filter((id) => id !== 'product_info')
-  return {
-    copy,
-    chips,
-    stacked: copy.length > 0 && chips.length > 0,
-  }
+  const top: LayoutItemId[] = []
+  const bottom: LayoutItemId[] = []
+  ids.forEach((id, index) => {
+    if (isCardPhotoOverlay(id, layout)) top.push(id)
+    else if (isCardFooterItem(id, layout)) bottom.push(id)
+    else if (index < cut) top.push(id)
+    else bottom.push(id)
+  })
+  return { top, bottom }
 }
 
 type MediaItemContext = {
@@ -508,41 +689,36 @@ function BrandMark({
   ctx: MediaItemContext
   size: 'header' | 'footer' | 'card'
 }) {
-  if (ctx.showBrandLogo && ctx.brandLogoImage) {
-    return (
-      <img
-        src={ctx.brandLogoImage}
-        alt="Brand Logo"
-        className={
-          size === 'card'
-            ? 'max-h-4 max-w-[60px] object-contain'
-            : 'h-8 max-w-[140px] object-contain drop-shadow-md'
-        }
-        onError={(e) => {
-          e.currentTarget.style.display = 'none'
-        }}
-      />
-    )
-  }
+  const copy = resolveCopyStyle('logo', ctx.layout)
+  const css = copyStyleToCss(copy)
+  const label = formatCopyText(ctx.brandText?.trim() || 'Logo', copy.textCase)
+  const src = ctx.showBrandLogo ? ctx.brandLogoImage : undefined
   if (size === 'card') {
     return (
-      <span className="text-[9px] font-black uppercase tracking-widest text-black/80">
-        {ctx.brandText}
+      <span className="inline-flex min-h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-md bg-white px-1.5 shadow-md">
+        {src ? (
+          <img src={src} alt={label} className="h-6 w-auto max-w-[5.5rem] object-contain" />
+        ) : (
+          <span style={css}>{label}</span>
+        )}
       </span>
+    )
+  }
+  if (src) {
+    return (
+      <img src={src} alt={label} className="h-8 w-auto max-w-[140px] object-contain drop-shadow-md" />
     )
   }
   if (size === 'header') {
     return (
-      <span className="inline-block rounded bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-black">
-        {ctx.brandText}
+      <span className="inline-block rounded bg-white px-2 py-0.5" style={css}>
+        {label}
       </span>
     )
   }
   return (
     <div className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-4 py-1.5 shadow-sm backdrop-blur-xs">
-      <span className="text-xs font-black uppercase tracking-widest text-white">
-        {ctx.brandText}
-      </span>
+      <span style={css}>{label}</span>
     </div>
   )
 }
@@ -563,23 +739,23 @@ function ProductInfoBlock({
     const headline = headlineCss?.color === '#FFFFFF' ? { ...headlineCss, color: '#111111' } : headlineCss
     const desc = descCss?.color === '#FFFFFF' ? { ...descCss, color: '#525252' } : descCss
     return (
-      <div className="min-w-0 flex-1 pr-1" style={{ textAlign: align === 'auto' ? undefined : align }}>
-        <p className="whitespace-normal text-[9px] font-bold uppercase tracking-wider text-black" style={headline}>
+      <div className="max-w-full min-w-0 pr-1" style={{ textAlign: align === 'auto' ? undefined : align }}>
+        <p className="whitespace-normal text-[11px] font-bold uppercase tracking-wider text-black" style={headline}>
           {product?.headline || 'BRAND'}
         </p>
-        <p className="whitespace-normal text-[10px] font-medium text-neutral-600" style={desc}>
+        <p className="whitespace-normal text-[12px] font-medium text-neutral-600" style={desc}>
           {product?.description || 'Product Name'}
         </p>
       </div>
     )
   }
   return (
-    <div style={{ textAlign: align }}>
-      <p className="text-sm font-bold uppercase tracking-wider text-white drop-shadow-sm" style={headlineCss}>
+    <div className="max-w-full min-w-0" style={{ textAlign: align === 'auto' ? undefined : align }}>
+      <p className="text-[16px] font-bold uppercase tracking-wider text-white drop-shadow-sm" style={headlineCss}>
         {product?.headline}
       </p>
       {product?.description && (
-        <p className="text-xs font-medium text-white/80" style={descCss}>
+        <p className="text-[14px] font-medium text-white/80" style={descCss}>
           {product.description}
         </p>
       )}
@@ -601,15 +777,12 @@ function CustomTextNode({
   size?: 'header' | 'footer'
 }) {
   const copy = resolveCopyStyle(id, layout)
-  const css = copyStyleToCss({
-    ...copy,
-    color: onCard && copy.display !== 'button' && copy.color === '#FFFFFF' ? '#111111' : copy.color,
-  })
+  const css = copyStyleToCss(copy)
   const label = formatCopyText(text, copy.textCase)
   if (copy.display === 'button') {
     return (
       <span
-        className="inline-flex rounded-full px-3 py-1 shadow-sm"
+        className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm"
         style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
       >
         {label}
@@ -618,7 +791,7 @@ function CustomTextNode({
   }
   const Tag = size === 'footer' ? 'h3' : size === 'header' ? 'h2' : 'span'
   return (
-    <Tag className={onCard ? undefined : 'drop-shadow-sm'} style={css}>
+    <Tag className={`max-w-full min-w-0 whitespace-normal break-words ${onCard ? '' : 'drop-shadow-sm'}`} style={css}>
       {label}
     </Tag>
   )
@@ -637,9 +810,9 @@ function CustomImageNode({
       src={src}
       alt=""
       className={
-        size === 'card'
-          ? 'max-h-8 max-w-[72px] object-contain'
-          : 'h-8 max-w-[140px] object-contain drop-shadow-md'
+          size === 'card'
+            ? 'max-h-8 max-w-[72px] object-contain drop-shadow-md'
+            : 'h-8 max-w-[140px] object-contain drop-shadow-md'
       }
     />
   )
@@ -664,13 +837,13 @@ function MediaZoneItem({
     const Tag = size === 'header' ? 'h2' : 'h3'
     if (copy.display === 'button') {
       return (
-        <span className="inline-flex rounded-full px-3 py-1 shadow-sm" style={{ ...css, backgroundColor: resolveButtonFill(copy) }}>
+        <span className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm" style={{ ...css, backgroundColor: resolveButtonFill(copy) }}>
           {label}
         </span>
       )
     }
     return (
-      <Tag className="drop-shadow-sm" style={css}>
+      <Tag className="max-w-full min-w-0 whitespace-normal break-words drop-shadow-sm" style={css}>
         {label}
       </Tag>
     )
@@ -712,7 +885,7 @@ function CtaChip({
   const css = copyStyleToCss(copy)
   const label = formatCopyText(text, copy.textCase)
   if (copy.display === 'text') {
-    return <span className="max-w-full whitespace-normal break-words" style={css}>{label}</span>
+    return <span className="max-w-full min-w-0 whitespace-normal break-words" style={css}>{label}</span>
   }
   return (
     <span
@@ -754,18 +927,19 @@ function ClipartBadgeRenderer({
   if (!look) return null
   const copy = resolveCopyStyle('clipart_badge', layout)
   const css = copyStyleToCss({ ...copy, color: look.color })
+  const lines = formatCopyText(look.label, copy.textCase).split('\n')
   return (
     <BadgeShapeFrame shape={look.shape} fill={look.bg} color={look.color}>
       <span
-        className={
-          look.shape === 'promo' || look.shape === 'splash'
-            ? 'inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 text-center leading-tight'
-            : 'inline-flex max-w-full items-center gap-1'
-        }
+        className="inline-flex flex-col items-center justify-center gap-px text-center leading-[1.05]"
         style={css}
       >
         <BadgeIconMark id={look.icon} />
-        {formatCopyText(look.label, copy.textCase)}
+        {lines.map((line, i) => (
+          <span key={i} className="block whitespace-nowrap">
+            {line || '\u00a0'}
+          </span>
+        ))}
       </span>
     </BadgeShapeFrame>
   )
@@ -781,6 +955,8 @@ function ShuffleProductCard({
   layout,
   highlightedCopyId = null,
   onUpdateLayout,
+  onUpdateProduct,
+  products,
   drag,
 }: {
   item: ProductItemData
@@ -792,18 +968,29 @@ function ShuffleProductCard({
   layout?: TemplateElementLayout
   highlightedCopyId?: CopyItemId | null
   onUpdateLayout?: TemplateProps['onUpdateLayout']
+  onUpdateProduct?: TemplateProps['onUpdateProduct']
+  products?: ProductItemData[]
   drag?: CanvasDrag
 }) {
-  const canvasDrag: CanvasDrag = drag ?? { enabled: false, draggingId: null, onItemPointerDown: () => {} }
+  const canvasDrag: CanvasDrag = drag ?? {
+    enabled: false,
+    draggingId: null,
+    hotZone: null,
+    hotPlacement: null,
+    hotPlaceTarget: null,
+    onItemPointerDown: () => {},
+  }
   const { top, bottom } = splitCardItems(itemIds, layout)
-  const cover = layout?.cardPreset === 'full_image'
-  const footer = splitFooterRows(bottom)
+  const cover = layout?.cardPreset !== 'classic'
+  const dragging = Boolean(canvasDrag.draggingId)
+  const slotClass = dragSlotRing(dragging, 'dark')
+  const overlaySlotClass = dragSlotRing(dragging, 'light')
   const ctx: MediaItemContext = {
     titleText,
-    brandText: brandText || '',
+    brandText: brandText || 'Logo',
     ctaText: ctaText ?? '',
     brandLogoImage,
-    showBrandLogo: Boolean(brandLogoImage),
+    showBrandLogo: layout ? shouldShowBrandLogo(layout) : Boolean(brandLogoImage),
     product: item,
     layout,
   }
@@ -829,7 +1016,7 @@ function ShuffleProductCard({
           </span>
         )
       }
-      return <span style={css}>{label}</span>
+      return <span className="max-w-full min-w-0 whitespace-normal break-words" style={css}>{label}</span>
     }
     if (id === 'logo') return <BrandMark ctx={ctx} size="card" />
     if (id === 'product_info') {
@@ -865,6 +1052,8 @@ function ShuffleProductCard({
       drag={canvasDrag}
       layout={layout}
       onUpdateLayout={onUpdateLayout}
+      onUpdateProduct={onUpdateProduct}
+      products={products}
       highlightedCopyId={highlightedCopyId}
       className={className}
     >
@@ -873,88 +1062,102 @@ function ShuffleProductCard({
   )
 
   const footerShell = cover
-    ? 'bg-white px-3 py-2.5 text-left'
+    ? 'overflow-hidden rounded-b-2xl bg-white px-3 py-2.5 text-left'
     : 'mt-2 border-t border-neutral-100 pt-2 text-left'
 
   return (
     <div
-      className={`relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-2xl bg-white ${
+      className={`relative flex aspect-[3/4] w-full flex-col overflow-visible rounded-2xl bg-white ${
         cover ? '' : 'justify-between p-3'
       }`}
     >
-      {!cover && top.length > 0 && (
-        <div className="flex min-w-0 flex-col items-stretch gap-1">
-          {top.map((id) => (
-            <CanvasItem
-              key={id}
-              id={id}
-              drag={canvasDrag}
-              layout={layout}
-              onUpdateLayout={onUpdateLayout}
-              highlightedCopyId={highlightedCopyId}
-              className={id === 'product_info' ? 'min-w-0' : ''}
-            >
-              {renderCardItem(id)}
-            </CanvasItem>
-          ))}
-        </div>
-      )}
-
+      {/*
+        CARD STACK — do not reorder or drop z-index.
+        1. Photo (z-0) fills the media well; image is clipped, overlay is not.
+        2. Overlay (z-20) = splitCardItems().top — logo, badge, custom nodes ON the photo.
+        3. Footer = splitCardItems().bottom — below the photo, never under it.
+        Classic vs Full only changes how the photo is cropped, not this order.
+        Card overflow stays visible so edit chrome can sit above an item at the card edge.
+      */}
       <div
         data-canvas-photo=""
         className={
           cover
-            ? 'relative min-h-0 flex-1 overflow-hidden bg-neutral-100'
-            : 'relative flex flex-1 items-center justify-center overflow-hidden p-1'
+            ? 'relative isolate min-h-0 flex-1 overflow-visible rounded-t-2xl bg-neutral-100'
+            : 'relative isolate flex min-h-0 flex-1 items-center justify-center overflow-visible p-1'
         }
       >
-        {cover && top.length > 0 && (
-          <div className="absolute top-2 left-2 right-2 z-10 flex min-w-0 flex-col items-stretch gap-1">
-            {top.map((id) => (
-              <CanvasItem
-                key={id}
-                id={id}
-                drag={canvasDrag}
-                layout={layout}
-                onUpdateLayout={onUpdateLayout}
-                highlightedCopyId={highlightedCopyId}
-                className={id === 'product_info' ? 'min-w-0' : ''}
-              >
-                {renderCardItem(id)}
-              </CanvasItem>
-            ))}
-          </div>
-        )}
-        {item.image ? (
-          <img
-            src={item.image}
-            alt={item.description}
-            className={cover ? 'absolute inset-0 size-full object-cover' : 'h-full w-full object-contain'}
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
-            <span className="text-xs font-semibold">No Image</span>
+        <div
+          className={
+            cover
+              ? `absolute inset-0 z-0 overflow-hidden ${bottom.length > 0 ? 'rounded-t-2xl' : 'rounded-2xl'}`
+              : 'absolute inset-0 z-0 overflow-hidden'
+          }
+        >
+          {item.image ? (
+            <img
+              src={item.image}
+              alt={item.description}
+              className={
+                cover
+                  ? 'size-full object-cover'
+                  : 'size-full object-contain p-1'
+              }
+            />
+          ) : (
+            <div className="flex size-full items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
+              <span className="text-xs font-semibold">No Image</span>
+            </div>
+          )}
+        </div>
+        {(dragging || top.length > 0) && (
+          <div
+            className={`absolute z-20 min-w-0 ${
+              dragging ? 'inset-0 min-h-10 p-2' : 'inset-x-2 top-2 min-h-10'
+            }`}
+          >
+            <PlaceLanes
+              show={dragging}
+              active={canvasDrag.hotPlacement}
+              lit={canvasDrag.hotPlaceTarget === 'card_photo'}
+              tone="light"
+            />
+            <PlaceColumns
+              ids={top}
+              layout={layout}
+              render={(id) => (
+                <CanvasItem
+                  key={id}
+                  id={id}
+                  drag={canvasDrag}
+                  layout={layout}
+                  onUpdateLayout={onUpdateLayout}
+                  onUpdateProduct={onUpdateProduct}
+                  products={products}
+                  highlightedCopyId={highlightedCopyId}
+                  className={overlaySlotClass}
+                >
+                  {renderCardItem(id)}
+                </CanvasItem>
+              )}
+            />
           </div>
         )}
       </div>
 
-      {bottom.length > 0 ? (
-        footer.stacked ? (
-          <div className={`flex flex-col gap-1.5 ${footerShell}`}>
-            <div className="min-w-0 w-full">
-              {footer.copy.map((id) => footerItem(id, 'min-w-0 w-full'))}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {footer.chips.map((id) => footerItem(id, 'min-w-0 max-w-full shrink-0'))}
-            </div>
-          </div>
-        ) : (
-          <div className={`flex flex-wrap items-start gap-1.5 ${footerShell}`}>
-            {bottom.map((id) =>
-              footerItem(id, id === 'product_info' ? 'min-w-0 w-full' : 'min-w-0 max-w-full shrink-0'),
-            )}
-          </div>
-        )
+      {bottom.length > 0 || dragging ? (
+        <div
+          data-card-footer=""
+          className={`relative min-h-10 shrink-0 ${footerShell}`}
+        >
+          <PlaceLanes
+            show={dragging}
+            active={canvasDrag.hotPlacement}
+            lit={canvasDrag.hotPlaceTarget === 'card_footer'}
+            tone="dark"
+          />
+          <PlaceColumns ids={bottom} layout={layout} render={(id) => footerItem(id, slotClass)} />
+        </div>
       ) : (
         !cover && <div className="h-1" />
       )}

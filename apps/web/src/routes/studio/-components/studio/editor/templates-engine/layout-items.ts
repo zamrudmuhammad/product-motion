@@ -112,9 +112,26 @@ export function defaultLayoutPlacement(): Pick<
     ...syncFromNodes(defaultNodes()),
     copyStyles: {},
     cardTopCount: undefined,
-    cardPreset: undefined,
+    cardPreset: 'full_image',
     zoneSpacing: 'compact',
   }
+}
+
+/**
+ * CARD OVERLAY GUARDRAIL
+ * Logo, badge, and custom images in `product_card` ALWAYS paint ON the product photo.
+ * Produk Info / CTA ALWAYS stay in the footer below the photo.
+ * `cardTopCount` only splits the remaining items (custom text, title).
+ * Never park logo in the footer chips — drop index in the Layout list must not hide it.
+ */
+export function isCardPhotoOverlay(id: LayoutItemId, layout?: TemplateElementLayout): boolean {
+  const kind = getLayoutNode(layout, id)?.kind ?? id
+  return kind === 'clipart_badge' || kind === 'logo' || kind === 'image'
+}
+
+export function isCardFooterItem(id: LayoutItemId, layout?: TemplateElementLayout): boolean {
+  const kind = getLayoutNode(layout, id)?.kind ?? id
+  return kind === 'product_info' || kind === 'cta'
 }
 
 export function defaultCardTopCount(ids: LayoutItemId[], layout?: TemplateElementLayout): number {

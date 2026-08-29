@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   AlignLeft,
   AlignRight,
+  ArrowClockwise,
   Plus,
   TextAlignCenter,
   TextAlignJustify,
@@ -14,18 +15,189 @@ import {
   productTypeInherit,
   resolveBrandMarkMode,
   resolveCopyStyle,
+  autoButtonFill,
   BADGE_KIND_OPTIONS,
   BADGE_ICON_OPTIONS,
   BADGE_SHAPE_OPTIONS,
   BadgeIconMark,
   BadgeShapeThumb,
   resolveBadgeLook,
+  type BadgeIcon,
   type BadgeKind,
+  type BadgeShape,
   type CopyAlign,
   type ProductBadge,
   type ProductItemData,
   type TemplateElementLayout,
 } from '../templates-engine'
+import { CopyItemPosition } from './CopyStylePopover'
+
+function ThumbPick({
+  label,
+  open,
+  onOpen,
+  onClose,
+  trigger,
+  menuClassName,
+  children,
+}: {
+  label: string
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
+  trigger: ReactNode
+  menuClassName?: string
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onPtr = (event: PointerEvent) => {
+      if (ref.current?.contains(event.target as Node)) return
+      onClose()
+    }
+    document.addEventListener('pointerdown', onPtr)
+    return () => document.removeEventListener('pointerdown', onPtr)
+  }, [open, onClose])
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => (open ? onClose() : onOpen())}
+        className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-border bg-white px-1 text-muted-foreground"
+      >
+        {trigger}
+      </button>
+      {open && (
+        <div
+          className={`absolute right-0 top-[calc(100%+4px)] z-20 rounded-md border border-border bg-white p-1 shadow-md ${menuClassName ?? ''}`}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BadgeLookPicks({
+  icon,
+  shape,
+  bg,
+  color,
+  onIcon,
+  onShape,
+  onBg,
+  onColor,
+}: {
+  icon: BadgeIcon
+  shape: BadgeShape
+  bg: string
+  color: string
+  onIcon: (icon: BadgeIcon) => void
+  onShape: (shape: BadgeShape) => void
+  onBg: (bg: string) => void
+  onColor: (color: string) => void
+}) {
+  const [open, setOpen] = useState<null | 'icon' | 'shape'>(null)
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <ThumbPick
+        label="Icon"
+        open={open === 'icon'}
+        onOpen={() => setOpen('icon')}
+        onClose={() => setOpen(null)}
+        trigger={
+          icon === 'none' ? (
+            <span className="text-[9px] font-semibold">—</span>
+          ) : (
+            <BadgeIconMark id={icon} className="size-3" />
+          )
+        }
+        menuClassName="flex w-[132px] flex-wrap gap-0.5"
+      >
+        {BADGE_ICON_OPTIONS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            title={id}
+            onClick={() => {
+              onIcon(id)
+              setOpen(null)
+            }}
+            className={`inline-flex size-6 items-center justify-center rounded-md ${
+              icon === id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/70'
+            }`}
+          >
+            {id === 'none' ? (
+              <span className="text-[9px] font-semibold">—</span>
+            ) : (
+              <BadgeIconMark id={id} className="size-3.5" />
+            )}
+          </button>
+        ))}
+      </ThumbPick>
+      <ThumbPick
+        label="Shape"
+        open={open === 'shape'}
+        onOpen={() => setOpen('shape')}
+        onClose={() => setOpen(null)}
+        trigger={<BadgeShapeThumb shape={shape} fill="currentColor" className="h-3.5 w-5" />}
+        menuClassName="flex w-[148px] flex-wrap gap-0.5"
+      >
+        {BADGE_SHAPE_OPTIONS.map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            title={opt.label}
+            onClick={() => {
+              onShape(opt.id)
+              setOpen(null)
+            }}
+            className={`inline-flex h-8 w-9 items-center justify-center rounded-md ${
+              shape === opt.id ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/70'
+            }`}
+          >
+            <BadgeShapeThumb shape={opt.id} fill="currentColor" className="h-5 w-7" />
+          </button>
+        ))}
+      </ThumbPick>
+      <span className="flex items-center gap-1">
+        <label
+          title="Badge color"
+          className="relative size-6 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border"
+          style={{ backgroundColor: bg }}
+        >
+          <input
+            type="color"
+            value={bg}
+            onChange={(e) => onBg(e.target.value.toUpperCase())}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+        <label
+          title="Text color"
+          className="relative size-6 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border"
+          style={{ backgroundColor: autoButtonFill(color) }}
+        >
+          <span
+            className="pointer-events-none absolute inset-0 flex items-center justify-center text-[9px] font-bold leading-none"
+            style={{ color }}
+          >
+            Aa
+          </span>
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => onColor(e.target.value.toUpperCase())}
+            className="absolute inset-0 z-10 cursor-pointer opacity-0"
+          />
+        </label>
+      </span>
+    </div>
+  )
+}
 
 function placeFixedPanel(panel: HTMLElement, anchor: HTMLElement, preferRight: boolean) {
   const rect = anchor.getBoundingClientRect()
@@ -97,6 +269,7 @@ export function LogoSettings({
 }) {
   const logoInputRef = useRef<HTMLInputElement>(null)
   const brandMode = resolveBrandMarkMode(layoutConfig)
+  const logoType = resolveCopyStyle('logo', layoutConfig)
   const onLogoFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
@@ -109,6 +282,7 @@ export function LogoSettings({
   }
   return (
     <div className="space-y-2.5">
+      <CopyItemPosition itemId="logo" layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
       <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border/60 bg-muted/40 p-1">
         <button
           type="button"
@@ -178,15 +352,28 @@ export function LogoSettings({
           </div>
         </div>
       ) : (
-        <div>
-          <span className="mb-1 block text-[11px] font-medium text-foreground">Brand Name</span>
-          <input
-            type="text"
-            value={layoutConfig.customBrandText ?? 'COMPLEX'}
-            onPointerDown={(event) => event.stopPropagation()}
-            onChange={(e) => onUpdateLayout({ customBrandText: e.target.value })}
-            placeholder="Brand name..."
-            className="relative z-10 h-7 w-full rounded border border-border bg-white px-2 text-[11px] outline-none select-text focus:border-foreground"
+        <div className="space-y-2">
+          <div>
+            <span className="mb-1 block text-[11px] font-medium text-foreground">Brand Name</span>
+            <input
+              type="text"
+              value={layoutConfig.customBrandText ?? 'COMPLEX'}
+              onPointerDown={(event) => event.stopPropagation()}
+              onChange={(e) => onUpdateLayout({ customBrandText: e.target.value })}
+              placeholder="Brand name..."
+              className="relative z-10 h-7 w-full rounded border border-border bg-white px-2 text-[11px] outline-none select-text focus:border-foreground"
+            />
+          </div>
+          <ProductTypeRow
+            label="Typography"
+            id="logo"
+            layoutConfig={layoutConfig}
+            inherit={{
+              fontWeight: logoType.fontWeight,
+              fontSize: logoType.fontSize,
+              color: logoType.color,
+            }}
+            onUpdateLayout={onUpdateLayout}
           />
         </div>
       )}
@@ -214,6 +401,11 @@ export function ProductTypeSettings({
   }
   return (
     <div className="space-y-3">
+      <CopyItemPosition
+        itemId="product_info"
+        layoutConfig={layoutConfig}
+        onUpdateLayout={onUpdateLayout}
+      />
       <div className="flex items-center gap-2">
         <span className="w-14 shrink-0 text-[10px] text-muted-foreground">Align</span>
         <div className="flex min-w-0 flex-1 rounded-md bg-muted p-0.5">
@@ -267,7 +459,7 @@ function ProductTypeRow({
   showReset = true,
 }: {
   label: string
-  id: 'product_headline' | 'product_desc' | 'clipart_badge'
+  id: 'product_headline' | 'product_desc' | 'clipart_badge' | 'logo'
   layoutConfig: TemplateElementLayout
   inherit: { fontWeight: number; fontSize: number; color: string }
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -353,12 +545,6 @@ export function BadgeSettings({
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
 }) {
   const inherit = resolveCopyStyle('clipart_badge', layoutConfig)
-  const typeSaved = layoutConfig.copyStyles?.clipart_badge
-  const resetType = () => {
-    const copyStyles = { ...layoutConfig.copyStyles }
-    delete copyStyles.clipart_badge
-    onUpdateLayout({ copyStyles })
-  }
   const patchBadge = (productId: string, current: ProductBadge | undefined, next: Partial<ProductBadge>) => {
     const kind = next.kind ?? current?.kind ?? 'none'
     if (kind === 'none') {
@@ -369,32 +555,43 @@ export function BadgeSettings({
   }
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold text-muted-foreground">Badge</span>
-        <button
-          type="button"
-          onClick={resetType}
-          disabled={!typeSaved}
-          className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
-        >
-          Reset
-        </button>
-      </div>
-      <div className="max-h-52 space-y-2 overflow-y-auto">
-        {products.map((product) => {
+      <CopyItemPosition
+        itemId="clipart_badge"
+        layoutConfig={layoutConfig}
+        onUpdateLayout={onUpdateLayout}
+      />
+      <span className="text-[10px] font-semibold text-muted-foreground">Badge</span>
+      <div className="space-y-2.5">
+        {products.map((product, index) => {
           const kind = product.badge?.kind ?? 'none'
           const look = product.badge ? resolveBadgeLook(product.badge) : null
           return (
-            <div key={product.id} className="space-y-1">
+            <div
+              key={product.id}
+              className={`space-y-1 ${index > 0 ? 'border-t border-neutral-200 pt-2.5' : ''}`}
+            >
               <div className="flex items-center gap-1.5">
                 {product.image ? (
                   <img src={product.image} alt="" className="size-6 shrink-0 rounded object-cover" />
                 ) : (
                   <span className="size-6 shrink-0 rounded bg-muted" />
                 )}
-                <span className="min-w-0 truncate text-[11px] font-medium">
+                <span className="min-w-0 flex-1 truncate text-[11px] font-medium">
                   {product.headline || 'Product'}
                 </span>
+                <button
+                  type="button"
+                  title="Reset badge"
+                  disabled={kind === 'none'}
+                  onClick={() =>
+                    onUpdateProduct(product.id, {
+                      badge: kind === 'none' ? undefined : { kind },
+                    })
+                  }
+                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30"
+                >
+                  <ArrowClockwise className="size-3.5" />
+                </button>
               </div>
               <div className="flex items-center gap-1">
                 <select
@@ -419,75 +616,25 @@ export function BadgeSettings({
                   ))}
                 </select>
                 {look && (
-                  <>
-                    <label className="relative size-6 shrink-0 overflow-hidden rounded-md border border-border" title="Icon">
-                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
-                        {look.icon === 'none' ? (
-                          <span className="text-[9px] font-semibold">—</span>
-                        ) : (
-                          <BadgeIconMark id={look.icon} className="size-3" />
-                        )}
-                      </span>
-                      <select
-                        aria-label="Icon"
-                        value={look.icon}
-                        onChange={(e) =>
-                          patchBadge(product.id, product.badge, { icon: e.target.value as typeof look.icon })
-                        }
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                      >
-                        {BADGE_ICON_OPTIONS.map((icon) => (
-                          <option key={icon} value={icon}>
-                            {icon === 'none' ? 'None' : icon}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="relative h-6 w-7 shrink-0 overflow-hidden rounded-md border border-border" title="Shape">
-                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
-                        <BadgeShapeThumb shape={look.shape} fill="currentColor" />
-                      </span>
-                      <select
-                        aria-label="Shape"
-                        value={look.shape}
-                        onChange={(e) =>
-                          patchBadge(product.id, product.badge, {
-                            shape: e.target.value as typeof look.shape,
-                          })
-                        }
-                        className="absolute inset-0 cursor-pointer opacity-0"
-                      >
-                        {BADGE_SHAPE_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <input
-                      type="color"
-                      value={look.bg}
-                      title="Badge color"
-                      onChange={(e) => patchBadge(product.id, product.badge, { bg: e.target.value.toUpperCase() })}
-                      className="size-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0"
-                    />
-                    <input
-                      type="color"
-                      value={look.color}
-                      title="Text color"
-                      onChange={(e) => patchBadge(product.id, product.badge, { color: e.target.value.toUpperCase() })}
-                      className="size-6 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0"
-                    />
-                  </>
+                  <BadgeLookPicks
+                    icon={look.icon}
+                    shape={look.shape}
+                    bg={look.bg}
+                    color={look.color}
+                    onIcon={(icon) => patchBadge(product.id, product.badge, { icon })}
+                    onShape={(shape) => patchBadge(product.id, product.badge, { shape })}
+                    onBg={(bg) => patchBadge(product.id, product.badge, { bg })}
+                    onColor={(color) => patchBadge(product.id, product.badge, { color })}
+                  />
                 )}
               </div>
               {kind === 'custom' && (
-                <input
-                  type="text"
+                <textarea
                   value={product.badge?.text ?? ''}
-                  placeholder="Badge text"
+                  placeholder="Badge text — Enter for new line"
+                  rows={3}
                   onChange={(e) => patchBadge(product.id, product.badge, { text: e.target.value })}
-                  className="h-6 w-full rounded-md border border-border px-1 text-[11px] outline-none"
+                  className="w-full resize-y rounded-md border border-border px-1 py-1 text-[11px] leading-tight outline-none"
                 />
               )}
             </div>
@@ -502,7 +649,6 @@ export function BadgeSettings({
           inherit={{ fontWeight: inherit.fontWeight, fontSize: inherit.fontSize, color: inherit.color }}
           onUpdateLayout={onUpdateLayout}
           showColor={false}
-          showReset={false}
         />
       </div>
     </div>

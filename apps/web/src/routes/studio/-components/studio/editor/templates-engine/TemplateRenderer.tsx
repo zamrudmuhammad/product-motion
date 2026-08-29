@@ -20,6 +20,7 @@ export function TemplateRenderer({
   isPlaying,
   highlightedCopyId,
   onUpdateLayout,
+  onUpdateProduct,
 }: TemplateProps & { templateId: string }) {
   const shared = {
     aspectRatio,
@@ -31,6 +32,7 @@ export function TemplateRenderer({
     isPlaying,
     highlightedCopyId,
     onUpdateLayout,
+    onUpdateProduct,
   }
   const renderTemplateContent = () => {
     switch (templateId) {

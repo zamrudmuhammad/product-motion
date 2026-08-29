@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { BadgeShape } from './types'
 
-function scallopPath(lobes = 16, r = 41, amp = 7) {
+function scallopPath(lobes = 16, r = 45, amp = 3.2) {
   const steps = lobes * 12
   const pts: string[] = []
   for (let i = 0; i <= steps; i++) {
@@ -13,22 +13,23 @@ function scallopPath(lobes = 16, r = 41, amp = 7) {
 }
 
 function splashPath() {
-  const cx = 70
-  const cy = 55
-  const radii = [54, 28, 48, 26, 52, 32, 44, 25, 53, 27, 50, 34, 46, 24, 51, 30]
+  const cx = 84
+  const cy = 52
+  const sx = 1.32
+  const radii = [50, 36, 46, 34, 49, 38, 43, 33, 50, 35, 47, 39, 44, 32, 48, 37]
   const n = radii.length
   const parts: string[] = []
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2
     const aMid = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2
-    const x = cx + radii[i] * Math.cos(a)
+    const x = cx + radii[i] * Math.cos(a) * sx
     const y = cy + radii[i] * Math.sin(a)
-    const inner = 22
-    const mx = cx + inner * Math.cos(aMid)
+    const inner = 26
+    const mx = cx + inner * Math.cos(aMid) * sx
     const my = cy + inner * Math.sin(aMid)
     const j = (i + 1) % n
     const a2 = (j / n) * Math.PI * 2 - Math.PI / 2
-    const x2 = cx + radii[j] * Math.cos(a2)
+    const x2 = cx + radii[j] * Math.cos(a2) * sx
     const y2 = cy + radii[j] * Math.sin(a2)
     if (i === 0) parts.push(`M ${x.toFixed(2)} ${y.toFixed(2)}`)
     parts.push(`Q ${mx.toFixed(2)} ${my.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`)
@@ -65,7 +66,7 @@ function couponPath() {
 
 const PATH: Record<Exclude<BadgeShape, 'button'>, { viewBox: string; d: string; meet: boolean }> = {
   promo: { viewBox: '0 0 100 100', d: scallopPath(), meet: true },
-  splash: { viewBox: '0 0 140 110', d: splashPath(), meet: true },
+  splash: { viewBox: '0 0 168 104', d: splashPath(), meet: true },
   coupon: { viewBox: '0 0 220 72', d: couponPath(), meet: false },
   chat: {
     viewBox: '0 0 128 58',
@@ -76,8 +77,8 @@ const PATH: Record<Exclude<BadgeShape, 'button'>, { viewBox: string; d: string; 
 
 const PAD: Record<BadgeShape, string> = {
   button: 'px-2 py-0.5',
-  promo: 'aspect-square min-h-[3.5rem] min-w-[3.5rem] px-3 py-3 text-center',
-  splash: 'min-h-[3.5rem] min-w-[4.5rem] px-4 py-3 text-center',
+  promo: 'aspect-square min-h-[4rem] min-w-[4rem] px-2.5 py-2.5 text-center',
+  splash: 'min-h-[3.25rem] min-w-[5.25rem] px-5 py-2.5 text-center',
   coupon: 'px-3.5 py-1.5',
   chat: 'px-3.5 py-1 pb-3',
 }
@@ -118,8 +119,8 @@ export function BadgeShapeFrame({
       <span
         className={
           round
-            ? 'relative z-10 inline-flex max-w-[5.5rem] flex-col items-center justify-center gap-0.5 text-center leading-tight'
-            : 'relative z-10 inline-flex max-w-full items-center gap-1'
+            ? 'relative z-10 inline-flex flex-col items-center justify-center text-center'
+            : 'relative z-10 inline-flex max-w-full items-center'
         }
       >
         {children}
@@ -131,16 +132,18 @@ export function BadgeShapeFrame({
 export function BadgeShapeThumb({
   shape,
   fill = 'currentColor',
+  className = 'h-3.5 w-5',
 }: {
   shape: BadgeShape
   fill?: string
+  className?: string
 }) {
   if (shape === 'button') {
-    return <span className="block h-3 w-5 rounded-sm" style={{ background: fill }} />
+    return <span className={`block rounded-sm ${className}`} style={{ background: fill }} />
   }
   const spec = PATH[shape]
   return (
-    <svg viewBox={spec.viewBox} className="h-3.5 w-5" aria-hidden>
+    <svg viewBox={spec.viewBox} className={className} aria-hidden>
       <path d={spec.d} fill={fill} />
     </svg>
   )

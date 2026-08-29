@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  AlignCenterHorizontal,
   AlignLeft,
   AlignRight,
   Gear,
@@ -20,6 +21,7 @@ import {
   type CopyDecoration,
   type CopyDisplay,
   type CopyItemId,
+  type CopyPlacement,
   type CopyStyle,
   type TemplateElementLayout,
 } from '../templates-engine'
@@ -31,15 +33,19 @@ function SegButton({
   onClick,
   children,
   className = '',
+  label,
 }: {
   active: boolean
   onClick: () => void
   children: ReactNode
   className?: string
+  label?: string
 }) {
   return (
     <button
       type="button"
+      aria-label={label}
+      title={label}
       onClick={onClick}
       className={`inline-flex h-6 min-w-6 flex-1 items-center justify-center rounded-md text-[10px] font-semibold transition-colors ${
         active ? 'bg-white text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
@@ -47,6 +53,51 @@ function SegButton({
     >
       {children}
     </button>
+  )
+}
+
+export function CopyItemPosition({
+  itemId,
+  layoutConfig,
+  onUpdateLayout,
+}: {
+  itemId: CopyItemId
+  layoutConfig: TemplateElementLayout
+  onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
+}) {
+  const styleId = itemId === 'product_info' ? 'product_headline' : itemId
+  const placement = resolveCopyStyle(styleId, layoutConfig).placement
+  const setPlacement = (next: Exclude<CopyPlacement, 'auto'>) => {
+    onUpdateLayout({
+      copyStyles: {
+        ...layoutConfig.copyStyles,
+        [styleId]: { ...layoutConfig.copyStyles?.[styleId], placement: next },
+      },
+    })
+  }
+  return (
+    <div onPointerDown={(event) => event.stopPropagation()}>
+      <div className="text-[12px] font-semibold text-foreground">Position</div>
+      <div className="mt-1.5 text-[10px] text-muted-foreground">Alignment</div>
+      <div className="mt-1 flex rounded-md bg-muted p-0.5">
+        {(
+          [
+            ['left', <AlignLeft key="l" className="size-3.5" />, 'Align left'],
+            ['center', <AlignCenterHorizontal key="c" className="size-3.5" />, 'Align center'],
+            ['right', <AlignRight key="r" className="size-3.5" />, 'Align right'],
+          ] as const
+        ).map(([id, icon, label]) => (
+          <SegButton
+            key={id}
+            active={placement === id}
+            onClick={() => setPlacement(id)}
+            label={label}
+          >
+            {icon}
+          </SegButton>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -131,6 +182,13 @@ export function CopyStylePopover({
       className="fixed z-50 rounded-xl border border-border/60 bg-white p-2.5 shadow-lg"
       style={{ width: POPOVER_WIDTH }}
     >
+      <div className="mb-2.5">
+        <CopyItemPosition
+          itemId={itemId}
+          layoutConfig={layoutConfig}
+          onUpdateLayout={onUpdateLayout}
+        />
+      </div>
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-[12px] font-semibold text-foreground">Typography</span>
         {showDisplay ? (

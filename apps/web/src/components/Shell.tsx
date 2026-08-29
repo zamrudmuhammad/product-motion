@@ -18,7 +18,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="flex h-14 items-center justify-between bg-[#f5f5f5] px-4 lg:px-6">
+      <header className="relative flex h-14 items-center justify-between bg-[#f5f5f5] px-4 lg:px-6">
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2" aria-label="Home">
             <BrandLogo className="h-6 w-auto text-foreground" />
@@ -27,6 +27,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         {isStudio && (
           <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2">
+            <div id="studio-header-undo" className="flex items-center gap-0.5" />
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-semibold text-foreground">Untitled project</span>
               <button

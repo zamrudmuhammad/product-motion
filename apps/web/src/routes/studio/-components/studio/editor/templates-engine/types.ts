@@ -95,6 +95,8 @@ export type CopyItemId = string
 
 export type CopyAlign = 'auto' | 'left' | 'center' | 'right' | 'justify'
 
+export type CopyPlacement = 'auto' | 'left' | 'center' | 'right'
+
 export type CopyVAlign = 'top' | 'middle' | 'bottom'
 
 export type CopyDecoration = 'none' | 'underline' | 'line-through'
@@ -110,6 +112,7 @@ export interface CopyStyle {
   lineHeight?: number | 'auto'
   letterSpacingPct?: number
   align?: CopyAlign
+  placement?: CopyPlacement
   valign?: CopyVAlign
   decoration?: CopyDecoration
   textCase?: CopyCase
@@ -131,7 +134,7 @@ export interface TemplateElementLayout {
   /** Classic = padded photo. Full image = photo fills the card, info sits on a white bar below. */
   cardPreset?: CardPreset
   layoutOrder?: LayoutItemId[]
-  /** How many Card items sit above the product photo. Unset = first Produk Info / CTA. */
+  /** How many Card items overlay the product photo (not the footer bar). Unset = items before first Produk Info / CTA. Logo/badge/image always overlay when in Card. */
   cardTopCount?: number
   copyStyles?: Partial<Record<string, CopyStyle>>
 }
@@ -156,6 +159,7 @@ export interface TemplateProps {
   isPlaying?: boolean
   highlightedCopyId?: string | null
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
+  onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
 }
 
 export interface TemplateMetadata {

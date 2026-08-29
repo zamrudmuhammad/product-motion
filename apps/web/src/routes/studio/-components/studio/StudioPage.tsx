@@ -1,4 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowCounterClockwise } from '@phosphor-icons/react'
 
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
 import {
@@ -16,6 +18,7 @@ import {
   migrateLayoutConfig,
   migrateProductBadges,
   TEMPLATE_REGISTRY,
+  type AspectRatioType,
   type CopyItemId,
   type ProductItemData,
   type TemplateElementLayout,
@@ -55,11 +58,50 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
   customBrandText: 'COMPLEX',
   ctaText: 'Shop Now',
   brandMarkMode: 'text',
+  cardPreset: 'full_image',
 })
 
 const STORAGE_KEY_PRODUCTS = 'product_show_studio_products'
 const STORAGE_KEY_LAYOUT = 'product_show_studio_layout'
 const STORAGE_KEY_PREVIEW_FPS = 'product_show_studio_preview_fps'
+
+type EditorSnap = {
+  products: ProductItemData[]
+  layoutConfig: TemplateElementLayout
+  backgroundStyle: CSSProperties
+  activeTemplateId: string
+}
+
+function StudioHeaderUndoRedo({
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: {
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
+}) {
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(document.getElementById('studio-header-undo'))
+  }, [])
+  if (!host) return null
+  const buttonClass =
+    'flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30'
+  return createPortal(
+    <>
+      <button type="button" aria-label="Undo" title="Undo" disabled={!canUndo} onClick={onUndo} className={buttonClass}>
+        <ArrowCounterClockwise className="size-4" />
+      </button>
+      <button type="button" aria-label="Redo" title="Redo" disabled={!canRedo} onClick={onRedo} className={buttonClass}>
+        <ArrowCounterClockwise className="size-4 -scale-x-100" />
+      </button>
+    </>,
+    host,
+  )
+}
 
 function readPreviewFps(): PreviewFps {
   if (typeof window === 'undefined') return 60
@@ -114,6 +156,75 @@ export function StudioPage() {
   const [durationSec, setDurationSec] = useState(
     () => TEMPLATE_REGISTRY['shuffle-one']?.durationSec ?? 6,
   )
+  const [aspectRatio, setAspectRatio] = useState<AspectRatioType>('9:16')
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
+
+  const snapRef = useRef<EditorSnap>({
+    products,
+    layoutConfig,
+    backgroundStyle,
+    activeTemplateId,
+  })
+  snapRef.current = {
+    products,
+    layoutConfig,
+    backgroundStyle,
+    activeTemplateId,
+  }
+  const pastRef = useRef<EditorSnap[]>([])
+  const futureRef = useRef<EditorSnap[]>([])
+  const applyingHistoryRef = useRef(false)
+
+  const cloneSnap = (snap: EditorSnap): EditorSnap => ({
+    products: structuredClone(snap.products),
+    layoutConfig: structuredClone(snap.layoutConfig),
+    backgroundStyle: { ...snap.backgroundStyle },
+    activeTemplateId: snap.activeTemplateId,
+  })
+
+  const syncHistoryButtons = () => {
+    setCanUndo(pastRef.current.length > 0)
+    setCanRedo(futureRef.current.length > 0)
+  }
+
+  const commitHistory = () => {
+    if (applyingHistoryRef.current) return
+    pastRef.current = [...pastRef.current.slice(-49), cloneSnap(snapRef.current)]
+    futureRef.current = []
+    syncHistoryButtons()
+  }
+
+  const applySnap = (snap: EditorSnap) => {
+    applyingHistoryRef.current = true
+    setProducts(snap.products)
+    setLayoutConfig(snap.layoutConfig)
+    setBackgroundStyle(snap.backgroundStyle)
+    setActiveTemplateId(snap.activeTemplateId)
+    queueMicrotask(() => {
+      applyingHistoryRef.current = false
+    })
+  }
+
+  const undo = () => {
+    const past = pastRef.current
+    if (past.length === 0) return
+    const prev = past[past.length - 1]
+    pastRef.current = past.slice(0, -1)
+    futureRef.current = [cloneSnap(snapRef.current), ...futureRef.current]
+    applySnap(prev)
+    syncHistoryButtons()
+  }
+
+  const redo = () => {
+    const future = futureRef.current
+    if (future.length === 0) return
+    const next = future[0]
+    futureRef.current = future.slice(1)
+    pastRef.current = [...pastRef.current, cloneSnap(snapRef.current)]
+    applySnap(next)
+    syncHistoryButtons()
+  }
 
   // Auto-sync products to LocalStorage
   useEffect(() => {
@@ -143,6 +254,7 @@ export function StudioPage() {
 
   // Product CRUD State Handlers
   const handleUpdateProduct = (id: string, patch: Partial<ProductItemData>) => {
+    commitHistory()
     setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)))
   }
 
@@ -154,20 +266,34 @@ export function StudioPage() {
       description: 'Product Description',
       image: undefined,
     }
+    commitHistory()
     setProducts((prev) => [...prev, newItem])
   }
 
   const handleDeleteProduct = (id: string) => {
     if (products.length <= 1) return
+    commitHistory()
     setProducts((prev) => prev.filter((p) => p.id !== id))
   }
 
   const handleReorderProducts = (newProducts: ProductItemData[]) => {
+    commitHistory()
     setProducts(newProducts)
   }
 
   const handleUpdateLayout = (patch: Partial<TemplateElementLayout>) => {
+    commitHistory()
     setLayoutConfig((prev) => ({ ...prev, ...patch }))
+  }
+
+  const handleBackgroundChange = (style: CSSProperties) => {
+    commitHistory()
+    setBackgroundStyle(style)
+  }
+
+  const handleAspectRatioChange = (next: AspectRatioType) => {
+    if (next === aspectRatio) return
+    setAspectRatio(next)
   }
 
   const applyDuration = (next: number) => {
@@ -177,9 +303,36 @@ export function StudioPage() {
   }
 
   const handleSelectTemplate = (templateId: string) => {
+    if (templateId === activeTemplateId) return
+    commitHistory()
     setActiveTemplateId(templateId)
     applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6)
   }
+
+  const undoRef = useRef(undo)
+  const redoRef = useRef(redo)
+  undoRef.current = undo
+  redoRef.current = redo
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const tag = target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
+      if (!(event.metaKey || event.ctrlKey)) return
+      if (event.key === 'z' && !event.shiftKey) {
+        event.preventDefault()
+        undoRef.current()
+        return
+      }
+      if ((event.key === 'z' && event.shiftKey) || event.key === 'y') {
+        event.preventDefault()
+        redoRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   // Timeline Playback Loop
   useEffect(() => {
@@ -224,6 +377,7 @@ export function StudioPage() {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#f5f5f5]">
+      <StudioHeaderUndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
       <div className="flex flex-1 gap-2.5 overflow-hidden p-3 pl-2">
         <StudioSidebar
           activeTab={activeTab}
@@ -259,7 +413,9 @@ export function StudioPage() {
                 durationSec={durationSec}
                 isPlaying={isPlaying}
                 highlightedCopyId={highlightedCopyId}
+                aspectRatio={aspectRatio}
                 onUpdateLayout={handleUpdateLayout}
+                onUpdateProduct={handleUpdateProduct}
               />
               <RightPanel
                 layoutConfig={layoutConfig}
@@ -267,7 +423,9 @@ export function StudioPage() {
                 products={products}
                 onUpdateProduct={handleUpdateProduct}
                 onHighlightCopy={setHighlightedCopyId}
-                onBackgroundChange={setBackgroundStyle}
+                onBackgroundChange={handleBackgroundChange}
+                aspectRatio={aspectRatio}
+                onAspectRatioChange={handleAspectRatioChange}
               />
             </div>
           ) : (

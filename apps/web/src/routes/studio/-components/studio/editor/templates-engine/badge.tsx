@@ -19,7 +19,7 @@ export function resolveBadgeLook(badge: ProductBadge) {
     bg: badge.bg || preset.bg,
     color: badge.color || preset.color,
     icon: badge.icon ?? preset.icon,
-    label: badge.text?.trim() || preset.label,
+    label: badge.kind === 'custom' ? badge.text?.trim() || preset.label : preset.label,
     shape: badge.shape ?? 'button',
   }
 }

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { getItemZone, getLayoutNode } from './layout-items'
-import type { CanvasZone, CopyAlign, CopyCase, CopyItemId, CopyStyle, TemplateElementLayout } from './types'
+import type { CanvasZone, CopyAlign, CopyCase, CopyItemId, CopyPlacement, CopyStyle, TemplateElementLayout } from './types'
 
 export const COPY_FONT_OPTIONS = [
   { id: 'DM Sans Variable, sans-serif', label: 'DM Sans' },
@@ -40,6 +40,7 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     lineHeight: 'auto',
     letterSpacingPct: 0,
     align: 'auto',
+    placement: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
@@ -54,6 +55,7 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     lineHeight: 'auto',
     letterSpacingPct: 8,
     align: 'auto',
+    placement: 'auto',
     valign: 'middle',
     decoration: 'none',
     textCase: 'uppercase',
@@ -64,10 +66,11 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
   clipart_badge: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 800,
-    fontSize: 10,
+    fontSize: 11,
     lineHeight: 'auto',
     letterSpacingPct: 4,
     align: 'auto',
+    placement: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
@@ -75,13 +78,29 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     backgroundColor: '',
     display: 'button',
   },
+  logo: {
+    fontFamily: 'DM Sans Variable, sans-serif',
+    fontWeight: 900,
+    fontSize: 12,
+    lineHeight: 'auto',
+    letterSpacingPct: 8,
+    align: 'auto',
+    placement: 'auto',
+    valign: 'middle',
+    decoration: 'none',
+    textCase: 'uppercase',
+    color: '#FFFFFF',
+    backgroundColor: '',
+    display: 'text',
+  },
   product_headline: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 700,
-    fontSize: 9,
+    fontSize: 11,
     lineHeight: 'auto',
     letterSpacingPct: 0,
     align: 'auto',
+    placement: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
@@ -92,10 +111,11 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
   product_desc: {
     fontFamily: 'DM Sans Variable, sans-serif',
     fontWeight: 500,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 'auto',
     letterSpacingPct: 0,
     align: 'auto',
+    placement: 'auto',
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
@@ -119,16 +139,70 @@ export function templateAlign(
   return 'left'
 }
 
+export function templatePlacement(
+  id: CopyItemId,
+  layout?: TemplateElementLayout,
+): Exclude<CopyPlacement, 'auto'> {
+  const align = templateAlign(id, layout)
+  return align === 'right' ? 'right' : align === 'center' ? 'center' : 'left'
+}
+
 export function resolveCopyStyle(
   id: CopyItemId,
   layout?: TemplateElementLayout,
 ): Required<CopyStyle> {
-  const base = COPY_STYLE_DEFAULTS[id] ?? COPY_STYLE_DEFAULTS.title
+  const node = getLayoutNode(layout, id)
+  const kind = node?.kind ?? id
+  const base =
+    id === 'logo'
+      ? logoStyleBase(layout)
+      : COPY_STYLE_DEFAULTS[id]
+        ? COPY_STYLE_DEFAULTS[id]
+        : kind === 'text'
+          ? customTextStyleBase(layout, id)
+          : COPY_STYLE_DEFAULTS.title
   const merged = { ...base, ...layout?.copyStyles?.[id] }
+  if (!merged.placement || merged.placement === 'auto') {
+    const headPlace = id === 'product_desc' ? layout?.copyStyles?.product_headline?.placement : undefined
+    merged.placement =
+      headPlace && headPlace !== 'auto' ? headPlace : templatePlacement(id, layout)
+  }
   if (!merged.align || merged.align === 'auto') {
-    merged.align = templateAlign(id, layout)
+    merged.align = merged.placement
   }
   return merged
+}
+
+/** Custom "Add item → Text" nodes. Never inherit Headline 48 / #FFFFFF — that vanishes on a white card. */
+function customTextStyleBase(layout?: TemplateElementLayout, id?: CopyItemId): Required<CopyStyle> {
+  const zone = layout && id ? getItemZone(layout, id) : 'product_card'
+  const onCard = zone === 'product_card'
+  return {
+    fontFamily: 'DM Sans Variable, sans-serif',
+    fontWeight: 700,
+    fontSize: 11,
+    lineHeight: 'auto',
+    letterSpacingPct: 0,
+    align: 'auto',
+    placement: 'auto',
+    valign: 'top',
+    decoration: 'none',
+    textCase: 'none',
+    color: onCard ? '#111111' : '#FFFFFF',
+    backgroundColor: '',
+    display: 'text',
+  }
+}
+
+function logoStyleBase(layout?: TemplateElementLayout): Required<CopyStyle> {
+  const zone = layout ? getItemZone(layout, 'logo') : 'footer'
+  const onCard = zone === 'product_card'
+  const onHeader = zone === 'header'
+  return {
+    ...COPY_STYLE_DEFAULTS.logo,
+    fontSize: onCard ? 9 : onHeader ? 10 : 12,
+    color: onCard || onHeader ? '#111111' : '#FFFFFF',
+  }
 }
 
 export function formatCopyText(text: string, textCase: CopyCase = 'none') {
@@ -146,13 +220,13 @@ export function productTypeInherit(zone: CanvasZone): Record<
 > {
   if (zone === 'product_card') {
     return {
-      product_headline: { fontWeight: 700, fontSize: 9, color: '#000000' },
-      product_desc: { fontWeight: 500, fontSize: 10, color: '#525252' },
+      product_headline: { fontWeight: 700, fontSize: 11, color: '#000000' },
+      product_desc: { fontWeight: 500, fontSize: 12, color: '#525252' },
     }
   }
   return {
-    product_headline: { fontWeight: 700, fontSize: 14, color: '#FFFFFF' },
-    product_desc: { fontWeight: 500, fontSize: 12, color: '#CCCCCC' },
+    product_headline: { fontWeight: 700, fontSize: 16, color: '#FFFFFF' },
+    product_desc: { fontWeight: 500, fontSize: 14, color: '#CCCCCC' },
   }
 }
 
@@ -204,4 +278,11 @@ export function copyStyleToCss(style: CopyStyle): CSSProperties {
     fontVariant: style.textCase === 'small-caps' ? 'small-caps' : undefined,
     color: style.color,
   }
+}
+
+export function copyFlexJustify(align?: CopyAlign) {
+  if (align === 'right') return 'justify-end text-right'
+  if (align === 'center') return 'justify-center text-center'
+  if (align === 'justify') return 'justify-between text-justify'
+  return 'justify-start text-left'
 }

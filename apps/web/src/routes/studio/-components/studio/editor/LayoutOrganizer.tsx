@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import {
-  AlignBottom,
-  AlignTop,
   ArrowClockwise,
   DotsSixVertical,
   Eye,
@@ -10,11 +8,12 @@ import {
   Image as ImageIcon,
   Plus,
   SlidersHorizontal,
-  Square,
   TextT,
   Trash,
+  PencilSimple,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
+import { AspectRatioPicker } from './aspect-ratio-picker'
 import { CopyStyleTrigger } from './copy/CopyStylePopover'
 import { LogoSettings, ProductTypeSettings, BadgeSettings, SidePopover } from './copy/item-extra-settings'
 import {
@@ -35,6 +34,7 @@ import {
   type LayoutNodeKind,
   type ProductItemData,
   type TemplateElementLayout,
+  type AspectRatioType,
 } from './templates-engine'
 
 function zoneElementAtPoint(frame: HTMLElement | null, x: number, y: number) {
@@ -109,14 +109,10 @@ function animateLayoutFlip(
   }
 }
 
-const LAYOUT_ZONES: {
-  id: CanvasZone
-  label: string
-  icon: ReactNode
-}[] = [
-  { id: 'header', label: 'Header', icon: <AlignTop className="size-3.5" /> },
-  { id: 'product_card', label: 'Card', icon: <Square className="size-3.5" /> },
-  { id: 'footer', label: 'Footer', icon: <AlignBottom className="size-3.5" /> },
+const LAYOUT_ZONES: { id: CanvasZone; label: string }[] = [
+  { id: 'header', label: 'Header' },
+  { id: 'product_card', label: 'Card' },
+  { id: 'footer', label: 'Footer' },
 ]
 
 export function LayoutOrganizer({
@@ -127,6 +123,8 @@ export function LayoutOrganizer({
   onHighlightCopy,
   scrollRef,
   gutterRef,
+  aspectRatio,
+  onAspectRatioChange,
 }: {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -135,6 +133,8 @@ export function LayoutOrganizer({
   onHighlightCopy?: (id: CopyItemId | null) => void
   scrollRef?: RefObject<HTMLDivElement | null>
   gutterRef?: RefObject<HTMLDivElement | null>
+  aspectRatio: AspectRatioType
+  onAspectRatioChange: (next: AspectRatioType) => void
 }) {
   const [draggedLayoutItem, setDraggedLayoutItem] = useState<LayoutItemId | null>(null)
   const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null)
@@ -297,6 +297,7 @@ export function LayoutOrganizer({
   return (
     <AccordionSection title="Layout" icon={<SlidersHorizontal className="size-4" />} defaultOpen>
       <div className="space-y-2.5 pt-1">
+        <AspectRatioPicker value={aspectRatio} onChange={onAspectRatioChange} />
         <div
           ref={layoutFrameRef}
           onPointerMove={handleLayoutPointerMove}
@@ -329,7 +330,6 @@ export function LayoutOrganizer({
                 <div
                   className={`mb-1 flex items-center gap-1.5 px-1 py-0.5 text-[11px] font-medium text-muted-foreground ${zone.id === 'header' ? 'pr-7' : ''}`}
                 >
-                  {zone.icon}
                   {zone.label}
                   {zone.id === 'product_card' && (
                     <div className="ml-auto flex rounded-full bg-[#529BF7] p-0.5">
@@ -343,7 +343,7 @@ export function LayoutOrganizer({
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => onUpdateLayout({ cardPreset: id })}
                           className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
-                            (layoutConfig.cardPreset || 'classic') === id
+                            (layoutConfig.cardPreset || 'full_image') === id
                               ? 'bg-white text-foreground shadow-xs'
                               : 'text-white/80 hover:text-white'
                           }`}
@@ -396,7 +396,7 @@ export function LayoutOrganizer({
                         className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm transition-colors hover:bg-black/5 ${
                           item.hidden
                             ? 'text-rose-400 hover:text-rose-500'
-                            : 'text-muted-foreground/70 hover:text-foreground'
+                            : 'text-muted-foreground hover:text-foreground'
                         }`}
                         aria-label={item.hidden ? `Tampilkan ${item.label}` : `Sembunyikan ${item.label}`}
                         title={item.hidden ? 'Tampilkan' : 'Sembunyikan'}
@@ -408,7 +408,7 @@ export function LayoutOrganizer({
                           type="button"
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => deleteItem(item.id)}
-                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 hover:text-rose-500"
+                          className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-rose-500"
                           aria-label={`Hapus ${item.label}`}
                         >
                           <Trash className="size-3.5" />
@@ -492,7 +492,22 @@ const ROW_TEXT =
 const FIELD =
   `${ROW_TEXT} cursor-text overflow-x-auto rounded-sm border-0 bg-transparent outline-none placeholder:text-foreground hover:bg-white focus:bg-white`
 const ICON_BTN =
-  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground'
+  'inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground'
+
+function TextEditHint({ onEdit }: { onEdit: () => void }) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={onEdit}
+      className={ICON_BTN}
+      aria-label="Edit text"
+      title="Edit text"
+    >
+      <PencilSimple className="size-3" />
+    </button>
+  )
+}
 
 function LayoutRowEditor({
   itemId,
@@ -522,11 +537,13 @@ function LayoutRowEditor({
   onFocusCopy: Dispatch<SetStateAction<CopyItemId | null>>
 }) {
   const node = getLayoutNode(layoutConfig, itemId)
+  const textInputRef = useRef<HTMLInputElement>(null)
 
   if (kind === 'text') {
     return (
       <>
         <input
+          ref={textInputRef}
           type="text"
           value={node?.text ?? ''}
           onPointerDown={(e) => e.stopPropagation()}
@@ -536,6 +553,7 @@ function LayoutRowEditor({
           placeholder="Text"
           className={FIELD}
         />
+        <TextEditHint onEdit={() => textInputRef.current?.focus()} />
         <CopyStyleTrigger
           itemId={itemId}
           openId={openCopyId}
@@ -555,6 +573,7 @@ function LayoutRowEditor({
     return (
       <>
         <input
+          ref={textInputRef}
           type="text"
           value={value}
           onPointerDown={(e) => e.stopPropagation()}
@@ -566,6 +585,7 @@ function LayoutRowEditor({
           placeholder={label}
           className={FIELD}
         />
+        <TextEditHint onEdit={() => textInputRef.current?.focus()} />
         <CopyStyleTrigger
           itemId={itemId}
           openId={openCopyId}
