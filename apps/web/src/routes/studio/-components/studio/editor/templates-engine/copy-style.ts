@@ -39,9 +39,9 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     fontSize: 48,
     lineHeight: 'auto',
     letterSpacingPct: 0,
-    align: 'auto',
-    placement: 'auto',
-    colSpan: 2,
+    align: 'center',
+    placement: 'center',
+    colSpan: 3,
     stackRow: 0,
     valign: 'top',
     decoration: 'none',
@@ -162,6 +162,7 @@ export function templatePlacement(
 export function templateColSpan(id: CopyItemId, layout?: TemplateElementLayout): 1 | 2 | 3 {
   const layoutId = id === 'product_headline' || id === 'product_desc' ? 'product_info' : id
   const kind = getLayoutNode(layout, layoutId)?.kind ?? layoutId
+  if (kind === 'title') return 3
   if (kind === 'cta' || kind === 'clipart_badge' || kind === 'logo' || kind === 'image') return 1
   if (resolveCopyStyleRawDisplay(id, layout) === 'button') return 1
   return 2
