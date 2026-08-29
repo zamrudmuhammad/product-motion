@@ -140,13 +140,6 @@ function zoneTone(dragging: boolean, hot: boolean) {
     : 'outline outline-2 outline-dashed outline-white/35 outline-offset-[-2px] bg-white/5'
 }
 
-function dragSlotRing(on: boolean, tone: 'light' | 'dark') {
-  if (!on) return ''
-  return tone === 'dark'
-    ? 'rounded-md outline outline-1 outline-dashed outline-black/25'
-    : 'rounded-md outline outline-1 outline-dashed outline-white/45'
-}
-
 function stackRowOf(id: LayoutItemId, layout?: TemplateElementLayout) {
   const n = layout?.copyStyles?.[placementStyleId(id)]?.stackRow
   return typeof n === 'number' && n > 0 ? Math.floor(n) : 0
@@ -1120,8 +1113,6 @@ function ShuffleProductCard({
   const { top, bottom } = splitCardItems(itemIds, layout)
   const cover = layout?.cardPreset !== 'classic'
   const dragging = Boolean(canvasDrag.draggingId)
-  const slotClass = dragSlotRing(dragging, 'dark')
-  const overlaySlotClass = dragSlotRing(dragging, 'light')
   const ctx: MediaItemContext = {
     titleText,
     brandText: brandText || 'Logo',
@@ -1182,7 +1173,7 @@ function ShuffleProductCard({
     return null
   }
 
-  const footerItem = (id: LayoutItemId, className: string) => (
+  const footerItem = (id: LayoutItemId) => (
     <CanvasItem
       key={id}
       id={id}
@@ -1192,7 +1183,6 @@ function ShuffleProductCard({
       onUpdateProduct={onUpdateProduct}
       products={products}
       highlightedCopyId={highlightedCopyId}
-      className={className}
     >
       {renderCardItem(id)}
     </CanvasItem>
@@ -1279,7 +1269,6 @@ function ShuffleProductCard({
                   onUpdateProduct={onUpdateProduct}
                   products={products}
                   highlightedCopyId={highlightedCopyId}
-                  className={overlaySlotClass}
                 >
                   {renderCardItem(id)}
                 </CanvasItem>
@@ -1310,7 +1299,7 @@ function ShuffleProductCard({
             lit={canvasDrag.hotPlaceTarget === 'card_footer'}
             tone="dark"
           />
-          <PlaceColumns ids={bottom} layout={layout} render={(id) => footerItem(id, slotClass)} />
+          <PlaceColumns ids={bottom} layout={layout} render={(id) => footerItem(id)} />
         </div>
       ) : (
         !cover && <div className="h-1" />
