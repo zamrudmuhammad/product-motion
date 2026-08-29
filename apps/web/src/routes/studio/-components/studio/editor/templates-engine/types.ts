@@ -113,6 +113,8 @@ export interface CopyStyle {
   letterSpacingPct?: number
   align?: CopyAlign
   placement?: CopyPlacement
+  colSpan?: 1 | 2 | 3
+  stackRow?: number
   valign?: CopyVAlign
   decoration?: CopyDecoration
   textCase?: CopyCase

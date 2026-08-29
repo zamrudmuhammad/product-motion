@@ -21,7 +21,6 @@ import {
   type CopyDecoration,
   type CopyDisplay,
   type CopyItemId,
-  type CopyPlacement,
   type CopyStyle,
   type TemplateElementLayout,
 } from '../templates-engine'
@@ -56,6 +55,47 @@ function SegButton({
   )
 }
 
+function PlaceBtn({
+  active,
+  onClick,
+  label,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={`inline-flex h-8 flex-1 items-center justify-center rounded-lg bg-[#E0F1FF] text-[#309DFE] ${
+        active ? 'outline outline-1 outline-[#309DFE]' : ''
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function spanFill(place: 'left' | 'center' | 'right', span: 1 | 2 | 3) {
+  if (span === 3) return [true, true, true]
+  if (place === 'left') return [true, span === 2, false]
+  if (place === 'right') return [false, span === 2, true]
+  return span === 2 ? [true, true, false] : [false, true, false]
+}
+
+function spanFromCell(place: 'left' | 'center' | 'right', cell: 0 | 1 | 2): 1 | 2 | 3 {
+  if (place === 'left') return (cell + 1) as 1 | 2 | 3
+  if (place === 'right') return (3 - cell) as 1 | 2 | 3
+  if (cell === 1) return 1
+  if (cell === 0) return 2
+  return 3
+}
+
 export function CopyItemPosition({
   itemId,
   layoutConfig,
@@ -66,20 +106,22 @@ export function CopyItemPosition({
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
 }) {
   const styleId = itemId === 'product_info' ? 'product_headline' : itemId
-  const placement = resolveCopyStyle(styleId, layoutConfig).placement
-  const setPlacement = (next: Exclude<CopyPlacement, 'auto'>) => {
+  const style = resolveCopyStyle(styleId, layoutConfig)
+  const placement = style.placement === 'right' || style.placement === 'center' ? style.placement : 'left'
+  const colSpan = style.colSpan === 1 || style.colSpan === 3 ? style.colSpan : 2
+  const fill = spanFill(placement, colSpan)
+  const patch = (next: Partial<CopyStyle>) => {
     onUpdateLayout({
       copyStyles: {
         ...layoutConfig.copyStyles,
-        [styleId]: { ...layoutConfig.copyStyles?.[styleId], placement: next },
+        [styleId]: { ...layoutConfig.copyStyles?.[styleId], ...next },
       },
     })
   }
   return (
     <div onPointerDown={(event) => event.stopPropagation()}>
       <div className="text-[12px] font-semibold text-foreground">Position</div>
-      <div className="mt-1.5 text-[10px] text-muted-foreground">Alignment</div>
-      <div className="mt-1 flex rounded-md bg-muted p-0.5">
+      <div className="mt-1.5 flex gap-1.5">
         {(
           [
             ['left', <AlignLeft key="l" className="size-3.5" />, 'Align left'],
@@ -87,15 +129,28 @@ export function CopyItemPosition({
             ['right', <AlignRight key="r" className="size-3.5" />, 'Align right'],
           ] as const
         ).map(([id, icon, label]) => (
-          <SegButton
-            key={id}
-            active={placement === id}
-            onClick={() => setPlacement(id)}
-            label={label}
-          >
+          <PlaceBtn key={id} active={placement === id} onClick={() => patch({ placement: id })} label={label}>
             {icon}
-          </SegButton>
+          </PlaceBtn>
         ))}
+      </div>
+      <div className="mt-2 text-[10px] text-muted-foreground">Width</div>
+      <div className="mt-1 flex h-8 gap-0.5 rounded-lg bg-[#E0F1FF] p-1">
+        {([0, 1, 2] as const).map((cell) => {
+          const span = spanFromCell(placement, cell)
+          return (
+            <button
+              key={cell}
+              type="button"
+              aria-label={span === 3 ? 'Full width' : `${span} columns`}
+              title={span === 3 ? '3 columns' : `${span} columns`}
+              onClick={() => patch({ colSpan: span })}
+              className={`min-w-0 flex-1 rounded-md ${fill[cell] ? 'bg-[#309DFE]' : 'bg-[#309DFE]/20'} ${
+                colSpan === span ? 'outline outline-1 outline-[#309DFE]' : ''
+              }`}
+            />
+          )
+        })}
       </div>
     </div>
   )

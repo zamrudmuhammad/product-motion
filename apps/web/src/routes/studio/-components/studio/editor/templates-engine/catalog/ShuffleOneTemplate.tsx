@@ -74,16 +74,13 @@ function placementStyleId(id: LayoutItemId) {
   return id === 'product_info' ? 'product_headline' : id
 }
 
-function sideOf(id: LayoutItemId, layout?: TemplateElementLayout): PlaceSide {
-  const place = resolveCopyStyle(placementStyleId(id), layout).placement
-  return place === 'left' || place === 'right' ? place : 'center'
-}
-
 type CanvasDrag = {
   enabled: boolean
   draggingId: string | null
   hotZone: CanvasZone | null
   hotPlacement: PlaceSide | null
+  hotStackRow: number | null
+  hotLaneRows: number
   hotPlaceTarget: PlaceTarget | null
   onItemPointerDown: (event: ReactPointerEvent, id: LayoutItemId) => void
 }
@@ -109,8 +106,9 @@ function CanvasItem({
   products?: ProductItemData[]
   highlightedCopyId?: CopyItemId | null
 }) {
-  const styleId = id === 'product_info' ? 'product_headline' : id
-  const justify = copyFlexJustify(resolveCopyStyle(styleId, layout).align)
+  const style = resolveCopyStyle(placementStyleId(id), layout)
+  const justify = copyFlexJustify(style.align)
+  const fill = style.colSpan === 3
   return (
     <div
       data-canvas-item={id}
@@ -122,6 +120,7 @@ function CanvasItem({
       <CanvasItemFrame
         itemId={id}
         layout={layout}
+        fill={fill}
         onUpdateLayout={drag.enabled ? onUpdateLayout : undefined}
         onUpdateProduct={drag.enabled ? onUpdateProduct : undefined}
         products={products}
@@ -148,31 +147,97 @@ function dragSlotRing(on: boolean, tone: 'light' | 'dark') {
     : 'rounded-md outline outline-1 outline-dashed outline-white/45'
 }
 
+function stackRowOf(id: LayoutItemId, layout?: TemplateElementLayout) {
+  const n = layout?.copyStyles?.[placementStyleId(id)]?.stackRow
+  return typeof n === 'number' && n > 0 ? Math.floor(n) : 0
+}
+
+function colStart(place: PlaceSide, span: 1 | 2 | 3) {
+  if (span === 3) return 1
+  if (place === 'left') return 1
+  if (place === 'right') return span === 2 ? 2 : 3
+  return span === 2 ? 1 : 2
+}
+
+function itemTrack(id: LayoutItemId, layout?: TemplateElementLayout) {
+  const style = resolveCopyStyle(placementStyleId(id), layout)
+  const place = style.placement === 'right' || style.placement === 'center' ? style.placement : 'left'
+  const span = style.colSpan === 1 || style.colSpan === 3 ? style.colSpan : 2
+  return { place, span, start: colStart(place, span), prefer: stackRowOf(id, layout) }
+}
+
+function packRows(ids: LayoutItemId[], layout?: TemplateElementLayout, exclude?: string | null) {
+  const used: boolean[][] = []
+  const rowOf = new Map<LayoutItemId, number>()
+  for (const id of ids) {
+    if (id === exclude) continue
+    const { start, span, prefer } = itemTrack(id, layout)
+    let row = prefer
+    while (true) {
+      const cells = used[row] ?? (used[row] = [false, false, false])
+      let blocked = false
+      for (let col = start; col < start + span; col++) {
+        if (cells[col - 1]) blocked = true
+      }
+      if (!blocked) break
+      row += 1
+    }
+    const cells = used[row] ?? (used[row] = [false, false, false])
+    for (let col = start; col < start + span; col++) cells[col - 1] = true
+    rowOf.set(id, row)
+  }
+  return rowOf
+}
+
+function occupiedStackRows(ids: LayoutItemId[], layout?: TemplateElementLayout, exclude?: string | null) {
+  const packed = packRows(ids, layout, exclude)
+  let max = 0
+  for (const row of packed.values()) max = Math.max(max, row)
+  return packed.size ? max + 1 : 1
+}
+
+function stackHint(occupied: number, t: number) {
+  const grow = t >= occupied / (occupied + 1)
+  const count = occupied + (grow ? 1 : 0)
+  return { count, row: Math.min(count - 1, Math.floor(t * count)) }
+}
+
 function PlaceLanes({
   show,
   active,
+  activeRow,
+  rowCount,
   lit,
   tone,
 }: {
   show: boolean
   active: PlaceSide | null
+  activeRow: number | null
+  rowCount: number
   lit: boolean
   tone: 'light' | 'dark'
 }) {
   if (!show) return null
   const idle = tone === 'dark' ? 'border-black/25' : 'border-white/40'
   const hot = 'border-sky-400 bg-sky-400/20'
+  const rows = Math.max(1, rowCount)
+  const cols: PlaceSide[] = ['left', 'center', 'right']
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex gap-1 p-0.5">
-      {(['left', 'center', 'right'] as const).map((side) => (
-        <span
-          key={side}
-          aria-hidden
-          className={`min-h-full min-w-0 flex-1 rounded-md border border-dashed ${
-            lit && active === side ? hot : idle
-          }`}
-        />
-      ))}
+    <div
+      className="pointer-events-none absolute inset-0 z-10 grid grid-cols-3 gap-1 p-0.5"
+      style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+    >
+      {Array.from({ length: rows }, (_, row) =>
+        cols.map((col) => (
+          <span
+            key={`${row}-${col}`}
+            aria-hidden
+            className={`min-h-0 min-w-0 rounded-md border border-dashed ${
+              lit && active === col && activeRow === row ? hot : idle
+            }`}
+          />
+        )),
+      )}
     </div>
   )
 }
@@ -184,12 +249,11 @@ function laneFromX(rect: DOMRect, x: number): PlaceSide {
   return 'right'
 }
 
-function isCompactLane(ids: LayoutItemId[], layout?: TemplateElementLayout) {
-  return ids.every((id) => {
-    const kind = getLayoutNode(layout, id)?.kind ?? id
-    if (kind === 'cta' || kind === 'clipart_badge' || kind === 'logo' || kind === 'image') return true
-    return resolveCopyStyle(id === 'product_info' ? 'product_headline' : id, layout).display === 'button'
-  })
+function gridTrack(place: PlaceSide, span: 1 | 2 | 3) {
+  if (span === 3) return '1 / 4'
+  if (place === 'left') return span === 2 ? '1 / 3' : '1 / 2'
+  if (place === 'right') return span === 2 ? '2 / 4' : '3 / 4'
+  return span === 2 ? '1 / 3' : '2 / 3'
 }
 
 function PlaceColumns({
@@ -203,31 +267,43 @@ function PlaceColumns({
   render: (id: LayoutItemId) => ReactNode
   className?: string
 }) {
-  const lanes: Record<PlaceSide, LayoutItemId[]> = { left: [], center: [], right: [] }
-  for (const id of ids) lanes[sideOf(id, layout)].push(id)
-  const sides = (['left', 'center', 'right'] as const).filter((side) => lanes[side].length > 0)
-  if (sides.length <= 1) {
+  if (ids.length <= 1) {
     return (
       <div className={`relative z-[11] flex w-full min-w-0 flex-col gap-1 ${className}`}>
         {ids.map(render)}
       </div>
     )
   }
-  const cols = sides
-    .map((side) => (isCompactLane(lanes[side], layout) ? 'auto' : 'minmax(0,1fr)'))
-    .join(' ')
+  const packed = packRows(ids, layout)
+  const rows = occupiedStackRows(ids, layout)
   return (
     <div
-      className={`relative z-[11] grid w-full items-center gap-1 ${className}`}
-      style={{ gridTemplateColumns: cols }}
+      className={`relative z-[11] grid w-full grid-cols-3 items-center gap-1 ${className}`}
+      style={{ gridTemplateRows: `repeat(${rows}, auto)` }}
     >
-      {sides.map((side) => (
-        <div key={side} className="flex min-w-0 flex-col items-stretch gap-1">
-          {lanes[side].map(render)}
-        </div>
-      ))}
+      {ids.map((id) => {
+        const { place, span } = itemTrack(id, layout)
+        const row = (packed.get(id) ?? 0) + 1
+        return (
+          <div
+            key={id}
+            className="min-h-0 min-w-0"
+            style={{ gridColumn: gridTrack(place, span), gridRow: `${row} / ${row + 1}` }}
+          >
+            {render(id)}
+          </div>
+        )
+      })}
     </div>
   )
+}
+
+function idsForPlaceTarget(layout: TemplateElementLayout, target: PlaceTarget): LayoutItemId[] {
+  if (target === 'header') return itemsInZone(layout, 'header').filter((item) => !item.hidden).map((item) => item.id)
+  if (target === 'footer') return itemsInZone(layout, 'footer').filter((item) => !item.hidden).map((item) => item.id)
+  const cardIds = itemsInZone(layout, 'product_card').filter((item) => !item.hidden).map((item) => item.id)
+  const { top, bottom } = splitCardItems(cardIds, layout)
+  return target === 'card_footer' ? bottom : top
 }
 
 function useCanvasLayoutDrag(
@@ -242,6 +318,8 @@ function useCanvasLayoutDrag(
   const [draggingId, setDraggingId] = useState<LayoutItemId | null>(null)
   const [hotZone, setHotZone] = useState<CanvasZone | null>(null)
   const [hotPlacement, setHotPlacement] = useState<PlaceSide | null>(null)
+  const [hotStackRow, setHotStackRow] = useState<number | null>(null)
+  const [hotLaneRows, setHotLaneRows] = useState(1)
   const [hotPlaceTarget, setHotPlaceTarget] = useState<PlaceTarget | null>(null)
 
   const zoneAtPoint = (x: number, y: number): CanvasZone | null => {
@@ -265,8 +343,9 @@ function useCanvasLayoutDrag(
       const rect = el?.getBoundingClientRect()
       return rect ? { rect, target: zone } : null
     }
-    const footer = root.querySelector<HTMLElement>('[data-card-footer]')
-    const photo = root.querySelector<HTMLElement>('[data-canvas-photo]')
+    const card = root.querySelector<HTMLElement>('[data-canvas-center]')
+    const footer = card?.querySelector<HTMLElement>('[data-card-footer]')
+    const photo = card?.querySelector<HTMLElement>('[data-canvas-photo]')
     const hit = [footer, photo].find((el) => {
       if (!el) return false
       const r = el.getBoundingClientRect()
@@ -278,8 +357,7 @@ function useCanvasLayoutDrag(
         target: hit === footer ? 'card_footer' : 'card_photo',
       }
     }
-    const el = root.querySelector<HTMLElement>('[data-canvas-zone="product_card"]')
-    const rect = el?.getBoundingClientRect()
+    const rect = (photo ?? footer ?? card)?.getBoundingClientRect()
     return rect ? { rect, target: 'card_photo' } : null
   }
 
@@ -365,8 +443,24 @@ function useCanvasLayoutDrag(
     }
     setHotZone(zoneAtPoint(event.clientX, event.clientY))
     const hit = placeHitAtPoint(event.clientX, event.clientY)
-    setHotPlacement(hit ? laneFromX(hit.rect, event.clientX) : null)
-    setHotPlaceTarget(hit?.target ?? null)
+    if (!hit) {
+      setHotPlacement(null)
+      setHotStackRow(null)
+      setHotLaneRows(1)
+      setHotPlaceTarget(null)
+      return
+    }
+    const occupied = occupiedStackRows(
+      idsForPlaceTarget(layoutRef.current, hit.target),
+      layoutRef.current,
+      draggingRef.current,
+    )
+    const t = (event.clientY - hit.rect.top) / Math.max(1, hit.rect.height)
+    const hint = stackHint(occupied, t)
+    setHotPlacement(laneFromX(hit.rect, event.clientX))
+    setHotStackRow(hint.row)
+    setHotLaneRows(hint.count)
+    setHotPlaceTarget(hit.target)
   }
 
   const endDrag = (event: ReactPointerEvent) => {
@@ -381,13 +475,28 @@ function useCanvasLayoutDrag(
       const layout = layoutRef.current
       const hit = placeHitAtPoint(event.clientX, event.clientY)
       const placement = hit ? laneFromX(hit.rect, event.clientX) : null
+      const stackRow = hit
+        ? stackHint(
+            occupiedStackRows(
+              idsForPlaceTarget(layout, hit.target),
+              layout,
+              draggedId,
+            ),
+            (event.clientY - hit.rect.top) / Math.max(1, hit.rect.height),
+          ).row
+        : null
       const styleId = placementStyleId(draggedId)
-      const copyStyles = placement
-        ? {
-            ...layout.copyStyles,
-            [styleId]: { ...layout.copyStyles?.[styleId], placement },
-          }
-        : layout.copyStyles
+      const copyStyles =
+        placement || stackRow != null
+          ? {
+              ...layout.copyStyles,
+              [styleId]: {
+                ...layout.copyStyles?.[styleId],
+                ...(placement ? { placement } : {}),
+                ...(stackRow != null ? { stackRow } : {}),
+              },
+            }
+          : layout.copyStyles
       if (zone) {
         const { index, cardTopCount } = dropIndex(zone, event.clientY, draggedId)
         const zoneIndex =
@@ -399,13 +508,15 @@ function useCanvasLayoutDrag(
           cardTopCount,
           copyStyles,
         })
-      } else if (placement) {
+      } else if (placement || stackRow != null) {
         onUpdateLayout({ copyStyles })
       }
     }
     setDraggingId(null)
     setHotZone(null)
     setHotPlacement(null)
+    setHotStackRow(null)
+    setHotLaneRows(1)
     setHotPlaceTarget(null)
   }
 
@@ -418,6 +529,8 @@ function useCanvasLayoutDrag(
       draggingId,
       hotZone,
       hotPlacement,
+      hotStackRow,
+      hotLaneRows,
       hotPlaceTarget,
       onItemPointerDown,
     } satisfies CanvasDrag,
@@ -492,6 +605,16 @@ export function ShuffleOneTemplate({
         <PlaceLanes
           show={Boolean(canvas.draggingId)}
           active={canvas.drag.hotPlacement}
+          activeRow={canvas.drag.hotStackRow}
+          rowCount={
+            canvas.drag.hotPlaceTarget === 'header'
+              ? canvas.drag.hotLaneRows
+              : occupiedStackRows(
+                  headerItems.map((item) => item.id),
+                  layout,
+                  canvas.draggingId,
+                )
+          }
           lit={canvas.drag.hotPlaceTarget === 'header'}
           tone="light"
         />
@@ -618,6 +741,16 @@ export function ShuffleOneTemplate({
         <PlaceLanes
           show={Boolean(canvas.draggingId)}
           active={canvas.drag.hotPlacement}
+          activeRow={canvas.drag.hotStackRow}
+          rowCount={
+            canvas.drag.hotPlaceTarget === 'footer'
+              ? canvas.drag.hotLaneRows
+              : occupiedStackRows(
+                  footerItems.map((item) => item.id),
+                  layout,
+                  canvas.draggingId,
+                )
+          }
           lit={canvas.drag.hotPlaceTarget === 'footer'}
           tone="light"
         />
@@ -889,7 +1022,9 @@ function CtaChip({
   }
   return (
     <span
-      className="inline-flex max-w-full items-center justify-center rounded-full px-2 py-0.5 text-center shadow-sm"
+      className={`inline-flex max-w-full items-center justify-center rounded-full px-2 py-0.5 text-center shadow-sm ${
+        copy.colSpan === 3 ? 'w-full' : ''
+      }`}
       style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
     >
       <span className="whitespace-normal break-words">{label}</span>
@@ -977,6 +1112,8 @@ function ShuffleProductCard({
     draggingId: null,
     hotZone: null,
     hotPlacement: null,
+    hotStackRow: null,
+    hotLaneRows: 1,
     hotPlaceTarget: null,
     onItemPointerDown: () => {},
   }
@@ -1112,18 +1249,25 @@ function ShuffleProductCard({
         </div>
         {(dragging || top.length > 0) && (
           <div
-            className={`absolute z-20 min-w-0 ${
-              dragging ? 'inset-0 min-h-10 p-2' : 'inset-x-2 top-2 min-h-10'
+            className={`pointer-events-none absolute z-20 min-w-0 ${
+              dragging ? 'inset-0 p-2' : 'inset-x-2 top-2'
             }`}
           >
             <PlaceLanes
               show={dragging}
               active={canvasDrag.hotPlacement}
+              activeRow={canvasDrag.hotStackRow}
+              rowCount={
+                canvasDrag.hotPlaceTarget === 'card_photo'
+                  ? canvasDrag.hotLaneRows
+                  : occupiedStackRows(top, layout, canvasDrag.draggingId)
+              }
               lit={canvasDrag.hotPlaceTarget === 'card_photo'}
               tone="light"
             />
             <PlaceColumns
               ids={top}
+              className="pointer-events-auto"
               layout={layout}
               render={(id) => (
                 <CanvasItem
@@ -1148,11 +1292,21 @@ function ShuffleProductCard({
       {bottom.length > 0 || dragging ? (
         <div
           data-card-footer=""
-          className={`relative min-h-10 shrink-0 ${footerShell}`}
+          className={`relative min-h-10 shrink-0 ${
+            dragging && canvasDrag.hotLaneRows > 1 && canvasDrag.hotPlaceTarget === 'card_footer'
+              ? 'min-h-16'
+              : ''
+          } ${footerShell}`}
         >
           <PlaceLanes
             show={dragging}
             active={canvasDrag.hotPlacement}
+            activeRow={canvasDrag.hotStackRow}
+            rowCount={
+              canvasDrag.hotPlaceTarget === 'card_footer'
+                ? canvasDrag.hotLaneRows
+                : occupiedStackRows(bottom, layout, canvasDrag.draggingId)
+            }
             lit={canvasDrag.hotPlaceTarget === 'card_footer'}
             tone="dark"
           />

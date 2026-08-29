@@ -41,6 +41,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 0,
     align: 'auto',
     placement: 'auto',
+    colSpan: 2,
+    stackRow: 0,
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
@@ -56,6 +58,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 8,
     align: 'auto',
     placement: 'auto',
+    colSpan: 1,
+    stackRow: 0,
     valign: 'middle',
     decoration: 'none',
     textCase: 'uppercase',
@@ -71,6 +75,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 4,
     align: 'auto',
     placement: 'auto',
+    colSpan: 1,
+    stackRow: 0,
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
@@ -86,6 +92,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 8,
     align: 'auto',
     placement: 'auto',
+    colSpan: 1,
+    stackRow: 0,
     valign: 'middle',
     decoration: 'none',
     textCase: 'uppercase',
@@ -101,6 +109,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 0,
     align: 'auto',
     placement: 'auto',
+    colSpan: 2,
+    stackRow: 0,
     valign: 'top',
     decoration: 'none',
     textCase: 'uppercase',
@@ -116,6 +126,8 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
     letterSpacingPct: 0,
     align: 'auto',
     placement: 'auto',
+    colSpan: 2,
+    stackRow: 0,
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
@@ -147,6 +159,18 @@ export function templatePlacement(
   return align === 'right' ? 'right' : align === 'center' ? 'center' : 'left'
 }
 
+export function templateColSpan(id: CopyItemId, layout?: TemplateElementLayout): 1 | 2 | 3 {
+  const layoutId = id === 'product_headline' || id === 'product_desc' ? 'product_info' : id
+  const kind = getLayoutNode(layout, layoutId)?.kind ?? layoutId
+  if (kind === 'cta' || kind === 'clipart_badge' || kind === 'logo' || kind === 'image') return 1
+  if (resolveCopyStyleRawDisplay(id, layout) === 'button') return 1
+  return 2
+}
+
+function resolveCopyStyleRawDisplay(id: CopyItemId, layout?: TemplateElementLayout) {
+  return layout?.copyStyles?.[id]?.display ?? COPY_STYLE_DEFAULTS[id]?.display
+}
+
 export function resolveCopyStyle(
   id: CopyItemId,
   layout?: TemplateElementLayout,
@@ -170,6 +194,12 @@ export function resolveCopyStyle(
   if (!merged.align || merged.align === 'auto') {
     merged.align = merged.placement
   }
+  if (merged.colSpan !== 1 && merged.colSpan !== 2 && merged.colSpan !== 3) {
+    merged.colSpan = templateColSpan(id, layout)
+  }
+  if (typeof merged.stackRow !== 'number' || merged.stackRow < 0) {
+    merged.stackRow = 0
+  }
   return merged
 }
 
@@ -185,6 +215,8 @@ function customTextStyleBase(layout?: TemplateElementLayout, id?: CopyItemId): R
     letterSpacingPct: 0,
     align: 'auto',
     placement: 'auto',
+    colSpan: 2,
+    stackRow: 0,
     valign: 'top',
     decoration: 'none',
     textCase: 'none',
