@@ -6,7 +6,6 @@ import {
   PencilSimple,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
-import { AspectRatioPicker } from './aspect-ratio-picker'
 import { CopyStyleTrigger } from './copy/CopyStylePopover'
 import { LogoSettings, ProductTypeSettings, BadgeSettings, SidePopover } from './copy/item-extra-settings'
 import {
@@ -19,7 +18,6 @@ import {
   type LayoutNodeKind,
   type ProductItemData,
   type TemplateElementLayout,
-  type AspectRatioType,
 } from './templates-engine'
 
 export function zoneElementAtPoint(frame: HTMLElement | null, x: number, y: number) {
@@ -103,8 +101,6 @@ export const LAYOUT_ZONES: { id: CanvasZone; label: string }[] = [
 export function LayoutOrganizer({
   layoutConfig,
   onUpdateLayout,
-  aspectRatio,
-  onAspectRatioChange,
 }: {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -113,13 +109,10 @@ export function LayoutOrganizer({
   onHighlightCopy?: (id: CopyItemId | null) => void
   scrollRef?: RefObject<HTMLDivElement | null>
   gutterRef?: RefObject<HTMLDivElement | null>
-  aspectRatio: AspectRatioType
-  onAspectRatioChange: (next: AspectRatioType) => void
 }) {
   return (
     <AccordionSection title="Layout" icon={<SlidersHorizontal className="size-4" />} defaultOpen>
       <div className="space-y-2.5 pt-1">
-        <AspectRatioPicker value={aspectRatio} onChange={onAspectRatioChange} />
         <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
           <span className="shrink-0 text-[11px] font-medium text-foreground">Card</span>
           <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
@@ -395,7 +388,10 @@ function ExtraTrigger({
         ref={buttonRef}
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => onToggle(id)}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggle(id)
+        }}
         className={`${ICON_BTN} ${openId === id ? 'text-foreground' : ''}`}
         aria-label={extraLabel}
         title={extraLabel}
@@ -403,7 +399,7 @@ function ExtraTrigger({
         <Gear className="size-3.5" />
       </button>
       {openId === id && buttonRef.current && (
-        <SidePopover anchor={buttonRef.current} onClose={() => onToggle(id)}>
+        <SidePopover anchor={buttonRef.current} onClose={() => onToggle(id)} preferRight>
           {id === 'logo' ? (
             <LogoSettings layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
           ) : id === 'product_info' ? (

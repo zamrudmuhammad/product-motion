@@ -56,10 +56,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         <div className="flex items-center gap-3">
           {isStudio && (
-            <Button size="sm">
-              <DownloadSimple className="size-4" data-icon="inline-start" />
-              Export
-            </Button>
+            <>
+              <div id="studio-header-aspect-ratio" className="flex items-center" />
+              <Button size="sm">
+                <DownloadSimple className="size-4" data-icon="inline-start" />
+                Export
+              </Button>
+            </>
           )}
 
           <DropdownMenu>

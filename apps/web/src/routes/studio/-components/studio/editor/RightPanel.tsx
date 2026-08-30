@@ -9,7 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
-import { type AspectRatioType, type CopyItemId, type ProductItemData, type TemplateElementLayout } from './templates-engine'
+import { type CopyItemId, type ProductItemData, type TemplateElementLayout } from './templates-engine'
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '')
@@ -776,8 +776,6 @@ export interface RightPanelProps {
   onHighlightCopy?: (id: CopyItemId | null) => void
   backgroundStyle?: React.CSSProperties
   onBackgroundChange?: (style: React.CSSProperties) => void
-  aspectRatio: AspectRatioType
-  onAspectRatioChange: (next: AspectRatioType) => void
 }
 
 export function RightPanel({
@@ -787,8 +785,6 @@ export function RightPanel({
   onUpdateProduct,
   onHighlightCopy,
   onBackgroundChange,
-  aspectRatio,
-  onAspectRatioChange,
 }: RightPanelProps) {
   const panelScrollRef = useRef<HTMLDivElement>(null)
   const panelScrollInnerRef = useRef<HTMLDivElement>(null)
@@ -848,8 +844,6 @@ export function RightPanel({
           onHighlightCopy={onHighlightCopy}
           scrollRef={panelScrollRef}
           gutterRef={panelGutterRef}
-          aspectRatio={aspectRatio}
-          onAspectRatioChange={onAspectRatioChange}
         />
 
         <AccordionSection title="Background" icon={<PaintBucket className="size-4" />} defaultOpen>

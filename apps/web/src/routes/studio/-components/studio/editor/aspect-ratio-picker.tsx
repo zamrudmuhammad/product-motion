@@ -1,3 +1,11 @@
+import { CaretDown } from '@phosphor-icons/react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@product-show/ui/components/dropdown-menu'
 import type { AspectRatioType } from './templates-engine'
 
 const RATIOS: { w: number; h: number; label: AspectRatioType }[] = [
@@ -8,6 +16,16 @@ const RATIOS: { w: number; h: number; label: AspectRatioType }[] = [
   { w: 21, h: 9, label: '21:9' },
 ]
 
+function RatioPreview({ w, h }: { w: number; h: number }) {
+  const scale = Math.min(16 / w, 12 / h)
+  return (
+    <span
+      className="inline-block shrink-0 rounded-[2px] border-2 border-current"
+      style={{ width: `${Math.round(w * scale)}px`, height: `${Math.round(h * scale)}px` }}
+    />
+  )
+}
+
 export function AspectRatioPicker({
   value,
   onChange,
@@ -15,31 +33,31 @@ export function AspectRatioPicker({
   value: AspectRatioType
   onChange: (next: AspectRatioType) => void
 }) {
+  const active = RATIOS.find((ratio) => ratio.label === value) ?? RATIOS[1]
   return (
-    <div className="flex items-center justify-between gap-0.5">
-      {RATIOS.map((ratio) => {
-        const active = value === ratio.label
-        const scale = Math.min(16 / ratio.w, 12 / ratio.h)
-        return (
-          <button
-            key={ratio.label}
-            type="button"
-            aria-label={ratio.label}
-            title={ratio.label}
-            onClick={() => onChange(ratio.label)}
-            aria-pressed={active}
-            className={`flex h-8 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md ${
-              active ? 'text-foreground' : 'text-muted-foreground/50 hover:bg-muted hover:text-foreground'
-            }`}
-          >
-            <div
-              className={`rounded-[2px] border-2 ${active ? 'border-foreground' : 'border-current'}`}
-              style={{ width: `${Math.round(ratio.w * scale)}px`, height: `${Math.round(ratio.h * scale)}px` }}
-            />
-            <span className="text-[9px] font-medium leading-none">{ratio.label}</span>
-          </button>
-        )
-      })}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Aspect ratio"
+          title="Aspect ratio"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[min(var(--radius-md),12px)] border border-border/60 bg-white/70 px-2 text-xs font-medium text-foreground outline-none transition-colors hover:bg-white focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <RatioPreview w={active.w} h={active.h} />
+          <span>{value}</span>
+          <CaretDown className="size-3 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuRadioGroup value={value} onValueChange={(next) => onChange(next as AspectRatioType)}>
+          {RATIOS.map((ratio) => (
+            <DropdownMenuRadioItem key={ratio.label} value={ratio.label}>
+              <RatioPreview w={ratio.w} h={ratio.h} />
+              <span>{ratio.label}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

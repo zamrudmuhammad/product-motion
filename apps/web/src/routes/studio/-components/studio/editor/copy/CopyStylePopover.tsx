@@ -46,7 +46,7 @@ function SegButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-6 min-w-6 flex-1 items-center justify-center rounded-md text-[10px] font-semibold transition-colors ${
+      className={`inline-flex h-[22px] py-0 min-w-6 flex-1 items-center justify-center rounded-md text-[10px] font-semibold transition-colors ${
         active ? 'bg-white text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
       } ${className}`}
     >
@@ -72,7 +72,7 @@ function PlaceBtn({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-8 flex-1 items-center justify-center rounded-lg bg-[#E0F1FF] text-[#309DFE] ${
+      className={`inline-flex h-[22px] py-0 flex-1 items-center justify-center rounded-lg bg-[#E0F1FF] text-[#309DFE] ${
         active ? 'outline outline-1 outline-[#309DFE]' : ''
       }`}
     >
@@ -121,7 +121,7 @@ export function CopyItemPosition({
   return (
     <div onPointerDown={(event) => event.stopPropagation()}>
       <div className="text-[12px] font-semibold text-foreground">Position</div>
-      <div className="mt-1.5 flex gap-1.5">
+      <div className="mt-1 flex gap-1.5">
         {(
           [
             ['left', <AlignLeft key="l" className="size-3.5" />, 'Align left'],
@@ -134,8 +134,8 @@ export function CopyItemPosition({
           </PlaceBtn>
         ))}
       </div>
-      <div className="mt-2 text-[10px] text-muted-foreground">Width</div>
-      <div className="mt-1 flex h-8 gap-0.5 rounded-lg bg-[#E0F1FF] p-1">
+      <div className="mt-1.5 text-[10px] text-muted-foreground">Width</div>
+      <div className="mt-1 flex h-[22px] py-0 gap-0.5 rounded-lg bg-[#E0F1FF] p-1">
         {([0, 1, 2] as const).map((cell) => {
           const span = spanFromCell(placement, cell)
           return (
@@ -234,10 +234,12 @@ export function CopyStylePopover({
   return createPortal(
     <div
       ref={panelRef}
-      className="fixed z-50 rounded-xl border border-border/60 bg-white p-2.5 shadow-lg"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      className="fixed z-50 rounded-xl border border-border/60 bg-white p-2 shadow-lg"
       style={{ width: POPOVER_WIDTH }}
     >
-      <div className="mb-2.5">
+      <div className="mb-1.5">
         <CopyItemPosition
           itemId={itemId}
           layoutConfig={layoutConfig}
@@ -268,11 +270,11 @@ export function CopyStylePopover({
         )}
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1">
         <select
           value={style.fontFamily}
           onChange={(e) => patchStyle({ fontFamily: e.target.value })}
-          className="h-7 w-full rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
+          className="h-[22px] py-0 w-full rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
         >
           {COPY_FONT_OPTIONS.map((font) => (
             <option key={font.id} value={font.id}>
@@ -285,7 +287,7 @@ export function CopyStylePopover({
           <select
             value={style.fontWeight}
             onChange={(e) => patchStyle({ fontWeight: Number(e.target.value) })}
-            className="h-7 w-full rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
+            className="h-[22px] py-0 w-full rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
           >
             {COPY_WEIGHT_OPTIONS.map((weight) => (
               <option key={weight.id} value={weight.id}>
@@ -296,7 +298,7 @@ export function CopyStylePopover({
           <select
             value={style.fontSize}
             onChange={(e) => patchStyle({ fontSize: Number(e.target.value) })}
-            className="h-7 w-full rounded-md border border-border/70 bg-white px-1.5 text-[11px] outline-none"
+            className="h-[22px] py-0 w-full rounded-md border border-border/70 bg-white px-1.5 text-[11px] outline-none"
             aria-label="Font size"
           >
             {sizeOptions.map((size) => (
@@ -314,7 +316,7 @@ export function CopyStylePopover({
               const value = e.target.value
               patchStyle({ lineHeight: value === 'auto' ? 'auto' : Number(value) })
             }}
-            className="h-7 rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
+            className="h-[22px] py-0 rounded-md border border-border/70 bg-white px-2 text-[11px] outline-none"
             aria-label="Line height"
           >
             {lineHeightOptions.map((option) => (
@@ -327,7 +329,7 @@ export function CopyStylePopover({
             type="number"
             value={style.letterSpacingPct}
             onChange={(e) => patchStyle({ letterSpacingPct: Number(e.target.value) || 0 })}
-            className="h-7 rounded-md border border-border/70 bg-white px-2 text-[10px] outline-none"
+            className="h-[22px] py-0 rounded-md border border-border/70 bg-white px-2 text-[10px] outline-none"
             placeholder="LS %"
             aria-label="Letter spacing"
           />
@@ -405,7 +407,7 @@ export function CopyStylePopover({
 
         <div className="flex items-center gap-2">
           <span className="w-14 shrink-0 text-[10px] text-muted-foreground">Color</span>
-          <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/70 px-1.5">
+          <div className="flex h-[22px] py-0 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/70 px-1.5">
             <input
               type="color"
               value={style.color}
@@ -420,7 +422,7 @@ export function CopyStylePopover({
         {style.display === 'button' && (
           <div className="flex items-center gap-2">
             <span className="w-14 shrink-0 text-[10px] text-muted-foreground">Fill</span>
-            <div className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/70 px-1.5">
+            <div className="flex h-[22px] py-0 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-border/70 px-1.5">
               <input
                 type="color"
                 value={resolveButtonFill(style)}
@@ -460,7 +462,10 @@ export function CopyStyleTrigger({
         ref={buttonRef}
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => onToggle(itemId)}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggle(itemId)
+        }}
         className={`inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-colors hover:bg-black/5 hover:text-foreground ${
           openId === itemId ? 'text-foreground' : ''
         }`}
@@ -476,6 +481,7 @@ export function CopyStyleTrigger({
           onUpdateLayout={onUpdateLayout}
           anchor={buttonRef.current}
           onClose={() => onToggle(itemId)}
+          preferRight
         />
       )}
     </>

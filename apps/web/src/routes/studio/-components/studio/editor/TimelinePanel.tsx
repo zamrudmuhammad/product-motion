@@ -50,9 +50,9 @@ import {
 export const PREVIEW_FPS_OPTIONS = [60, 30] as const
 export type PreviewFps = (typeof PREVIEW_FPS_OPTIONS)[number]
 
-export const MIN_DURATION_SEC = 3
+export const MIN_DURATION_SEC = 6
 export const MAX_DURATION_SEC = 60
-export const DURATION_PRESETS_SEC = [10, 15, 20, 30, 60] as const
+export const DURATION_PRESETS_SEC = [6, 10, 15, 20, 30, 60] as const
 
 export function clampDurationSec(value: number): number {
   if (!Number.isFinite(value)) return MIN_DURATION_SEC
@@ -64,18 +64,36 @@ const TIMELINE_H_MAX = 520
 const TIMELINE_H_DEFAULT = 220
 const TIMELINE_H_KEY = 'studio.timelineHeight'
 
-function clampTimelineHeight(value: number) {
-  if (!Number.isFinite(value)) return TIMELINE_H_DEFAULT
+function clampTimelineHeight(value: number, fallback = TIMELINE_H_DEFAULT) {
+  if (!Number.isFinite(value)) return fallback
   return Math.min(TIMELINE_H_MAX, Math.max(TIMELINE_H_MIN, Math.round(value)))
 }
 
-function readTimelineHeight() {
+function getTimelineDefaultHeight(layoutConfig: TemplateElementLayout) {
+  const topH = 92
+  const productTrackH = 46
+  const rowH = 24
+  const zoneGap = 6
+  const lastZoneExtra = 2
+  const bottomPad = 20
+  const layoutRowCount = LAYOUT_ZONES.reduce(
+    (sum, zone) => sum + itemsInZone(layoutConfig, zone.id).length,
+    0,
+  )
+  const zonesH =
+    layoutRowCount * rowH +
+    Math.max(0, (LAYOUT_ZONES.length - 1) * zoneGap + lastZoneExtra) +
+    bottomPad
+  return clampTimelineHeight(topH + productTrackH + zonesH)
+}
+
+function readTimelineHeight(fallback = TIMELINE_H_DEFAULT) {
   try {
     const raw = localStorage.getItem(TIMELINE_H_KEY)
-    if (raw == null || raw === '') return TIMELINE_H_DEFAULT
-    return clampTimelineHeight(Number(raw))
+    if (raw == null || raw === '') return fallback
+    return clampTimelineHeight(Number(raw), fallback)
   } catch {
-    return TIMELINE_H_DEFAULT
+    return fallback
   }
 }
 
@@ -83,6 +101,66 @@ function kindIcon(kind: LayoutNodeKind) {
   if (kind === 'title' || kind === 'text') return TextT
   if (kind === 'image' || kind === 'logo') return ImageIcon
   return Square
+}
+
+function TimelineRuler({ durationSec }: { durationSec: number }) {
+  const totalSeconds = Math.max(0, Math.floor(durationSec))
+  if (totalSeconds <= 0) return null
+
+  const majorStep = totalSeconds <= 15 ? 1 : totalSeconds <= 30 ? 2 : 5
+  const minorSubdivisions = totalSeconds <= 15 ? 4 : totalSeconds <= 30 ? 2 : 1
+  const minorStep = 1 / minorSubdivisions
+
+  const markers: { time: number; type: 'major' | 'minor' }[] = []
+
+  // Minor ticks between major positions; always exclude 0 and the duration endpoint.
+  const minorCount = Math.floor(totalSeconds / minorStep)
+  for (let i = 1; i < minorCount; i++) {
+    const t = Math.round((i * minorStep) * 100) / 100
+    if (t <= 0 || t >= totalSeconds) continue
+    const majorIndex = Math.round(t)
+    if (
+      Math.abs(t - majorIndex) < 1e-6 &&
+      majorIndex % majorStep === 0 &&
+      majorIndex > 0 &&
+      majorIndex < totalSeconds
+    ) {
+      continue
+    }
+    markers.push({ time: t, type: 'minor' })
+  }
+
+  // Major second labels.
+  for (let sec = majorStep; sec < totalSeconds; sec += majorStep) {
+    const rounded = Math.round(sec)
+    if (rounded > 0 && rounded < totalSeconds) {
+      markers.push({ time: rounded, type: 'major' })
+    }
+  }
+
+  markers.sort((a, b) => a.time - b.time)
+
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {markers.map((m) => (
+        <div
+          key={`${m.type}-${m.time}`}
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 leading-none"
+          style={{ left: `${(m.time / durationSec) * 100}%` }}
+        >
+          <span
+            className={`text-[9px] font-medium tabular-nums ${
+              m.type === 'major'
+                ? 'text-muted-foreground/80'
+                : 'text-muted-foreground/40'
+            }`}
+          >
+            {m.type === 'major' ? `${m.time}s` : '\u2022'}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export interface TimelinePanelProps {
@@ -129,7 +207,9 @@ export function TimelinePanel({
   const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null)
   const [focusedCopyId, setFocusedCopyId] = useState<CopyItemId | null>(null)
   const [openExtraId, setOpenExtraId] = useState<'logo' | 'product_info' | 'clipart_badge' | null>(null)
-  const [panelHeight, setPanelHeight] = useState(() => readTimelineHeight())
+  const [panelHeight, setPanelHeight] = useState(() =>
+    readTimelineHeight(getTimelineDefaultHeight(layoutConfig)),
+  )
   const [xfadeMenuIndex, setXfadeMenuIndex] = useState<number | null>(null)
   const addMenuRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
@@ -459,7 +539,12 @@ export function TimelinePanel({
           className="pointer-events-none absolute inset-y-0 z-20"
           style={{ left: 'calc(18rem)', right: '1.5rem' }}
         >
-          <div className="pointer-events-auto absolute inset-x-0 top-0 h-10 cursor-ew-resize" onPointerDown={handleScrubPointerDown} />
+          <div
+            className="pointer-events-auto absolute inset-x-0 top-0 z-[5] h-10 cursor-ew-resize"
+            onPointerDown={handleScrubPointerDown}
+          >
+            <TimelineRuler durationSec={durationSec} />
+          </div>
           <div className="absolute top-0 bottom-0 z-10" style={{ left: `${progressPercent}%` }}>
             <button
               type="button"
@@ -575,6 +660,9 @@ export function TimelinePanel({
                     <span className="min-w-0 truncate text-[11px] font-medium leading-none text-foreground/80">
                       {name}
                     </span>
+                    <span className="ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
+                      {range.spanSec.toFixed(1)}s
+                    </span>
                   </div>
                 )
               })}
@@ -589,15 +677,15 @@ export function TimelinePanel({
                       <button
                         type="button"
                         aria-label="Geser batas tampil produk"
-                        className="absolute inset-y-0 z-[4] w-3 -translate-x-1/2 cursor-ew-resize border-0 bg-transparent p-0"
+                        className="group/handle absolute inset-y-0 z-[4] w-3 -translate-x-1/2 cursor-ew-resize border-0 bg-transparent p-0"
                         style={{ left: `${left}%` }}
                         onPointerDown={(event) => handleHoldPointerDown(event, range.index)}
                       >
-                        <span className="mx-auto block h-full w-px bg-foreground/35" />
+                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 group-hover/handle:bg-sky-500" />
                       </button>
                     ) : null}
                     <div
-                      className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md shadow-sm"
+                      className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
                       style={{
                         left: `clamp(0.875rem, ${left + width / 2}%, calc(100% - 0.875rem))`,
                         width: `max(${width}%, 1.75rem)`,

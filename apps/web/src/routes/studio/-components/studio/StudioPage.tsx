@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { ArrowCounterClockwise } from '@phosphor-icons/react'
 
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
+import { AspectRatioPicker } from './editor/aspect-ratio-picker'
 import {
   CanvasPanel,
   LeftPanel,
@@ -101,6 +102,21 @@ function StudioHeaderUndoRedo({
     </>,
     host,
   )
+}
+
+function StudioHeaderAspectRatio({
+  value,
+  onChange,
+}: {
+  value: AspectRatioType
+  onChange: (next: AspectRatioType) => void
+}) {
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(document.getElementById('studio-header-aspect-ratio'))
+  }, [])
+  if (!host) return null
+  return createPortal(<AspectRatioPicker value={value} onChange={onChange} />, host)
 }
 
 function readPreviewFps(): PreviewFps {
@@ -400,6 +416,7 @@ export function StudioPage() {
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#eeeeee]">
       <StudioHeaderUndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
+      <StudioHeaderAspectRatio value={aspectRatio} onChange={handleAspectRatioChange} />
       <StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 pb-[1.375rem]">
         <div
@@ -440,8 +457,6 @@ export function StudioPage() {
                 onUpdateProduct={handleUpdateProduct}
                 onHighlightCopy={setHighlightedCopyId}
                 onBackgroundChange={handleBackgroundChange}
-                aspectRatio={aspectRatio}
-                onAspectRatioChange={handleAspectRatioChange}
               />
             </div>
           ) : (
