@@ -147,6 +147,10 @@ export interface ProductItemData {
   description: string
   image?: string
   badge?: ProductBadge
+  /** Relative hold on the timeline. Unset = 1 (equal share). */
+  holdWeight?: number
+  /** Seconds of shuffle/xfade after this product (loop includes last → first). Unset = 0.4s. */
+  transitionSec?: number
   /** @deprecated migrated into badge */
   isHighlighted?: boolean
 }

@@ -1,5 +1,6 @@
 export * from './types'
 export * from './layout-items'
+export * from './product-timing'
 export * from './copy-style'
 export * from './badge'
 export * from './badge-shapes'

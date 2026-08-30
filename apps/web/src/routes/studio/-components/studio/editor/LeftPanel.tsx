@@ -157,8 +157,8 @@ export function LeftPanel({
       : TEMPLATE_LIST.filter((template) => template.category === selectedCategory)
 
   return (
-    <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-t-lg bg-[#f5f5f5]">
-      <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-t-lg">
+    <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
       <div
         ref={layoutScrollRef}
         className="[overflow-anchor:none] h-full overflow-y-auto p-3 pt-0 pr-0 pl-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"

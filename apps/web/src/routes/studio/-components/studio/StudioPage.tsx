@@ -117,7 +117,6 @@ export function StudioPage() {
   const [activeTab, setActiveTab] = useState<StudioTabId>('editor')
   const [displayTab, setDisplayTab] = useState<StudioTabId>('editor')
   const [fadeState, setFadeState] = useState<'in' | 'out'>('in')
-  const [collapsed, setCollapsed] = useState(true)
 
   // Global Editor State with LocalStorage Persistence
   const [activeTemplateId, setActiveTemplateId] = useState('shuffle-one')
@@ -311,14 +310,37 @@ export function StudioPage() {
 
   const undoRef = useRef(undo)
   const redoRef = useRef(redo)
+  const displayTabRef = useRef(displayTab)
   undoRef.current = undo
   redoRef.current = redo
+  displayTabRef.current = displayTab
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
-      const tag = target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
+      const typing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          Boolean(target.closest('input, textarea, select, [contenteditable="true"]')))
+      if (typing) return
+      if (
+        (event.key === ' ' || event.code === 'Space') &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        if (event.repeat || displayTabRef.current !== 'editor') return
+        event.preventDefault()
+        event.stopPropagation()
+        document
+          .querySelectorAll('[data-slot="dropdown-menu-trigger"][data-state="open"]')
+          .forEach((el) => (el as HTMLElement).click())
+        setIsPlaying((playing) => !playing)
+        return
+      }
       if (!(event.metaKey || event.ctrlKey)) return
       if (event.key === 'z' && !event.shiftKey) {
         event.preventDefault()
@@ -330,8 +352,8 @@ export function StudioPage() {
         redoRef.current()
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
   // Timeline Playback Loop
@@ -376,25 +398,19 @@ export function StudioPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#f5f5f5]">
+    <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#eeeeee]">
       <StudioHeaderUndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
-      <div className="flex flex-1 gap-2.5 overflow-hidden p-3 pl-2">
-        <StudioSidebar
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          collapsed={collapsed}
-          onToggleCollapse={() => setCollapsed((prev) => !prev)}
-        />
-
+      <StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 pb-[1.375rem]">
         <div
-          className={`flex flex-1 overflow-hidden transition-all duration-150 ease-out ${
+          className={`flex min-h-0 flex-1 overflow-hidden transition-[opacity,transform] duration-150 ease-out ${
             fadeState === 'in'
               ? 'opacity-100 translate-y-0 scale-100'
               : 'opacity-0 translate-y-1 scale-[0.995] pointer-events-none'
           }`}
         >
           {displayTab === 'editor' ? (
-            <div className="flex flex-1 gap-2.5 overflow-hidden">
+            <div className="flex min-h-0 flex-1 gap-2.5 overflow-hidden pl-2.5">
               <LeftPanel
                 products={products}
                 onUpdateProduct={handleUpdateProduct}
@@ -438,28 +454,35 @@ export function StudioPage() {
             </div>
           )}
         </div>
-      </div>
 
-      {displayTab === 'editor' && (
-        <div
-          className={`transition-all duration-150 ease-out ${
-            fadeState === 'in'
-              ? 'opacity-100 translate-y-0 scale-100'
-              : 'opacity-0 translate-y-1 scale-[0.995] pointer-events-none'
-          }`}
-        >
-          <TimelinePanel
-            currentTimeSec={currentTimeSec}
-            durationSec={durationSec}
-            isPlaying={isPlaying}
-            previewFps={previewFps}
-            onPreviewFpsChange={setPreviewFps}
-            onDurationChange={applyDuration}
-            onTogglePlay={() => setIsPlaying((p) => !p)}
-            onSeek={(time) => setCurrentTimeSec(time)}
-          />
-        </div>
-      )}
+        {displayTab === 'editor' && (
+          <div
+            className={`shrink-0 px-2.5 ${
+              fadeState === 'in'
+                ? 'opacity-100'
+                : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <TimelinePanel
+              currentTimeSec={currentTimeSec}
+              durationSec={durationSec}
+              isPlaying={isPlaying}
+              previewFps={previewFps}
+              onPreviewFpsChange={setPreviewFps}
+              onDurationChange={applyDuration}
+              onTogglePlay={() => setIsPlaying((p) => !p)}
+              onSeek={(time) => setCurrentTimeSec(time)}
+              layoutConfig={layoutConfig}
+              onUpdateLayout={handleUpdateLayout}
+              products={products}
+              onUpdateProduct={handleUpdateProduct}
+              onReplaceProducts={setProducts}
+              onHoldDragStart={commitHistory}
+              onHighlightCopy={setHighlightedCopyId}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -24,6 +24,7 @@ import type {
   TemplateElementLayout,
   TemplateProps,
 } from '../types'
+import { productSlotAt } from '../product-timing'
 import { CanvasItemFrame } from '../../copy/CanvasItemFrame'
 
 const DEFAULT_PRODUCTS: ProductItemData[] = [
@@ -703,16 +704,9 @@ export function ShuffleOneTemplate({
   const canvas = useCanvasLayoutDrag(committed, onUpdateLayout)
   const layout = canvas.liveLayout ?? committed
 
-  const rawProgress = (currentTimeSec / (durationSec || 6)) * total
-  const currentStep = Math.floor(rawProgress)
-  const subT = rawProgress - currentStep
-
-  const transitionStart = 0.6
-  let stepOffset = 0
-  if (subT > transitionStart) {
-    const normT = (subT - transitionStart) / (1 - transitionStart)
-    stepOffset = easeInOutCubic(normT)
-  }
+  const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec)
+  const currentStep = slot.index
+  const stepOffset = slot.phase === 'xfade' ? easeInOutCubic(slot.localT) : 0
   const smoothProgress = (currentStep + stepOffset) % total
 
   const titleText = layoutConfig?.customTitleText || 'Headline'

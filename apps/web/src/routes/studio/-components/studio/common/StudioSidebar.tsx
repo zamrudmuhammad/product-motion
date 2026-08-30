@@ -1,87 +1,73 @@
+import { useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
+  CaretDown,
   ChatTeardropText,
   ChartPieSlice,
   Folders,
-  SidebarSimple,
   VideoCamera,
 } from '@phosphor-icons/react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@product-show/ui/components/dropdown-menu'
 
 export type StudioTabId = 'overview' | 'projects' | 'editor' | 'feedback'
 
-interface StudioSidebarProps {
-  activeTab: StudioTabId
-  onSelectTab: (tab: StudioTabId) => void
-  collapsed: boolean
-  onToggleCollapse: () => void
-}
+const NAV_ITEMS = [
+  { id: 'overview' as const, label: 'Overview', icon: ChartPieSlice },
+  { id: 'projects' as const, label: 'Projects', icon: Folders },
+  { id: 'editor' as const, label: 'Editor', icon: VideoCamera },
+  { id: 'feedback' as const, label: 'Feedback', icon: ChatTeardropText },
+]
 
 export function StudioSidebar({
   activeTab,
   onSelectTab,
-  collapsed,
-  onToggleCollapse,
-}: StudioSidebarProps) {
-  const navItems = [
-    { id: 'overview' as const, label: 'Overview', icon: ChartPieSlice },
-    { id: 'projects' as const, label: 'Projects', icon: Folders },
-    { id: 'editor' as const, label: 'Editor', icon: VideoCamera },
-    { id: 'feedback' as const, label: 'Feedback', icon: ChatTeardropText },
-  ]
+}: {
+  activeTab: StudioTabId
+  onSelectTab: (tab: StudioTabId) => void
+}) {
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    setHost(document.getElementById('studio-header-nav'))
+  }, [])
 
-  return (
-    <aside
-      className={`flex flex-col overflow-hidden bg-transparent py-0 px-0 transition-all duration-200 ${
-        collapsed ? 'w-9' : 'w-44'
-      }`}
-    >
-      {/* Collapse / Expand Header */}
-      <div
-        className={`flex items-center pb-2 border-b border-border/40 ${
-          collapsed ? 'justify-center' : 'justify-between px-1'
-        }`}
+  const active = NAV_ITEMS.find((item) => item.id === activeTab) ?? NAV_ITEMS[2]
+  const ActiveIcon = active.icon
+
+  if (!host) return null
+
+  return createPortal(
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Studio menu"
+        className="inline-flex h-8 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors hover:bg-black/5 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
       >
-        {!collapsed && (
-          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            Studio
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={onToggleCollapse}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground"
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <SidebarSimple className={`size-4 transition-transform ${collapsed ? 'rotate-180' : ''}`} />
-        </button>
-      </div>
-
-      {/* Nav list */}
-      <nav className="mt-2 flex flex-1 flex-col gap-1">
-        {navItems.map((item) => {
+        <ActiveIcon className="size-4 shrink-0" />
+        <span>{active.label}</span>
+        <CaretDown className="size-3 shrink-0" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" sideOffset={8} className="min-w-44">
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const isActive = activeTab === item.id
-
           return (
-            <button
+            <DropdownMenuItem
               key={item.id}
-              type="button"
+              onSelect={() => onSelectTab(item.id)}
               onClick={() => onSelectTab(item.id)}
-              title={collapsed ? item.label : undefined}
-              className={`flex items-center rounded-lg p-2 text-[12px] font-medium transition-colors ${
-                collapsed ? 'justify-center w-9 h-9' : 'gap-2.5 px-2.5'
-              } ${
-                isActive
-                  ? 'bg-black/10 text-foreground font-semibold shadow-sm'
-                  : 'text-muted-foreground hover:bg-black/5 hover:text-foreground'
-              }`}
+              className={isActive ? 'bg-black/8 font-medium text-foreground' : ''}
             >
-              <Icon className="size-4 shrink-0" />
-              {!collapsed && <span className="truncate">{item.label}</span>}
-            </button>
+              <Icon className="size-4" />
+              {item.label}
+            </DropdownMenuItem>
           )
         })}
-      </nav>
-    </aside>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+    host,
   )
 }
