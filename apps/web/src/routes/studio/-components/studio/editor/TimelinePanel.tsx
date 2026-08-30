@@ -597,8 +597,12 @@ export function TimelinePanel({
                       </button>
                     ) : null}
                     <div
-                      className="absolute top-0.5 bottom-0.5 z-[3] overflow-hidden rounded-md"
-                      style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
+                      className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md shadow-sm"
+                      style={{
+                        left: `clamp(0.875rem, ${left + width / 2}%, calc(100% - 0.875rem))`,
+                        width: `max(${width}%, 1.75rem)`,
+                        transform: 'translateX(-50%)',
+                      }}
                     >
                     <DropdownMenu
                       open={xfadeMenuIndex === range.index}
@@ -613,7 +617,7 @@ export function TimelinePanel({
                         aria-label={`Durasi transisi ${label}`}
                         onPointerDown={(event) => event.stopPropagation()}
                       >
-                        {width > 3.5 ? label : ''}
+                        {label}
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="center" side="top" sideOffset={6} className="w-24 min-w-24 p-1 text-[11px]">
                         <p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">Transisi</p>
