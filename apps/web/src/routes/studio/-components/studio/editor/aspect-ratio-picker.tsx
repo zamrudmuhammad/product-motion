@@ -6,6 +6,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@product-show/ui/components/dropdown-menu'
+import { cn } from '@product-show/ui/lib/utils'
 import type { AspectRatioType } from './templates-engine'
 
 const RATIOS: { w: number; h: number; label: AspectRatioType }[] = [
@@ -29,9 +30,13 @@ function RatioPreview({ w, h }: { w: number; h: number }) {
 export function AspectRatioPicker({
   value,
   onChange,
+  className,
+  showCaret = true,
 }: {
   value: AspectRatioType
   onChange: (next: AspectRatioType) => void
+  className?: string
+  showCaret?: boolean
 }) {
   const active = RATIOS.find((ratio) => ratio.label === value) ?? RATIOS[1]
   return (
@@ -41,11 +46,14 @@ export function AspectRatioPicker({
           type="button"
           aria-label="Aspect ratio"
           title="Aspect ratio"
-          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[min(var(--radius-md),12px)] border border-border/60 bg-white/70 px-2 text-xs font-medium text-foreground outline-none transition-colors hover:bg-white focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={cn(
+            "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[min(var(--radius-md),12px)] border border-border/60 bg-white/70 px-2 text-xs font-medium text-foreground outline-none transition-colors hover:bg-white focus-visible:ring-3 focus-visible:ring-ring/50",
+            className
+          )}
         >
           <RatioPreview w={active.w} h={active.h} />
           <span>{value}</span>
-          <CaretDown className="size-3 text-muted-foreground" />
+          {showCaret && <CaretDown className="size-3 text-muted-foreground" />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">

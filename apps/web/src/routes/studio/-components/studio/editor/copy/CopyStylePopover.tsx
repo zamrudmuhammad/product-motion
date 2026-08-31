@@ -119,38 +119,42 @@ export function CopyItemPosition({
     })
   }
   return (
-    <div onPointerDown={(event) => event.stopPropagation()}>
-      <div className="text-[12px] font-semibold text-foreground">Position</div>
-      <div className="mt-1 flex gap-1.5">
-        {(
-          [
-            ['left', <AlignLeft key="l" className="size-3.5" />, 'Align left'],
-            ['center', <AlignCenterHorizontal key="c" className="size-3.5" />, 'Align center'],
-            ['right', <AlignRight key="r" className="size-3.5" />, 'Align right'],
-          ] as const
-        ).map(([id, icon, label]) => (
-          <PlaceBtn key={id} active={placement === id} onClick={() => patch({ placement: id })} label={label}>
-            {icon}
-          </PlaceBtn>
-        ))}
+    <div onPointerDown={(event) => event.stopPropagation()} className="grid grid-cols-2 gap-2">
+      <div className="space-y-0.5">
+        <div className="text-[10px] font-medium text-muted-foreground">Position</div>
+        <div className="flex gap-0.5">
+          {(
+            [
+              ['left', <AlignLeft key="l" className="size-3.5" />, 'Align left'],
+              ['center', <AlignCenterHorizontal key="c" className="size-3.5" />, 'Align center'],
+              ['right', <AlignRight key="r" className="size-3.5" />, 'Align right'],
+            ] as const
+          ).map(([id, icon, label]) => (
+            <PlaceBtn key={id} active={placement === id} onClick={() => patch({ placement: id })} label={label}>
+              {icon}
+            </PlaceBtn>
+          ))}
+        </div>
       </div>
-      <div className="mt-1.5 text-[10px] text-muted-foreground">Width</div>
-      <div className="mt-1 flex h-[22px] py-0 gap-0.5 rounded-lg bg-[#E0F1FF] p-1">
-        {([0, 1, 2] as const).map((cell) => {
-          const span = spanFromCell(placement, cell)
-          return (
-            <button
-              key={cell}
-              type="button"
-              aria-label={span === 3 ? 'Full width' : `${span} columns`}
-              title={span === 3 ? '3 columns' : `${span} columns`}
-              onClick={() => patch({ colSpan: span })}
-              className={`min-w-0 flex-1 rounded-md ${fill[cell] ? 'bg-[#309DFE]' : 'bg-[#309DFE]/20'} ${
-                colSpan === span ? 'outline outline-1 outline-[#309DFE]' : ''
-              }`}
-            />
-          )
-        })}
+      <div className="space-y-0.5">
+        <div className="text-[10px] font-medium text-muted-foreground">Width</div>
+        <div className="flex h-[22px] gap-0.5 rounded-lg bg-[#E0F1FF] p-0.5">
+          {([0, 1, 2] as const).map((cell) => {
+            const span = spanFromCell(placement, cell)
+            return (
+              <button
+                key={cell}
+                type="button"
+                aria-label={span === 3 ? 'Full width' : `${span} columns`}
+                title={span === 3 ? '3 columns' : `${span} columns`}
+                onClick={() => patch({ colSpan: span })}
+                className={`min-w-0 flex-1 rounded-md ${fill[cell] ? 'bg-[#309DFE]' : 'bg-[#309DFE]/20'} ${
+                  colSpan === span ? 'outline outline-1 outline-[#309DFE]' : ''
+                }`}
+              />
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -163,13 +167,15 @@ export function CopyStylePopover({
   anchor,
   onClose,
   preferRight = false,
+  panel = false,
 }: {
   itemId: CopyItemId
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
-  anchor: HTMLElement
-  onClose: () => void
+  anchor?: HTMLElement | null
+  onClose?: () => void
   preferRight?: boolean
+  panel?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const style = resolveCopyStyle(itemId, layoutConfig)
@@ -185,19 +191,20 @@ export function CopyStylePopover({
   }
 
   useLayoutEffect(() => {
-    const panel = panelRef.current
-    if (!panel) return
+    const el = panelRef.current
+    if (panel || !el || !anchor) return
     const rect = anchor.getBoundingClientRect()
-    const height = panel.offsetHeight
+    const height = el.offsetHeight
     const top = Math.max(8, Math.min(rect.top, window.innerHeight - height - 8))
     const left = preferRight
       ? Math.min(rect.right + 10, window.innerWidth - POPOVER_WIDTH - 8)
       : rect.left - POPOVER_WIDTH - 10
-    panel.style.top = `${top}px`
-    panel.style.left = `${Math.max(8, left)}px`
-  }, [anchor, itemId, preferRight])
+    el.style.top = `${top}px`
+    el.style.left = `${Math.max(8, left)}px`
+  }, [anchor, panel, preferRight])
 
   useEffect(() => {
+    if (panel || !anchor || !onClose) return
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node
       if (panelRef.current?.contains(target) || anchor.contains(target)) return
@@ -212,7 +219,7 @@ export function CopyStylePopover({
       document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('keydown', onKey)
     }
-  }, [anchor, onClose])
+  }, [anchor, onClose, panel])
 
   const label = itemId === 'title' ? 'Headline' : itemId === 'cta' ? 'CTA' : 'Badge'
   const sizeOptions = (COPY_SIZE_OPTIONS as readonly number[]).includes(style.fontSize)
@@ -231,15 +238,15 @@ export function CopyStylePopover({
         },
       ]
 
-  return createPortal(
+  const content = (
     <div
       ref={panelRef}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
-      className="fixed z-50 rounded-xl border border-border/60 bg-white p-2 shadow-lg"
-      style={{ width: POPOVER_WIDTH }}
+      className={`${panel ? '' : 'fixed z-50 rounded-xl bg-white p-2 shadow-lg'}`}
+      style={{ width: panel ? '100%' : POPOVER_WIDTH }}
     >
-      <div className="mb-1.5">
+      <div className="mb-3">
         <CopyItemPosition
           itemId={itemId}
           layoutConfig={layoutConfig}
@@ -436,9 +443,10 @@ export function CopyStylePopover({
           </div>
         )}
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+
+  return panel ? content : createPortal(content, document.body)
 }
 
 export function CopyStyleTrigger({

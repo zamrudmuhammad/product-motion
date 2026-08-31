@@ -14,6 +14,7 @@ export interface CanvasPanelProps {
   aspectRatio?: AspectRatioType
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
   onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
+  onSelect?: (id: CopyItemId) => void
 }
 
 export function CanvasPanel({
@@ -29,6 +30,7 @@ export function CanvasPanel({
   aspectRatio = '9:16',
   onUpdateLayout,
   onUpdateProduct,
+  onSelect,
 }: CanvasPanelProps) {
   return (
     <section className="flex flex-1 flex-col overflow-hidden rounded-lg bg-transparent">
@@ -45,6 +47,7 @@ export function CanvasPanel({
         highlightedCopyId={highlightedCopyId}
         onUpdateLayout={onUpdateLayout}
         onUpdateProduct={onUpdateProduct}
+        onSelect={onSelect}
       />
     </section>
   )

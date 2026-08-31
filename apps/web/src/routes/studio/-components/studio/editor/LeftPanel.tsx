@@ -167,9 +167,15 @@ export function LeftPanel({
         {/* Accordion 1: Produk List */}
         <div className="overflow-hidden rounded-lg bg-[#d4d4d4]">
           <AccordionSection
-            title={`Produk (${products.length})`}
+            title="Produk"
             icon={<Package className="size-4" />}
             defaultOpen
+            collapsible={false}
+            rightElement={
+              <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded-full bg-[#309DFE] px-1.5 text-[9px] font-semibold text-white">
+                {products.length}
+              </span>
+            }
             contentClassName="pl-0 pr-1.5"
             footer={
               <div className="flex items-stretch gap-1">

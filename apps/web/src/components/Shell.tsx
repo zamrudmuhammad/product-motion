@@ -1,7 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { DownloadSimple, Folder, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
+import { Folder, Pencil, SignOut, UserCircle } from '@phosphor-icons/react'
 
-import { Button } from '@product-show/ui/components/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,15 +54,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex items-center gap-3">
-          {isStudio && (
-            <>
-              <div id="studio-header-aspect-ratio" className="flex items-center" />
-              <Button size="sm">
-                <DownloadSimple className="size-4" data-icon="inline-start" />
-                Export
-              </Button>
-            </>
-          )}
+          {isStudio && <div id="studio-header-right" className="flex items-center" />}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

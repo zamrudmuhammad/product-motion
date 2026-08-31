@@ -101,6 +101,7 @@ export const LAYOUT_ZONES: { id: CanvasZone; label: string }[] = [
 export function LayoutOrganizer({
   layoutConfig,
   onUpdateLayout,
+  standalone = false,
 }: {
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -109,65 +110,78 @@ export function LayoutOrganizer({
   onHighlightCopy?: (id: CopyItemId | null) => void
   scrollRef?: RefObject<HTMLDivElement | null>
   gutterRef?: RefObject<HTMLDivElement | null>
+  standalone?: boolean
 }) {
-  return (
-    <AccordionSection title="Layout" icon={<SlidersHorizontal className="size-4" />} defaultOpen>
-      <div className="space-y-2.5 pt-1">
-        <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
-          <span className="shrink-0 text-[11px] font-medium text-foreground">Card</span>
-          <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ cardPreset: 'classic' })}
-              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-                (layoutConfig.cardPreset || 'full_image') === 'classic'
-                  ? 'bg-white text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Classic
-            </button>
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ cardPreset: 'full_image' })}
-              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-                (layoutConfig.cardPreset || 'full_image') === 'full_image'
-                  ? 'bg-white text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Full
-            </button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
-          <span className="shrink-0 text-[11px] font-medium text-foreground">Spacing</span>
-          <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ zoneSpacing: 'spread' })}
-              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-                (layoutConfig.zoneSpacing || 'compact') === 'spread'
-                  ? 'bg-white text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Spread
-            </button>
-            <button
-              type="button"
-              onClick={() => onUpdateLayout({ zoneSpacing: 'compact' })}
-              className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-                (layoutConfig.zoneSpacing || 'compact') === 'compact'
-                  ? 'bg-white text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Compact
-            </button>
-          </div>
+  const controls = (
+    <div className="space-y-2.5">
+      <div
+        className={`flex items-center justify-between gap-2 ${
+          standalone ? 'pt-2' : 'border-t border-border/40 pt-2'
+        }`}
+      >
+        <span className="shrink-0 text-[11px] font-medium text-foreground">Card</span>
+        <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
+          <button
+            type="button"
+            onClick={() => onUpdateLayout({ cardPreset: 'classic' })}
+            className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+              (layoutConfig.cardPreset || 'full_image') === 'classic'
+                ? 'bg-white text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Classic
+          </button>
+          <button
+            type="button"
+            onClick={() => onUpdateLayout({ cardPreset: 'full_image' })}
+            className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+              (layoutConfig.cardPreset || 'full_image') === 'full_image'
+                ? 'bg-white text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Full
+          </button>
         </div>
       </div>
+      <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
+        <span className="shrink-0 text-[11px] font-medium text-foreground">Spacing</span>
+        <div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
+          <button
+            type="button"
+            onClick={() => onUpdateLayout({ zoneSpacing: 'spread' })}
+            className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+              (layoutConfig.zoneSpacing || 'compact') === 'spread'
+                ? 'bg-white text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Spread
+          </button>
+          <button
+            type="button"
+            onClick={() => onUpdateLayout({ zoneSpacing: 'compact' })}
+            className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+              (layoutConfig.zoneSpacing || 'compact') === 'compact'
+                ? 'bg-white text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Compact
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+
+  if (standalone) {
+    return <>{controls}</>
+  }
+
+  return (
+    <AccordionSection title="Layout" icon={<SlidersHorizontal className="size-4" />} defaultOpen>
+      <div className="pt-1">{controls}</div>
     </AccordionSection>
   )
 }

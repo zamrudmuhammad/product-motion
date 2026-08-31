@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowCounterClockwise } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, ArrowRight } from '@phosphor-icons/react'
 
+import { Button } from '@product-show/ui/components/button'
 import { StudioSidebar, type StudioTabId } from './common/StudioSidebar'
 import { AspectRatioPicker } from './editor/aspect-ratio-picker'
 import {
@@ -104,7 +105,7 @@ function StudioHeaderUndoRedo({
   )
 }
 
-function StudioHeaderAspectRatio({
+function StudioHeaderRight({
   value,
   onChange,
 }: {
@@ -113,10 +114,27 @@ function StudioHeaderAspectRatio({
 }) {
   const [host, setHost] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    setHost(document.getElementById('studio-header-aspect-ratio'))
+    setHost(document.getElementById('studio-header-right'))
   }, [])
   if (!host) return null
-  return createPortal(<AspectRatioPicker value={value} onChange={onChange} />, host)
+  return createPortal(
+    <div className="inline-flex overflow-hidden rounded-full shadow-sm">
+      <AspectRatioPicker
+        value={value}
+        onChange={onChange}
+        showCaret={false}
+        className="shrink-0 h-9 rounded-none rounded-l-full border-0 bg-white px-4 text-sm font-medium text-primary outline-none transition-colors hover:bg-white focus-visible:ring-0"
+      />
+      <Button
+        size="default"
+        className="shrink-0 h-9 rounded-none rounded-r-full border-0 bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-0"
+      >
+        <span>Export</span>
+        <ArrowRight className="size-4" data-icon="inline-end" />
+      </Button>
+    </div>,
+    host
+  )
 }
 
 function readPreviewFps(): PreviewFps {
@@ -416,7 +434,7 @@ export function StudioPage() {
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#eeeeee]">
       <StudioHeaderUndoRedo canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
-      <StudioHeaderAspectRatio value={aspectRatio} onChange={handleAspectRatioChange} />
+      <StudioHeaderRight value={aspectRatio} onChange={handleAspectRatioChange} />
       <StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
       <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 pb-[1.375rem]">
         <div
@@ -450,6 +468,7 @@ export function StudioPage() {
                 aspectRatio={aspectRatio}
                 onUpdateLayout={handleUpdateLayout}
                 onUpdateProduct={handleUpdateProduct}
+                onSelect={setHighlightedCopyId}
               />
               <RightPanel
                 layoutConfig={layoutConfig}
@@ -458,6 +477,7 @@ export function StudioPage() {
                 onUpdateProduct={handleUpdateProduct}
                 onHighlightCopy={setHighlightedCopyId}
                 onBackgroundChange={handleBackgroundChange}
+                selectedItemId={highlightedCopyId}
               />
             </div>
           ) : (

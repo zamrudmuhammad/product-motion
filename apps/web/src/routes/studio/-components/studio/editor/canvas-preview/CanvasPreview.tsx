@@ -15,6 +15,7 @@ export interface CanvasPreviewProps {
   highlightedCopyId?: CopyItemId | null
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
   onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
+  onSelect?: (id: CopyItemId) => void
 }
 
 const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
@@ -27,7 +28,7 @@ const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
 
 const BASE_CANVAS_HEIGHT = 720
 const PADDING = 32
-const BAR_RESERVE = 80
+const BAR_RESERVE = 40
 
 export function CanvasPreview({
   aspectRatio = '9:16',
@@ -42,6 +43,7 @@ export function CanvasPreview({
   highlightedCopyId = null,
   onUpdateLayout,
   onUpdateProduct,
+  onSelect,
 }: CanvasPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [displayScale, setDisplayScale] = useState(0)
@@ -76,7 +78,7 @@ export function CanvasPreview({
   const totalScale = displayScale * manualScale
 
   return (
-    <div ref={containerRef} className="relative flex flex-1 items-center justify-center p-4 overflow-hidden select-none">
+    <div ref={containerRef} className="relative flex flex-1 items-start justify-center pb-4 px-4 pt-0 overflow-hidden select-none">
       {displayScale > 0 && (
         <div
           className="relative flex items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
@@ -85,6 +87,7 @@ export function CanvasPreview({
             width: `${base.width}px`,
             height: `${base.height}px`,
             transform: `scale(${totalScale})`,
+            transformOrigin: 'top center',
           }}
         >
           <TemplateRenderer
@@ -99,6 +102,7 @@ export function CanvasPreview({
             highlightedCopyId={highlightedCopyId}
             onUpdateLayout={onUpdateLayout}
             onUpdateProduct={onUpdateProduct}
+            onSelect={onSelect}
           />
         </div>
       )}

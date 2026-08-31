@@ -95,6 +95,7 @@ function CanvasItem({
   onUpdateProduct,
   products,
   highlightedCopyId,
+  onSelect,
 }: {
   id: LayoutItemId
   drag: CanvasDrag
@@ -105,6 +106,7 @@ function CanvasItem({
   onUpdateProduct?: TemplateProps['onUpdateProduct']
   products?: ProductItemData[]
   highlightedCopyId?: CopyItemId | null
+  onSelect?: (id: LayoutItemId) => void
 }) {
   const style = resolveCopyStyle(placementStyleId(id), layout)
   const justify = copyFlexJustify(style.align)
@@ -119,7 +121,11 @@ function CanvasItem({
       onPointerDown={drag.enabled ? (event) => drag.onItemPointerDown(event, id) : undefined}
       className={`relative z-[11] flex w-full min-w-0 max-w-full touch-none ${justify} ${className}`}
     >
-      <div data-canvas-hit="" className={`group/hit relative ${fill ? 'w-full min-w-0' : 'max-w-full'}`}>
+      <div
+        data-canvas-hit=""
+        className={`group/hit relative ${fill ? 'w-full min-w-0' : 'max-w-full'}`}
+        onClick={() => onSelect?.(id)}
+      >
         {drag.enabled ? (
           <>
             <span
@@ -154,6 +160,7 @@ function CanvasItem({
           onUpdateProduct={drag.enabled ? onUpdateProduct : undefined}
           products={products}
           highlightedCopyId={highlightedCopyId}
+          onSelect={onSelect}
           quiet={Boolean(drag.draggingId)}
         >
           {children}
@@ -380,6 +387,7 @@ function idsForPlaceTarget(layout: TemplateElementLayout, target: PlaceTarget): 
 function useCanvasLayoutDrag(
   layout: TemplateElementLayout,
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void,
+  onSelect?: (id: LayoutItemId) => void,
 ) {
   const rootRef = useRef<HTMLDivElement>(null)
   const layoutRef = useRef(layout)
@@ -595,6 +603,7 @@ function useCanvasLayoutDrag(
   const onItemPointerDown = (event: ReactPointerEvent, id: LayoutItemId) => {
     if (!onUpdateLayout || event.button !== 0) return
     if ((event.target as HTMLElement).closest('button, input, textarea, select')) return
+    onSelect?.(id)
     event.preventDefault()
     const track = itemTrack(id, layoutRef.current)
     const left = (track.start - 1) as 0 | 1 | 2
@@ -718,11 +727,12 @@ export function ShuffleOneTemplate({
   highlightedCopyId = null,
   onUpdateLayout,
   onUpdateProduct,
+  onSelect,
 }: TemplateProps) {
   const activeProducts = products && products.length > 0 ? products : DEFAULT_PRODUCTS
   const total = activeProducts.length
   const committed = layoutConfig ?? DEFAULT_LAYOUT
-  const canvas = useCanvasLayoutDrag(committed, onUpdateLayout)
+  const canvas = useCanvasLayoutDrag(committed, onUpdateLayout, onSelect)
   const layout = canvas.liveLayout ?? committed
 
   const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec)
@@ -806,6 +816,7 @@ export function ShuffleOneTemplate({
                 onUpdateProduct={onUpdateProduct}
                 products={activeProducts}
                 highlightedCopyId={highlightedCopyId}
+                onSelect={onSelect}
               >
                 <MediaZoneItem id={id} size="header" ctx={mediaCtx} />
               </CanvasItem>
@@ -896,6 +907,7 @@ export function ShuffleOneTemplate({
                   onUpdateProduct={onUpdateProduct}
                   products={activeProducts}
                   drag={isCenter ? canvas.drag : { ...canvas.drag, enabled: false }}
+                  onSelect={onSelect}
                 />
               </div>
             )
@@ -934,6 +946,7 @@ export function ShuffleOneTemplate({
                 onUpdateProduct={onUpdateProduct}
                 products={activeProducts}
                 highlightedCopyId={highlightedCopyId}
+                onSelect={onSelect}
               >
                 <MediaZoneItem id={id} size="footer" ctx={mediaCtx} />
               </CanvasItem>
@@ -1254,6 +1267,7 @@ function ShuffleProductCard({
   onUpdateProduct,
   products,
   drag,
+  onSelect,
 }: {
   item: ProductItemData
   itemIds: LayoutItemId[]
@@ -1267,6 +1281,7 @@ function ShuffleProductCard({
   onUpdateProduct?: TemplateProps['onUpdateProduct']
   products?: ProductItemData[]
   drag?: CanvasDrag
+  onSelect?: (id: LayoutItemId) => void
 }) {
   const canvasDrag: CanvasDrag = drag ?? {
     enabled: false,
@@ -1349,6 +1364,7 @@ function ShuffleProductCard({
       onUpdateProduct={onUpdateProduct}
       products={products}
       highlightedCopyId={highlightedCopyId}
+      onSelect={onSelect}
     >
       {renderCardItem(id)}
     </CanvasItem>
@@ -1429,6 +1445,7 @@ function ShuffleProductCard({
                   onUpdateProduct={onUpdateProduct}
                   products={products}
                   highlightedCopyId={highlightedCopyId}
+                  onSelect={onSelect}
                 >
                   {renderCardItem(id)}
                 </CanvasItem>

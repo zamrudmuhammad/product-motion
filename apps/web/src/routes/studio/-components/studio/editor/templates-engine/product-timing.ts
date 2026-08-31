@@ -21,17 +21,32 @@ function rawXfadeSec(product: ProductItemData) {
   return DEFAULT_XFADE_SEC
 }
 
-function minHoldSec(count: number, durationSec: number) {
-  if (count <= 1) return durationSec
-  return Math.max(0.08, durationSec / (count * 3))
+export function holdStartOffset(products: ProductItemData[]) {
+  if (products.length === 0) return 0
+  const v = products[0].holdStartOffset
+  return Number.isFinite(v) && v! >= 0 ? v! : 0
+}
+
+export function holdEndOffset(products: ProductItemData[]) {
+  const n = products.length
+  if (n === 0) return 0
+  const v = products[n - 1].holdEndOffset
+  return Number.isFinite(v) && v! >= 0 ? v! : 0
+}
+
+function minHoldSec(count: number, availableSec: number) {
+  if (count <= 1) return Math.max(0.08, availableSec / 3)
+  return Math.max(0.08, availableSec / (count * 3))
 }
 
 export function xfadeSecs(products: ProductItemData[], durationSec: number) {
   const n = products.length
   const dur = durationSec > 0 ? durationSec : 1
   if (n <= 1) return products.map(() => 0)
-  const minH = minHoldSec(n, dur)
-  const maxTotal = Math.max(0, dur - minH * n)
+  const startOffset = holdStartOffset(products)
+  const endOffset = holdEndOffset(products)
+  const minH = minHoldSec(n, Math.max(0, dur - startOffset - endOffset))
+  const maxTotal = Math.max(0, dur - minH * n - startOffset - endOffset)
   const raw = products.map(rawXfadeSec)
   const sum = raw.reduce((a, b) => a + b, 0)
   if (sum <= maxTotal) return raw
@@ -42,7 +57,9 @@ export function xfadeSecs(products: ProductItemData[], durationSec: number) {
 export function holdSecs(products: ProductItemData[], durationSec: number) {
   const dur = durationSec > 0 ? durationSec : 1
   const xfades = xfadeSecs(products, dur)
-  const pool = Math.max(0, dur - xfades.reduce((a, b) => a + b, 0))
+  const startOffset = holdStartOffset(products)
+  const endOffset = holdEndOffset(products)
+  const pool = Math.max(0, dur - xfades.reduce((a, b) => a + b, 0) - startOffset - endOffset)
   const weights = products.map(holdWeight)
   const sum = weights.reduce((a, b) => a + b, 0) || 1
   return weights.map((w) => (w / sum) * pool)
@@ -53,7 +70,7 @@ export function timelineTrack(products: ProductItemData[], durationSec: number) 
   const xfades = xfadeSecs(products, durationSec)
   const holdRanges = [] as { index: number; startSec: number; endSec: number; spanSec: number }[]
   const xfadeRanges = [] as { index: number; startSec: number; endSec: number; spanSec: number }[]
-  let acc = 0
+  let acc = holdStartOffset(products)
   for (let i = 0; i < products.length; i++) {
     const holdStart = acc
     acc += holds[i]
@@ -81,6 +98,10 @@ export function productSlotAt(
   const { holdRanges, xfadeRanges } = timelineTrack(products, dur)
   for (let i = 0; i < n; i++) {
     const hold = holdRanges[i]
+    if (t < hold.startSec) {
+      // gap before this product (lead-in on first product, or a rare gap between xfade and hold)
+      break
+    }
     if (t < hold.endSec) {
       return {
         index: i,
@@ -118,11 +139,17 @@ export function moveHoldBoundary(
   const left = holdRanges[boundaryIndex]
   const right = holdRanges[boundaryIndex + 1]
   const xSpan = xfadeRanges[boundaryIndex].spanSec
-  const min = minHoldSec(n, durationSec)
   const blockStart = left.startSec
   const blockEnd = right.endSec
-  const maxLeft = blockEnd - blockStart - xSpan - min
-  const cut = Math.min(blockStart + maxLeft, Math.max(blockStart + min, timeSec))
+  const total = Math.max(0, blockEnd - blockStart - xSpan)
+  const min = minHoldSec(2, total)
+  let cut: number
+  if (total < min * 2) {
+    cut = blockStart + total / 2
+  } else {
+    const maxLeft = total - min
+    cut = Math.min(blockStart + maxLeft, Math.max(blockStart + min, timeSec))
+  }
   const nextHolds = holdSecs(products, durationSec)
   nextHolds[boundaryIndex] = cut - blockStart
   nextHolds[boundaryIndex + 1] = blockEnd - cut - xSpan
@@ -137,4 +164,73 @@ export function setXfadeSec(
   if (index < 0 || index >= products.length) return products
   const next = clampXfadeSec(seconds)
   return products.map((product, i) => (i === index ? { ...product, transitionSec: next } : product))
+}
+
+/** Move the start time of the first product. The lost time is taken from the last product hold. */
+export function moveHoldStart(
+  products: ProductItemData[],
+  durationSec: number,
+  timeSec: number,
+): ProductItemData[] {
+  const n = products.length
+  if (n === 0) return products
+  const track = timelineTrack(products, durationSec)
+  const oldStartOffset = track.holdRanges[0].startSec
+  const startOffset = Math.max(0, timeSec)
+  const delta = startOffset - oldStartOffset
+  if (Math.abs(delta) < 0.001) return products
+
+  const xfades = xfadeSecs(products, durationSec)
+  const xfadeSum = xfades.reduce((a, b) => a + b, 0)
+  const endOffset = holdEndOffset(products)
+  const pool = Math.max(0, durationSec - xfadeSum - startOffset - endOffset)
+  const min = minHoldSec(n, pool)
+
+  const holds = track.holdRanges.map((r) => r.spanSec)
+  const maxDelta = Math.max(0, holds[n - 1] - min)
+  const clampedDelta = Math.max(0, Math.min(delta, maxDelta))
+  const finalStartOffset = oldStartOffset + clampedDelta
+  holds[n - 1] -= clampedDelta
+
+  return products.map((product, i) => ({
+    ...product,
+    holdWeight: holds[i],
+    holdStartOffset: i === 0 ? finalStartOffset : product.holdStartOffset,
+    holdEndOffset: i === n - 1 ? endOffset : product.holdEndOffset,
+  }))
+}
+
+/** Move the end time of the last product. The remaining time becomes the end gap. */
+export function moveHoldEnd(
+  products: ProductItemData[],
+  durationSec: number,
+  timeSec: number,
+): ProductItemData[] {
+  const n = products.length
+  if (n === 0) return products
+  const track = timelineTrack(products, durationSec)
+  const last = track.holdRanges[n - 1]
+  const xSpan = track.xfadeRanges[n - 1]?.spanSec ?? 0
+
+  const startOffset = holdStartOffset(products)
+  const endOffset = holdEndOffset(products)
+  const xfades = xfadeSecs(products, durationSec)
+  const xfadeSum = xfades.reduce((a, b) => a + b, 0)
+  const pool = Math.max(0, durationSec - xfadeSum - startOffset - endOffset)
+  const min = minHoldSec(n, pool)
+
+  const minEnd = last.startSec + min
+  const maxEnd = durationSec - xSpan
+  const end = Math.min(Math.max(timeSec, minEnd), maxEnd)
+
+  const holds = track.holdRanges.map((r) => r.spanSec)
+  holds[n - 1] = end - last.startSec
+  const newEndOffset = Math.max(0, durationSec - xSpan - end)
+
+  return products.map((product, i) => ({
+    ...product,
+    holdWeight: holds[i],
+    holdStartOffset: i === 0 ? startOffset : product.holdStartOffset,
+    holdEndOffset: i === n - 1 ? newEndOffset : product.holdEndOffset,
+  }))
 }

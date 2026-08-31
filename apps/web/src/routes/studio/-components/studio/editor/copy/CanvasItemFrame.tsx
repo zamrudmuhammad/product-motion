@@ -22,7 +22,7 @@ function isHighlighted(itemId: LayoutItemId, highlightedCopyId?: string | null) 
   )
 }
 
-function configKind(itemId: LayoutItemId, layout?: TemplateElementLayout) {
+export function configKind(itemId: LayoutItemId, layout?: TemplateElementLayout) {
   if (itemId === 'logo') return 'logo' as const
   if (itemId === 'product_info') return 'product_info' as const
   if (itemId === 'clipart_badge') return 'badge' as const
@@ -61,6 +61,7 @@ export function CanvasItemFrame({
   onUpdateProduct,
   products,
   highlightedCopyId,
+  onSelect,
   fill = false,
   quiet = false,
   children,
@@ -71,6 +72,7 @@ export function CanvasItemFrame({
   onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
   products?: ProductItemData[]
   highlightedCopyId?: string | null
+  onSelect?: (itemId: LayoutItemId) => void
   fill?: boolean
   quiet?: boolean
   children: ReactNode
@@ -142,7 +144,8 @@ export function CanvasItemFrame({
                   event.preventDefault()
                   event.stopPropagation()
                 }}
-                onClick={() => {
+                onClick={(event) => {
+                  event.stopPropagation()
                   setOpen(false)
                   if (itemId === 'logo') onUpdateLayout?.({ brandMarkMode: 'text' })
                   setEditing((prev) => !prev)
@@ -157,13 +160,14 @@ export function CanvasItemFrame({
               ref={gearRef}
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
-              onClick={() => {
+              onClick={(event) => {
+                event.stopPropagation()
+                onSelect?.(itemId)
                 setEditing(false)
                 if (kind === 'image') {
                   fileRef.current?.click()
                   return
                 }
-                setOpen((prev) => !prev)
               }}
               className={`${CHROME_BTN} rounded-none`}
               aria-label="Configure item"

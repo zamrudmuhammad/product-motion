@@ -282,7 +282,7 @@ export function LogoSettings({
     event.target.value = ''
   }
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       <CopyItemPosition itemId="logo" layoutConfig={layoutConfig} onUpdateLayout={onUpdateLayout} />
       <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border/60 bg-muted/40 p-1">
         <button
@@ -555,7 +555,7 @@ export function BadgeSettings({
     onUpdateProduct(productId, { badge: { ...current, ...next, kind } })
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <CopyItemPosition
         itemId="clipart_badge"
         layoutConfig={layoutConfig}

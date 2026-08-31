@@ -37,6 +37,8 @@ import {
   type LayoutItemId,
   type LayoutNodeKind,
   moveHoldBoundary,
+  moveHoldStart,
+  moveHoldEnd,
   setXfadeSec,
   timelineTrack,
   DEFAULT_XFADE_SEC,
@@ -60,7 +62,7 @@ export function clampDurationSec(value: number): number {
 const TIMELINE_H_MIN = 140
 const TIMELINE_H_MAX = 520
 const TIMELINE_H_DEFAULT = 220
-const TIMELINE_H_KEY = 'studio.timelineHeight'
+const TIMELINE_H_KEY = 'studio.timelineHeight.v2'
 
 function clampTimelineHeight(value: number, fallback = TIMELINE_H_DEFAULT) {
   if (!Number.isFinite(value)) return fallback
@@ -68,12 +70,12 @@ function clampTimelineHeight(value: number, fallback = TIMELINE_H_DEFAULT) {
 }
 
 function getTimelineDefaultHeight(layoutConfig: TemplateElementLayout) {
-  const topH = 92
-  const productTrackH = 46
-  const rowH = 24
+  const topH = 36
+  const productTrackH = 38
+  const rowH = 22
   const zoneGap = 6
-  const lastZoneExtra = 2
-  const bottomPad = 20
+  const lastZoneExtra = 0
+  const bottomPad = 120
   const layoutRowCount = LAYOUT_ZONES.reduce(
     (sum, zone) => sum + itemsInZone(layoutConfig, zone.id).length,
     0,
@@ -89,7 +91,7 @@ function readTimelineHeight(fallback = TIMELINE_H_DEFAULT) {
   try {
     const raw = localStorage.getItem(TIMELINE_H_KEY)
     if (raw == null || raw === '') return fallback
-    return clampTimelineHeight(Number(raw), fallback)
+    return clampTimelineHeight(Math.max(Number(raw), fallback), fallback)
   } catch {
     return fallback
   }
@@ -143,13 +145,13 @@ function TimelineRuler({ durationSec }: { durationSec: number }) {
       {markers.map((m) => (
         <div
           key={`${m.type}-${m.time}`}
-          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 leading-none"
+          className="absolute top-0 -translate-x-1/2 flex h-full items-center leading-none"
           style={{ left: `${(m.time / durationSec) * 100}%` }}
         >
           <span
             className={`text-[9px] font-medium tabular-nums ${
               m.type === 'major'
-                ? 'text-muted-foreground/80'
+                ? 'translate-y-[0.5px] text-muted-foreground/80'
                 : 'text-muted-foreground/40'
             }`}
           >
@@ -209,7 +211,7 @@ export function TimelinePanel({
   const frameRef = useRef<HTMLDivElement>(null)
   const clipRangeRef = useRef<HTMLDivElement>(null)
   const resizeDragRef = useRef<{ bottom: number } | null>(null)
-  const holdDragRef = useRef<number | null>(null)
+  const holdDragRef = useRef<{ boundary: number; mode: 'start' | 'end' } | null>(null)
   const footerRef = useRef<HTMLElement>(null)
   const scrubbingRef = useRef(false)
   const durationSecRef = useRef(durationSec)
@@ -299,23 +301,36 @@ export function TimelinePanel({
       return percent * durationSecRef.current
     }
     const onMove = (event: PointerEvent) => {
-      const boundary = holdDragRef.current
-      if (boundary == null) return
+      const drag = holdDragRef.current
+      if (drag == null) return
       event.preventDefault()
       const time = timeFromClientX(event.clientX)
       if (time == null) return
+      const n = productsRef.current.length
+      if (drag.mode === 'start' && drag.boundary === 0) {
+        onReplaceProductsRef.current(moveHoldStart(productsRef.current, durationSecRef.current, time))
+        return
+      }
+      if (drag.mode === 'end' && drag.boundary === n - 1) {
+        onReplaceProductsRef.current(moveHoldEnd(productsRef.current, durationSecRef.current, time))
+        return
+      }
+      const track = timelineTrack(productsRef.current, durationSecRef.current)
+      const xSpan = drag.mode === 'start' && drag.boundary > 0 ? track.xfadeRanges[drag.boundary - 1].spanSec : 0
+      const targetBoundary = drag.mode === 'start' ? drag.boundary - 1 : drag.boundary
+      if (targetBoundary < 0 || targetBoundary >= n - 1) return
       onReplaceProductsRef.current(
-        moveHoldBoundary(productsRef.current, durationSecRef.current, boundary, time),
+        moveHoldBoundary(productsRef.current, durationSecRef.current, targetBoundary, time - xSpan),
       )
     }
     const onUp = () => {
       holdDragRef.current = null
     }
-    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointermove', onMove, { passive: false })
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
     return () => {
-      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointermove', onMove, { passive: false } as EventListenerOptions)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
     }
@@ -485,12 +500,21 @@ export function TimelinePanel({
     }
   }
 
-  const handleHoldPointerDown = (event: React.PointerEvent, boundaryIndex: number) => {
+  const handleHoldPointerDown = (
+    event: React.PointerEvent,
+    boundaryIndex: number,
+    mode: 'start' | 'end',
+  ) => {
     if (event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
     onHoldDragStart?.()
-    holdDragRef.current = boundaryIndex
+    holdDragRef.current = { boundary: boundaryIndex, mode }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      /* ignore */
+    }
   }
 
   const handleResizePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -516,7 +540,7 @@ export function TimelinePanel({
     <footer
       ref={footerRef}
       className="relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-card select-none"
-      style={{ height: panelHeight }}
+      style={{ maxHeight: panelHeight }}
     >
       <button
         type="button"
@@ -534,7 +558,7 @@ export function TimelinePanel({
           style={{ left: 'calc(18rem)', right: '1.5rem' }}
         >
           <div
-            className="pointer-events-auto absolute inset-x-0 top-0 z-[5] h-10 cursor-ew-resize"
+            className="pointer-events-auto absolute inset-x-0 top-0 z-[5] h-7 cursor-ew-resize"
             onPointerDown={handleScrubPointerDown}
           >
             <TimelineRuler durationSec={durationSec} />
@@ -544,20 +568,20 @@ export function TimelinePanel({
               type="button"
               aria-label="Playhead"
               onPointerDown={handleScrubPointerDown}
-              className="absolute top-2 left-0 z-10 flex h-6 w-3 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
+              className="absolute top-1 left-0 z-10 flex h-5 w-3 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
             >
               <span
                 className="block h-full w-full bg-sky-500"
                 style={{
-                  clipPath: 'polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%)',
+                  clipPath: 'polygon(0 20%, 100% 20%, 100% 60%, 50% 100%, 0 60%)',
                 }}
               />
             </button>
-            <div className="absolute top-8 bottom-0 left-0 w-px -translate-x-1/2 bg-sky-500" />
+            <div className="absolute top-6 bottom-0 left-0 w-px -translate-x-1/2 bg-sky-500" />
           </div>
         </div>
 
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3 py-1 mb-1">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-2 px-3 py-0.5 mb-1">
         <div className="flex items-center gap-2">
           <div ref={addMenuRef} className="relative">
             <button
@@ -618,7 +642,7 @@ export function TimelinePanel({
           </div>
           <div className="flex min-w-0 flex-1">
             <div className="w-52 shrink-0 border-r border-border/30" />
-            <div className="relative h-10 min-w-0 flex-1">
+            <div className="relative h-8 min-w-0 flex-1">
               {holdRanges.map((range) => {
                 const product = products[range.index]
                 if (!product || range.spanSec <= 0) return null
@@ -628,7 +652,7 @@ export function TimelinePanel({
                 return (
                   <div
                     key={product.id}
-                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-1.5 pr-6"
+                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-4 pr-6"
                     style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
                   >
                     {product.image ? (
@@ -642,16 +666,22 @@ export function TimelinePanel({
                     <span className="ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
                       {range.spanSec.toFixed(1)}s
                     </span>
-                    {range.index < products.length - 1 ? (
-                      <button
-                        type="button"
-                        aria-label="Geser batas tampil produk"
-                        className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize border-0 bg-transparent p-0"
-                        onPointerDown={(event) => handleHoldPointerDown(event, range.index)}
-                      >
-                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 group-hover/handle:bg-neutral-500" />
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      aria-label="Geser awal produk"
+                      className="group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                      onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
+                    >
+                      <span className="absolute left-1/2 top-1/2 h-4/5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Geser akhir produk"
+                      className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                      onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
+                    >
+                      <span className="absolute left-1/2 top-1/2 h-4/5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                    </button>
                   </div>
                 )
               })}
@@ -660,53 +690,55 @@ export function TimelinePanel({
                 const left = (range.startSec / durationSec) * 100
                 const width = (range.spanSec / durationSec) * 100
                 const label = `${range.spanSec.toFixed(1)}s`
+                const wide = width >= 4
                 return (
                   <div key={`xfade-${products[range.index]?.id ?? range.index}`}>
                     <div
                       className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
                       style={{
-                        left: `clamp(0.875rem, ${left + width / 2}%, calc(100% - 0.875rem))`,
-                        width: `max(${width}%, 1.75rem)`,
+                        left: `clamp(0.25rem, ${left + width / 2}%, calc(100% - 0.25rem))`,
+                        width: `max(${width}%, 0.25rem)`,
                         transform: 'translateX(-50%)',
                       }}
+                      title={`Transisi ${label}`}
                     >
-                    <DropdownMenu
-                      open={xfadeMenuIndex === range.index}
-                      onOpenChange={(open) => setXfadeMenuIndex(open ? range.index : null)}
-                    >
-                      <DropdownMenuTrigger
-                        className={`flex size-full items-center justify-center rounded-md border-0 px-0.5 text-[10px] font-semibold tabular-nums outline-none ${
-                          xfadeMenuIndex === range.index
-                            ? 'bg-sky-500 text-white'
-                            : 'bg-sky-500/30 text-sky-800 hover:bg-sky-500/40'
-                        }`}
-                        aria-label={`Durasi transisi ${label}`}
-                        onPointerDown={(event) => event.stopPropagation()}
+                      <DropdownMenu
+                        open={xfadeMenuIndex === range.index}
+                        onOpenChange={(open) => setXfadeMenuIndex(open ? range.index : null)}
                       >
-                        {label}
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="center" side="top" sideOffset={6} className="w-24 min-w-24 p-1 text-[11px]">
-                        <p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">Transisi</p>
-                        {XFADE_PRESETS_SEC.map((sec) => {
-                          const current = products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC
-                          const selected = Math.abs(current - sec) < 0.05
-                          return (
-                            <button
-                              key={sec}
-                              type="button"
-                              onClick={() => applyXfadeSec(range.index, sec)}
-                              className={`w-full rounded-md px-2 py-1 text-[11px] font-medium tabular-nums ${
-                                selected
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'text-foreground hover:bg-muted'
-                              }`}
-                            >
-                              {sec}s
-                            </button>
-                          )
-                        })}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <DropdownMenuTrigger
+                          className={`flex size-full items-center justify-center rounded-md border-0 px-0.5 text-[10px] font-semibold tabular-nums outline-none ${
+                            xfadeMenuIndex === range.index
+                              ? 'bg-sky-500 text-white'
+                              : 'bg-sky-500/30 text-sky-800 hover:bg-sky-500/40'
+                          }`}
+                          aria-label={`Durasi transisi ${label}`}
+                          onPointerDown={(event) => event.stopPropagation()}
+                        >
+                          <span className={wide ? '' : 'sr-only'}>{label}</span>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="center" side="top" sideOffset={6} className="w-24 min-w-24 p-1 text-[11px]">
+                          <p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">Transisi</p>
+                          {XFADE_PRESETS_SEC.map((sec) => {
+                            const current = products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC
+                            const selected = Math.abs(current - sec) < 0.05
+                            return (
+                              <button
+                                key={sec}
+                                type="button"
+                                onClick={() => applyXfadeSec(range.index, sec)}
+                                className={`w-full rounded-md px-2 py-1 text-[11px] font-medium tabular-nums ${
+                                  selected
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'text-foreground hover:bg-muted'
+                                }`}
+                              >
+                                {sec}s
+                              </button>
+                            )
+                          })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 )
@@ -736,7 +768,7 @@ export function TimelinePanel({
                       key={item.id}
                       data-layout-row={item.id}
                       onClick={() => selectTimelineItem(item.id)}
-                      className={`flex h-6 items-center ${
+                      className={`flex h-5 items-center ${
                         draggedLayoutItem === item.id
                           ? 'bg-sky-50'
                           : active
