@@ -1,4 +1,5 @@
-import { useRef, useEffect, useState } from 'react'
+import { useRef, useEffect, useMemo, useState } from 'react'
+import { ArrowsOut, MagnifyingGlassMinus, MagnifyingGlassPlus, Pause, Play } from '@phosphor-icons/react'
 import { TemplateRenderer, type AspectRatioType, type CopyItemId, type ProductItemData, type TemplateElementLayout } from '../templates-engine'
 
 export interface CanvasPreviewProps {
@@ -10,6 +11,7 @@ export interface CanvasPreviewProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
+  onTogglePlay?: () => void
   highlightedCopyId?: CopyItemId | null
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
   onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void
@@ -23,6 +25,10 @@ const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
   '21:9': { w: 21, h: 9 },
 }
 
+const BASE_CANVAS_HEIGHT = 720
+const PADDING = 32
+const BAR_RESERVE = 80
+
 export function CanvasPreview({
   aspectRatio = '9:16',
   activeTemplateId = 'shuffle-one',
@@ -32,37 +38,32 @@ export function CanvasPreview({
   currentTimeSec = 0,
   durationSec = 6,
   isPlaying = false,
+  onTogglePlay,
   highlightedCopyId = null,
   onUpdateLayout,
   onUpdateProduct,
 }: CanvasPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 })
+  const [displayScale, setDisplayScale] = useState(0)
+  const [manualScale, setManualScale] = useState(1)
+
+  const base = useMemo(() => {
+    const target = RATIO_MAP[aspectRatio] || { w: 9, h: 16 }
+    const baseHeight = BASE_CANVAS_HEIGHT
+    const baseWidth = Math.round(baseHeight * (target.w / target.h))
+    return { width: baseWidth, height: baseHeight }
+  }, [aspectRatio])
 
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
 
     const updateSize = () => {
-      const padding = 32
-      const availableWidth = Math.max(100, el.clientWidth - padding)
-      const availableHeight = Math.max(100, el.clientHeight - padding)
+      const availableWidth = Math.max(100, el.clientWidth - PADDING)
+      const availableHeight = Math.max(100, el.clientHeight - PADDING - BAR_RESERVE)
 
-      const targetRatio = RATIO_MAP[aspectRatio] || { w: 9, h: 16 }
-      const ratioValue = targetRatio.w / targetRatio.h
-
-      let calculatedWidth = availableWidth
-      let calculatedHeight = calculatedWidth / ratioValue
-
-      if (calculatedHeight > availableHeight) {
-        calculatedHeight = availableHeight
-        calculatedWidth = calculatedHeight * ratioValue
-      }
-
-      setDimensions({
-        width: Math.round(calculatedWidth),
-        height: Math.round(calculatedHeight),
-      })
+      const scale = Math.min(availableWidth / base.width, availableHeight / base.height)
+      setDisplayScale(Math.max(0.01, scale))
     }
 
     updateSize()
@@ -70,17 +71,20 @@ export function CanvasPreview({
     const observer = new ResizeObserver(updateSize)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [aspectRatio])
+  }, [base])
+
+  const totalScale = displayScale * manualScale
 
   return (
     <div ref={containerRef} className="relative flex flex-1 items-center justify-center p-4 overflow-hidden select-none">
-      {dimensions.width > 0 && dimensions.height > 0 && (
+      {displayScale > 0 && (
         <div
           className="relative flex items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
           style={{
             ...backgroundStyle,
-            width: `${dimensions.width}px`,
-            height: `${dimensions.height}px`,
+            width: `${base.width}px`,
+            height: `${base.height}px`,
+            transform: `scale(${totalScale})`,
           }}
         >
           <TemplateRenderer
@@ -98,6 +102,49 @@ export function CanvasPreview({
           />
         </div>
       )}
+
+      <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-black/50 px-2 py-1 text-white backdrop-blur-sm">
+        <button
+          type="button"
+          onClick={onTogglePlay}
+          aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
+          className="flex size-6 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+        >
+          {isPlaying ? (
+            <Pause className="size-3 fill-current" />
+          ) : (
+            <Play className="size-3 fill-current ml-0.5" />
+          )}
+        </button>
+        <span className="text-[11px] font-medium tabular-nums text-white/80">
+          {currentTimeSec.toFixed(1)}s / {durationSec.toFixed(1)}s
+        </span>
+        <div className="h-3 w-px bg-white/20" />
+        <button
+          type="button"
+          onClick={() => setManualScale((s) => Math.max(0.5, s - 0.1))}
+          aria-label="Zoom out"
+          className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+        >
+          <MagnifyingGlassMinus className="size-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setManualScale((s) => Math.min(1.5, s + 0.1))}
+          aria-label="Zoom in"
+          className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+        >
+          <MagnifyingGlassPlus className="size-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setManualScale(1)}
+          aria-label="Reset zoom"
+          className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+        >
+          <ArrowsOut className="size-3" />
+        </button>
+      </div>
     </div>
   )
 }

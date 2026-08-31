@@ -6,8 +6,6 @@ import {
   Eye,
   EyeSlash,
   Image as ImageIcon,
-  Pause,
-  Play,
   Plus,
   Square,
   TextT,
@@ -166,11 +164,9 @@ function TimelineRuler({ durationSec }: { durationSec: number }) {
 export interface TimelinePanelProps {
   currentTimeSec: number
   durationSec: number
-  isPlaying: boolean
   previewFps: PreviewFps
   onPreviewFpsChange: (fps: PreviewFps) => void
   onDurationChange: (durationSec: number) => void
-  onTogglePlay: () => void
   onSeek: (timeSec: number) => void
   layoutConfig: TemplateElementLayout
   onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void
@@ -184,11 +180,9 @@ export interface TimelinePanelProps {
 export function TimelinePanel({
   currentTimeSec,
   durationSec,
-  isPlaying,
   previewFps,
   onPreviewFpsChange,
   onDurationChange,
-  onTogglePlay,
   onSeek,
   layoutConfig,
   onUpdateLayout,
@@ -563,23 +557,8 @@ export function TimelinePanel({
           </div>
         </div>
 
-      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3 pt-1">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3 py-1 mb-1">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            aria-label={isPlaying ? 'Pause preview' : 'Play preview'}
-            className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:scale-105"
-          >
-            {isPlaying ? (
-              <Pause className="size-3.5 fill-current" />
-            ) : (
-              <Play className="size-3.5 fill-current ml-0.5" />
-            )}
-          </button>
-          <span className="text-[11px] font-medium tabular-nums font-mono">
-            {currentTimeSec.toFixed(1)}s / {durationSec.toFixed(1)}s
-          </span>
           <div ref={addMenuRef} className="relative">
             <button
               type="button"
@@ -649,7 +628,7 @@ export function TimelinePanel({
                 return (
                   <div
                     key={product.id}
-                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-1.5 pr-6 ring-1 ring-sky-400"
+                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-1.5 pr-6"
                     style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
                   >
                     {product.image ? (
@@ -670,7 +649,7 @@ export function TimelinePanel({
                         className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize border-0 bg-transparent p-0"
                         onPointerDown={(event) => handleHoldPointerDown(event, range.index)}
                       >
-                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 group-hover/handle:bg-sky-500" />
+                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 group-hover/handle:bg-neutral-500" />
                       </button>
                     ) : null}
                   </div>

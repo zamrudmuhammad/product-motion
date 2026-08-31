@@ -445,6 +445,7 @@ export function StudioPage() {
                 currentTimeSec={currentTimeSec}
                 durationSec={durationSec}
                 isPlaying={isPlaying}
+                onTogglePlay={() => setIsPlaying((p) => !p)}
                 highlightedCopyId={highlightedCopyId}
                 aspectRatio={aspectRatio}
                 onUpdateLayout={handleUpdateLayout}
@@ -481,11 +482,9 @@ export function StudioPage() {
             <TimelinePanel
               currentTimeSec={currentTimeSec}
               durationSec={durationSec}
-              isPlaying={isPlaying}
               previewFps={previewFps}
               onPreviewFpsChange={setPreviewFps}
               onDurationChange={applyDuration}
-              onTogglePlay={() => setIsPlaying((p) => !p)}
               onSeek={(time) => setCurrentTimeSec(time)}
               layoutConfig={layoutConfig}
               onUpdateLayout={handleUpdateLayout}

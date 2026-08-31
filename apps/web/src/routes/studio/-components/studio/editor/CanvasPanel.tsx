@@ -9,6 +9,7 @@ export interface CanvasPanelProps {
   currentTimeSec?: number
   durationSec?: number
   isPlaying?: boolean
+  onTogglePlay?: () => void
   highlightedCopyId?: CopyItemId | null
   aspectRatio?: AspectRatioType
   onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void
@@ -23,6 +24,7 @@ export function CanvasPanel({
   currentTimeSec = 0,
   durationSec = 6,
   isPlaying = false,
+  onTogglePlay,
   highlightedCopyId = null,
   aspectRatio = '9:16',
   onUpdateLayout,
@@ -39,6 +41,7 @@ export function CanvasPanel({
         currentTimeSec={currentTimeSec}
         durationSec={durationSec}
         isPlaying={isPlaying}
+        onTogglePlay={onTogglePlay}
         highlightedCopyId={highlightedCopyId}
         onUpdateLayout={onUpdateLayout}
         onUpdateProduct={onUpdateProduct}
