@@ -672,7 +672,7 @@ export function TimelinePanel({
                       className="group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
                       onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
                     >
-                      <span className="absolute left-1/2 top-1/2 h-4/5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                      <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
                     </button>
                     <button
                       type="button"
@@ -680,7 +680,7 @@ export function TimelinePanel({
                       className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
                       onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
                     >
-                      <span className="absolute left-1/2 top-1/2 h-4/5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                      <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
                     </button>
                   </div>
                 )

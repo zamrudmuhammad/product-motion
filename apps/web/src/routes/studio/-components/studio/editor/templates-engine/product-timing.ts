@@ -188,9 +188,11 @@ export function moveHoldStart(
 
   const holds = track.holdRanges.map((r) => r.spanSec)
   const maxDelta = Math.max(0, holds[n - 1] - min)
-  const clampedDelta = Math.max(0, Math.min(delta, maxDelta))
-  const finalStartOffset = oldStartOffset + clampedDelta
-  holds[n - 1] -= clampedDelta
+  // Allow negative deltas so the start handle can be dragged back left;
+  // only cap the positive (rightward) direction at maxDelta.
+  const clampedDelta = Math.min(delta, maxDelta)
+  const finalStartOffset = Math.max(0, oldStartOffset + clampedDelta)
+  holds[n - 1] -= finalStartOffset - oldStartOffset
 
   return products.map((product, i) => ({
     ...product,

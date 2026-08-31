@@ -63,13 +63,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 aria-label="Account menu"
                 className="relative rounded-full outline-none transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
-                <div className="size-8 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
+                <img src="/avatar.jpg" alt="User" className="size-8 rounded-full object-cover" />
               </button>
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="flex items-center gap-3 py-2">
-                <div className="size-9 rounded-full bg-gradient-to-br from-rose-300 via-orange-200 to-white" />
+                <img src="/avatar.jpg" alt="User" className="size-9 rounded-full object-cover" />
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">User</span>
                   <span className="text-xs text-muted-foreground">user@productshow.app</span>
