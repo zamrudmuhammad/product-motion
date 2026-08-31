@@ -78,6 +78,7 @@ function placementStyleId(id: LayoutItemId) {
 type CanvasDrag = {
   enabled: boolean
   draggingId: string | null
+  resizing: boolean
   hotZone: CanvasZone | null
   hotCols: PlaceSide[]
   hotPlaceTarget: PlaceTarget | null
@@ -108,25 +109,41 @@ function CanvasItem({
   const style = resolveCopyStyle(placementStyleId(id), layout)
   const justify = copyFlexJustify(style.align)
   const fill = style.colSpan === 3
+  const active =
+    highlightedCopyId === id ||
+    (id === 'product_info' &&
+      (highlightedCopyId === 'product_headline' || highlightedCopyId === 'product_desc'))
   return (
     <div
       data-canvas-item={id}
       onPointerDown={drag.enabled ? (event) => drag.onItemPointerDown(event, id) : undefined}
       className={`relative z-[11] flex w-full min-w-0 max-w-full touch-none ${justify} ${className}`}
     >
-      <div data-canvas-hit="" className={`relative ${fill ? 'w-full min-w-0' : 'max-w-full'}`}>
+      <div data-canvas-hit="" className={`group/hit relative ${fill ? 'w-full min-w-0' : 'max-w-full'}`}>
         {drag.enabled ? (
           <>
             <span
               data-resize="left"
               aria-hidden
-              className="absolute inset-y-0 left-0 z-30 w-4"
-            />
+              className="absolute -left-[7px] top-1/2 z-30 h-4 w-4 -translate-y-1/2"
+            >
+              <span
+                className={`pointer-events-none flex h-full w-full items-center justify-center rotate-45 rounded border-2 border-blue-400 bg-transparent transition-opacity ${!drag.draggingId && active ? 'opacity-100' : 'opacity-0 group-hover/hit:opacity-100'}`}
+              >
+                <span className="pointer-events-none h-3 w-3 rounded-[2px] bg-white" />
+              </span>
+            </span>
             <span
               data-resize="right"
               aria-hidden
-              className="absolute inset-y-0 right-0 z-30 w-4"
-            />
+              className="absolute -right-[7px] top-1/2 z-30 h-4 w-4 -translate-y-1/2"
+            >
+              <span
+                className={`pointer-events-none flex h-full w-full items-center justify-center rotate-45 rounded border-2 border-blue-400 bg-transparent transition-opacity ${!drag.draggingId && active ? 'opacity-100' : 'opacity-0 group-hover/hit:opacity-100'}`}
+              >
+                <span className="pointer-events-none h-3 w-3 rounded-[2px] bg-white" />
+              </span>
+            </span>
           </>
         ) : null}
         <CanvasItemFrame
@@ -392,6 +409,7 @@ function useCanvasLayoutDrag(
   const dragSigRef = useRef('')
   const [liveLayout, setLiveLayout] = useState<TemplateElementLayout | null>(null)
   const [draggingId, setDraggingId] = useState<LayoutItemId | null>(null)
+  const [resizing, setResizing] = useState(false)
   const [hotZone, setHotZone] = useState<CanvasZone | null>(null)
   const [hotCols, setHotCols] = useState<PlaceSide[]>([])
   const [hotPlaceTarget, setHotPlaceTarget] = useState<PlaceTarget | null>(null)
@@ -604,6 +622,7 @@ function useCanvasLayoutDrag(
       if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return
       draggingRef.current = start.id
       setDraggingId(start.id)
+      setResizing(start.mode === 'resize')
       liveRef.current = layoutRef.current
       bandRef.current = null
       hoverColRef.current = null
@@ -666,6 +685,7 @@ function useCanvasLayoutDrag(
     dragSigRef.current = ''
     setLiveLayout(null)
     setDraggingId(null)
+    setResizing(false)
     setHotZone(null)
     setHotCols([])
     setHotPlaceTarget(null)
@@ -679,6 +699,7 @@ function useCanvasLayoutDrag(
     drag: {
       enabled: Boolean(onUpdateLayout),
       draggingId,
+      resizing,
       hotZone,
       hotCols,
       hotPlaceTarget,
@@ -735,6 +756,7 @@ export function ShuffleOneTemplate({
       ref={canvas.rootRef}
       data-canvas-root=""
       data-dragging={canvas.draggingId ? '' : undefined}
+      data-resizing={canvas.drag.resizing ? '' : undefined}
       onPointerMove={canvas.onRootPointerMove}
       onPointerUp={canvas.endDrag}
       onPointerCancel={canvas.endDrag}
@@ -750,6 +772,8 @@ export function ShuffleOneTemplate({
         [data-canvas-root] [data-canvas-item] [data-resize] { cursor: ew-resize !important; }
         [data-canvas-root][data-dragging],
         [data-canvas-root][data-dragging] * { cursor: grabbing !important; }
+        [data-canvas-root][data-resizing],
+        [data-canvas-root][data-resizing] * { cursor: ew-resize !important; }
       `}</style>
       <div
         data-canvas-zone="header"
@@ -1331,7 +1355,7 @@ function ShuffleProductCard({
   )
 
   const footerShell = cover
-    ? 'overflow-hidden rounded-b-2xl bg-white px-3 py-2.5 text-left'
+    ? 'overflow-visible rounded-b-2xl bg-white px-3 py-2.5 text-left'
     : 'mt-2 border-t border-neutral-100 pt-2 text-left'
 
   return (
@@ -1417,7 +1441,7 @@ function ShuffleProductCard({
       {bottom.length > 0 || dragging ? (
         <div
           data-card-footer=""
-          className={`relative min-h-10 shrink-0 ${footerShell}`}
+          className={`relative z-10 min-h-10 shrink-0 ${footerShell}`}
         >
           <PlaceLanes
             show={dragging}

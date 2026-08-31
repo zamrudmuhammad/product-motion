@@ -649,7 +649,7 @@ export function TimelinePanel({
                 return (
                   <div
                     key={product.id}
-                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted px-1.5"
+                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-1.5 pr-6 ring-1 ring-sky-400"
                     style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
                   >
                     {product.image ? (
@@ -663,6 +663,16 @@ export function TimelinePanel({
                     <span className="ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
                       {range.spanSec.toFixed(1)}s
                     </span>
+                    {range.index < products.length - 1 ? (
+                      <button
+                        type="button"
+                        aria-label="Geser batas tampil produk"
+                        className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize border-0 bg-transparent p-0"
+                        onPointerDown={(event) => handleHoldPointerDown(event, range.index)}
+                      >
+                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 group-hover/handle:bg-sky-500" />
+                      </button>
+                    ) : null}
                   </div>
                 )
               })}
@@ -673,17 +683,6 @@ export function TimelinePanel({
                 const label = `${range.spanSec.toFixed(1)}s`
                 return (
                   <div key={`xfade-${products[range.index]?.id ?? range.index}`}>
-                    {range.index < products.length - 1 ? (
-                      <button
-                        type="button"
-                        aria-label="Geser batas tampil produk"
-                        className="group/handle absolute inset-y-0 z-[4] w-3 -translate-x-1/2 cursor-ew-resize border-0 bg-transparent p-0"
-                        style={{ left: `${left}%` }}
-                        onPointerDown={(event) => handleHoldPointerDown(event, range.index)}
-                      >
-                        <span className="absolute left-1/2 top-1/2 h-4/5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 group-hover/handle:bg-sky-500" />
-                      </button>
-                    ) : null}
                     <div
                       className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
                       style={{

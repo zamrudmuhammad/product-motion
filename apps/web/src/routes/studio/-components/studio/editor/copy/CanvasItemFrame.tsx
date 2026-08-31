@@ -84,7 +84,7 @@ export function CanvasItemFrame({
   const lit = !quiet && (open || editing || active)
   const canEdit = Boolean(onUpdateLayout) && Boolean(layout)
   const textValue = layout ? readEditableText(itemId, layout) : null
-  const chromeShow = `${lit ? 'opacity-100' : 'opacity-0 group-hover/frame:opacity-100'} ${quiet ? '!opacity-0' : ''}`
+  const chromeShow = `${lit ? 'opacity-100' : 'opacity-0 group-hover/hit:opacity-100'} ${quiet ? '!opacity-0' : ''}`
 
   useEffect(() => {
     if (quiet) {
@@ -99,7 +99,7 @@ export function CanvasItemFrame({
 
   return (
     <div
-      className={`group/frame relative box-border p-1.5 ${
+      className={`relative box-border p-1.5 ${
         fill
           ? `flex w-full min-w-0 ${justify}`
           : `inline-flex max-w-full min-w-0 shrink-0 ${chromeMin} ${justify}`
