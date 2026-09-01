@@ -142,9 +142,11 @@ function CanvasItem({
 			}
 			className={`relative z-[11] flex w-full min-w-0 max-w-full touch-none ${justify} ${className}`}
 		>
-			<button
-				type="button"
+			{/* biome-ignore lint/a11y/useSemanticElements: canvas selection target must be a div because it contains nested edit buttons */}
+			<div
 				data-canvas-hit=""
+				role="button"
+				tabIndex={0}
 				className={`group/hit relative ${fill ? "w-full min-w-0" : "max-w-full"}`}
 				onClick={() => onSelect?.(id)}
 				onKeyDown={(e) => {
@@ -194,7 +196,7 @@ function CanvasItem({
 				>
 					{children}
 				</CanvasItemFrame>
-			</button>
+			</div>
 		</div>
 	);
 }

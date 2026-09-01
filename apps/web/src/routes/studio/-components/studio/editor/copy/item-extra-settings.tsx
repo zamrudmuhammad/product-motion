@@ -246,6 +246,9 @@ function placeFixedPanel(
 	left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
 	panel.style.top = `${top}px`;
 	panel.style.left = `${left}px`;
+	panel.style.right = "auto";
+	panel.style.bottom = "auto";
+	panel.style.margin = "0";
 }
 
 const usePortalHost = () => {
@@ -283,21 +286,17 @@ export function SidePopover({
 	}, [anchor, preferRight]);
 	useEffect(() => {
 		const onPointer = (event: PointerEvent) => {
-			const path = event.composedPath();
-			if (
-				path.includes(anchor) ||
-				(panelRef.current && path.includes(panelRef.current))
-			)
-				return;
+			const target = event.target as Node;
+			if (anchor.contains(target) || panelRef.current?.contains(target)) return;
 			onCloseRef.current();
 		};
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === "Escape") onCloseRef.current();
 		};
-		document.addEventListener("pointerdown", onPointer, true);
+		document.addEventListener("pointerdown", onPointer);
 		document.addEventListener("keydown", onKey);
 		return () => {
-			document.removeEventListener("pointerdown", onPointer, true);
+			document.removeEventListener("pointerdown", onPointer);
 			document.removeEventListener("keydown", onKey);
 		};
 	}, [anchor]);
@@ -307,7 +306,7 @@ export function SidePopover({
 		<dialog
 			ref={panelRef as unknown as React.Ref<HTMLDialogElement>}
 			open
-			className="fixed z-[200] w-[230px] rounded-xl border border-border/60 bg-white p-2.5 shadow-lg select-text"
+			className="fixed z-[200] m-0 w-[230px] rounded-xl border border-border/60 bg-white p-2.5 shadow-lg select-text"
 			aria-label="Item settings"
 			onPointerDown={(event) => event.stopPropagation()}
 			onClick={(event) => event.stopPropagation()}

@@ -74,7 +74,7 @@ export function TimelineProductTrack({
 							<button
 								type="button"
 								aria-label="Geser awal produk"
-								className="pointer-events-auto group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+								className="pointer-events-auto group/handle absolute inset-y-1 left-0 z-[40] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
 								onPointerDown={(event) =>
 									handleHoldPointerDown(event, range.index, "start")
 								}
@@ -86,7 +86,7 @@ export function TimelineProductTrack({
 							<button
 								type="button"
 								aria-label="Geser akhir produk"
-								className="pointer-events-auto group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+								className="pointer-events-auto group/handle absolute inset-y-1 right-0 z-[40] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
 								onPointerDown={(event) =>
 									handleHoldPointerDown(event, range.index, "end")
 								}
@@ -106,7 +106,7 @@ export function TimelineProductTrack({
 				return (
 					<div key={`xfade-${products[range.index]?.id ?? range.index}`}>
 						<div
-							className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
+							className="absolute top-0.5 bottom-0.5 z-[30] overflow-hidden rounded-md"
 							style={{
 								left: `clamp(0.25rem, ${left + width / 2}%, calc(100% - 0.25rem))`,
 								width: `max(${width}%, 0.25rem)`,

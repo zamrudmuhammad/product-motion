@@ -1,4 +1,10 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import type { StudioTabId } from "./common/StudioSidebar";
 import {
 	migrateLayoutConfig,
@@ -338,9 +344,9 @@ export function useStudioState() {
 		setProducts(next);
 	};
 
-	const handleHighlightCopy = (id: CopyItemId | null) => {
+	const handleHighlightCopy = useCallback((id: CopyItemId | null) => {
 		setHighlightedCopyId(id);
-	};
+	}, []);
 
 	const handleSelectTab = (newTab: StudioTabId) => {
 		if (newTab === activeTab) return;

@@ -140,7 +140,11 @@ export function useTimelinePanel({
 		focusedCopyIdRef.current = focusedCopyId;
 	}, [focusedCopyId]);
 
-	useEffect(() => () => onHighlightCopy?.(null), [onHighlightCopy]);
+	const onHighlightCopyRef = useRef(onHighlightCopy);
+	useEffect(() => {
+		onHighlightCopyRef.current = onHighlightCopy;
+	}, [onHighlightCopy]);
+	useEffect(() => () => onHighlightCopyRef.current?.(null), []);
 
 	useEffect(() => {
 		if (!addOpen) return;

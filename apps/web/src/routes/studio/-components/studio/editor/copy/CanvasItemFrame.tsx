@@ -1,5 +1,5 @@
 import { Gear, PencilSimple } from "@phosphor-icons/react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
 	copyFlexJustify,
 	copyStyleToCss,
@@ -96,6 +96,7 @@ export function CanvasItemFrame({
 }) {
 	const gearRef = useRef<HTMLButtonElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 	const [open, setOpen] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const kind = configKind(itemId, layout);
@@ -111,6 +112,10 @@ export function CanvasItemFrame({
 	const justify = copyFlexJustify(
 		layout ? resolveCopyStyle(styleId, layout).align : "left",
 	);
+
+	useEffect(() => {
+		if (editing) inputRef.current?.focus();
+	}, [editing]);
 
 	return (
 		<div
@@ -137,6 +142,7 @@ export function CanvasItemFrame({
 						if (event.key === "Enter" || event.key === "Escape")
 							event.currentTarget.blur();
 					}}
+					ref={inputRef}
 					aria-label="Edit text"
 					size={Math.max(textValue.length, 2)}
 					className={
@@ -160,10 +166,7 @@ export function CanvasItemFrame({
 						{textValue !== null && (
 							<button
 								type="button"
-								onPointerDown={(event) => {
-									event.preventDefault();
-									event.stopPropagation();
-								}}
+								onPointerDown={(event) => event.stopPropagation()}
 								onClick={(event) => {
 									event.stopPropagation();
 									setOpen(false);
@@ -189,6 +192,7 @@ export function CanvasItemFrame({
 									fileRef.current?.click();
 									return;
 								}
+								setOpen((prev) => !prev);
 							}}
 							className={`${CHROME_BTN} rounded-none`}
 							aria-label="Configure item"

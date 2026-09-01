@@ -168,7 +168,7 @@ export function TimelinePanel({
 								onFocusCopy={timeline.handleFocusCopy}
 							/>
 							{timeline.productClipOnly && (
-								<div className="pointer-events-none absolute left-[17rem] right-2 top-0 bottom-2 z-10">
+								<div className="pointer-events-none absolute left-[17rem] right-2 top-0 bottom-2">
 									<TimelineProductTrack
 										products={products}
 										durationSec={durationSec}

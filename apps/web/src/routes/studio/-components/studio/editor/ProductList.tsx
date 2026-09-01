@@ -113,18 +113,11 @@ export function ProductList({
 								<DotsSixVertical className="size-4 shrink-0 text-muted-foreground/70 hover:text-muted-foreground" />
 							</div>
 
-							<label
-								htmlFor="product-upload-input"
+							<button
+								type="button"
 								onClick={() => {
 									activeUploadId.current = item.id;
 									fileInputRef.current?.click();
-								}}
-								onKeyDown={(event) => {
-									if (event.key === "Enter" || event.key === " ") {
-										event.preventDefault();
-										activeUploadId.current = item.id;
-										fileInputRef.current?.click();
-									}
 								}}
 								className="relative size-10 shrink-0 cursor-pointer overflow-hidden rounded-md bg-muted-foreground/15 transition-transform hover:scale-105"
 								title="Upload product image"
@@ -138,7 +131,7 @@ export function ProductList({
 								) : (
 									<Plus className="absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 text-muted-foreground/70" />
 								)}
-							</label>
+							</button>
 
 							<div className="ml-2 flex flex-1 flex-col">
 								<input
@@ -185,7 +178,6 @@ export function ProductList({
 
 			<input
 				ref={fileInputRef}
-				id="product-upload-input"
 				type="file"
 				accept=".svg,image/svg+xml,.webp,image/webp,image/png,image/jpeg,image/gif,image/*"
 				onChange={handleImageUpload}
