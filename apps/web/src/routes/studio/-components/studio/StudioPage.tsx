@@ -123,11 +123,11 @@ function StudioHeaderRight({
         value={value}
         onChange={onChange}
         showCaret={false}
-        className="shrink-0 h-9 rounded-none rounded-l-full border-0 bg-white px-4 text-sm font-medium text-primary outline-none transition-colors hover:bg-white focus-visible:ring-0"
+        className="shrink-0 h-9 rounded-none rounded-l-full border-0 bg-white px-4 text-[11px] font-medium text-primary outline-none transition-colors hover:bg-white focus-visible:ring-0"
       />
       <Button
         size="default"
-        className="shrink-0 h-9 rounded-none rounded-r-full border-0 bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-0"
+        className="shrink-0 h-9 rounded-none rounded-r-full border-0 bg-blue-600 px-4 text-[11px] font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-0"
       >
         <span>Export</span>
         <ArrowRight className="size-4" data-icon="inline-end" />

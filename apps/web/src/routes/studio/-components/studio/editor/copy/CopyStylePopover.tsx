@@ -72,8 +72,8 @@ function PlaceBtn({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`inline-flex h-[22px] py-0 flex-1 items-center justify-center rounded-lg bg-[#E0F1FF] text-[#309DFE] ${
-        active ? 'outline outline-1 outline-[#309DFE]' : ''
+      className={`inline-flex h-[22px] py-0 flex-1 items-center justify-center rounded-lg bg-[#E0F1FF] text-[#0A6CFF] ${
+        active ? 'outline outline-1 outline-[#0A6CFF]' : ''
       }`}
     >
       {children}
@@ -148,8 +148,8 @@ export function CopyItemPosition({
                 aria-label={span === 3 ? 'Full width' : `${span} columns`}
                 title={span === 3 ? '3 columns' : `${span} columns`}
                 onClick={() => patch({ colSpan: span })}
-                className={`min-w-0 flex-1 rounded-md ${fill[cell] ? 'bg-[#309DFE]' : 'bg-[#309DFE]/20'} ${
-                  colSpan === span ? 'outline outline-1 outline-[#309DFE]' : ''
+                className={`min-w-0 flex-1 rounded-md ${fill[cell] ? 'bg-[#0A6CFF]' : 'bg-[#0A6CFF]/20'} ${
+                  colSpan === span ? 'outline outline-1 outline-[#0A6CFF]' : ''
                 }`}
               />
             )

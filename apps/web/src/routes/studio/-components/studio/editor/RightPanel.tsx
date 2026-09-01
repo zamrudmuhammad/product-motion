@@ -860,8 +860,8 @@ export function RightPanel({
               onClick={() => setActiveTab('style')}
               className={`text-[13px] font-medium transition-colors ${
                 activeTab === 'style'
-                  ? 'font-semibold text-[#309DFE]'
-                  : 'text-[#309DFE]/70 hover:text-[#309DFE]'
+                  ? 'font-semibold text-[#0A6CFF]'
+                  : 'text-[#0A6CFF]/70 hover:text-[#0A6CFF]'
               }`}
             >
               Style
@@ -873,14 +873,14 @@ export function RightPanel({
               onClick={() => setActiveTab('properties')}
               className={`text-[13px] font-medium transition-colors ${
                 activeTab === 'properties'
-                  ? 'font-semibold text-[#309DFE]'
-                  : 'text-[#309DFE]/70 hover:text-[#309DFE]'
+                  ? 'font-semibold text-[#0A6CFF]'
+                  : 'text-[#0A6CFF]/70 hover:text-[#0A6CFF]'
               }`}
             >
               Properties
             </button>
           </div>
-          <div className="text-[#309DFE]">
+          <div className="text-[#0A6CFF]">
             {activeTab === 'properties' ? (
               <Gear className="size-4" />
             ) : (

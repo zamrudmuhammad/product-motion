@@ -151,10 +151,6 @@ export interface ProductItemData {
   holdWeight?: number
   /** Seconds of shuffle/xfade after this product (loop includes last → first). Unset = 0.4s. */
   transitionSec?: number
-  /** Gap before the first product starts (only meaningful for products[0]). */
-  holdStartOffset?: number
-  /** Gap after the last xfade ends before the timeline loops (only meaningful for products[n-1]). */
-  holdEndOffset?: number
   /** @deprecated migrated into badge */
   isHighlighted?: boolean
 }

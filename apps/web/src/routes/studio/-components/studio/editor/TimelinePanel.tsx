@@ -37,8 +37,6 @@ import {
   type LayoutItemId,
   type LayoutNodeKind,
   moveHoldBoundary,
-  moveHoldStart,
-  moveHoldEnd,
   setXfadeSec,
   timelineTrack,
   DEFAULT_XFADE_SEC,
@@ -307,14 +305,6 @@ export function TimelinePanel({
       const time = timeFromClientX(event.clientX)
       if (time == null) return
       const n = productsRef.current.length
-      if (drag.mode === 'start' && drag.boundary === 0) {
-        onReplaceProductsRef.current(moveHoldStart(productsRef.current, durationSecRef.current, time))
-        return
-      }
-      if (drag.mode === 'end' && drag.boundary === n - 1) {
-        onReplaceProductsRef.current(moveHoldEnd(productsRef.current, durationSecRef.current, time))
-        return
-      }
       const track = timelineTrack(productsRef.current, durationSecRef.current)
       const xSpan = drag.mode === 'start' && drag.boundary > 0 ? track.xfadeRanges[drag.boundary - 1].spanSec : 0
       const targetBoundary = drag.mode === 'start' ? drag.boundary - 1 : drag.boundary
@@ -555,7 +545,7 @@ export function TimelinePanel({
         <div
           ref={clipRangeRef}
           className="pointer-events-none absolute inset-y-0 z-20"
-          style={{ left: 'calc(18rem)', right: '1.5rem' }}
+          style={{ left: '17rem', right: '0.5rem' }}
         >
           <div
             className="pointer-events-auto absolute inset-x-0 top-0 z-[5] h-7 cursor-ew-resize"
@@ -568,14 +558,9 @@ export function TimelinePanel({
               type="button"
               aria-label="Playhead"
               onPointerDown={handleScrubPointerDown}
-              className="absolute top-1 left-0 z-10 flex h-5 w-3 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
+              className="absolute top-1 left-0 z-10 flex h-5 w-1.5 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
             >
-              <span
-                className="block h-full w-full bg-sky-500"
-                style={{
-                  clipPath: 'polygon(0 20%, 100% 20%, 100% 60%, 50% 100%, 0 60%)',
-                }}
-              />
+              <span className="block h-full w-full rounded-[1px] bg-sky-500" />
             </button>
             <div className="absolute top-6 bottom-0 left-0 w-px -translate-x-1/2 bg-sky-500" />
           </div>
@@ -652,7 +637,7 @@ export function TimelinePanel({
                 return (
                   <div
                     key={product.id}
-                    className="absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pl-4 pr-6"
+                    className={`absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pr-6 ${range.index === 0 ? 'pl-0' : 'pl-4'}`}
                     style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
                   >
                     {product.image ? (
@@ -666,22 +651,26 @@ export function TimelinePanel({
                     <span className="ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
                       {range.spanSec.toFixed(1)}s
                     </span>
-                    <button
-                      type="button"
-                      aria-label="Geser awal produk"
-                      className="group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
-                      onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
-                    >
-                      <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Geser akhir produk"
-                      className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
-                      onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
-                    >
-                      <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
-                    </button>
+                    {range.index > 0 && (
+                      <button
+                        type="button"
+                        aria-label="Geser awal produk"
+                        className="group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                        onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
+                      >
+                        <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                      </button>
+                    )}
+                    {range.index < products.length - 1 && (
+                      <button
+                        type="button"
+                        aria-label="Geser akhir produk"
+                        className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                        onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
+                      >
+                        <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+                      </button>
+                    )}
                   </div>
                 )
               })}

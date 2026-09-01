@@ -172,7 +172,7 @@ export function LeftPanel({
             defaultOpen
             collapsible={false}
             rightElement={
-              <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded-full bg-[#309DFE] px-1.5 text-[9px] font-semibold text-white">
+              <span className="inline-flex h-4 min-w-[1.25rem] items-center justify-center rounded-full bg-[#0A6CFF] px-1.5 text-[9px] font-semibold text-white">
                 {products.length}
               </span>
             }
