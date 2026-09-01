@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  ArrowCounterClockwise,
   DotsSixVertical,
   Gear,
   Image,
@@ -9,6 +10,16 @@ import {
   VideoCamera,
   X,
 } from '@phosphor-icons/react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@product-show/ui/components/alert-dialog'
 import { AccordionSection } from '../common/AccordionSection'
 import { TEMPLATE_LIST, type ProductItemData, type TemplateCategory } from './templates-engine'
 
@@ -63,6 +74,7 @@ export interface LeftPanelProps {
   onAddProduct: () => void
   onDeleteProduct: (id: string) => void
   onReorderProducts: (newProducts: ProductItemData[]) => void
+  onResetProducts: () => void
   selectedTemplateId: string
   onSelectTemplate: (templateId: string) => void
 }
@@ -73,13 +85,16 @@ export function LeftPanel({
   onAddProduct,
   onDeleteProduct,
   onReorderProducts,
+  onResetProducts,
   selectedTemplateId,
   onSelectTemplate,
 }: LeftPanelProps) {
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const activeUploadId = useRef<string | null>(null)
   const [draggedProductIndex, setDraggedProductIndex] = useState<number | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory>('all')
+  const [resetDialogOpen, setResetDialogOpen] = useState(false)
   const layoutScrollRef = useRef<HTMLDivElement>(null)
   const layoutScrollInnerRef = useRef<HTMLDivElement>(null)
   const layoutGutterRef = useRef<HTMLDivElement>(null)
@@ -157,6 +172,7 @@ export function LeftPanel({
       : TEMPLATE_LIST.filter((template) => template.category === selectedCategory)
 
   return (
+    <>
     <aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]">
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
       <div
@@ -186,6 +202,15 @@ export function LeftPanel({
                 >
                   <Plus className="size-4" />
                   Add product
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResetDialogOpen(true)}
+                  className="flex items-center rounded-lg px-3 transition-colors hover:bg-[#dcdcdc]"
+                  aria-label="Reset to sample products"
+                  title="Reset to sample products"
+                >
+                  <ArrowCounterClockwise className="size-3.5 text-muted-foreground" />
                 </button>
                 <button
                   type="button"
@@ -320,5 +345,22 @@ export function LeftPanel({
         <div ref={layoutGutterSpacerRef} aria-hidden className="w-px" />
       </div>
     </aside>
-  )
+    <AlertDialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+      <AlertDialogContent size="sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Reset to sample products?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will replace your current product list with the three default examples. You can undo this action.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onResetProducts} variant="destructive">
+            Reset
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </>
+)
 }

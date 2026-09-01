@@ -314,6 +314,11 @@ export function StudioPage() {
     setProducts(newProducts)
   }
 
+  const handleResetProducts = () => {
+    commitHistory()
+    setProducts(migrateProductBadges(structuredClone(INITIAL_PRODUCTS), layoutConfig.clipartBadge))
+  }
+
   const handleUpdateLayout = (patch: Partial<TemplateElementLayout>) => {
     commitHistory()
     setLayoutConfig((prev) => ({ ...prev, ...patch }))
@@ -452,6 +457,7 @@ export function StudioPage() {
                 onAddProduct={handleAddProduct}
                 onDeleteProduct={handleDeleteProduct}
                 onReorderProducts={handleReorderProducts}
+                onResetProducts={handleResetProducts}
                 selectedTemplateId={activeTemplateId}
                 onSelectTemplate={handleSelectTemplate}
               />
