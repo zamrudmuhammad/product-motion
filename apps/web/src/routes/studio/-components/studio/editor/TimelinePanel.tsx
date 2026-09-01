@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowClockwise,
   CaretDown,
+  CaretUp,
   DotsSixVertical,
   Eye,
   EyeSlash,
@@ -56,11 +57,11 @@ export function clampDurationSec(value: number): number {
   if (!Number.isFinite(value)) return MIN_DURATION_SEC
   return Math.min(MAX_DURATION_SEC, Math.max(MIN_DURATION_SEC, Math.round(value)))
 }
-
 const TIMELINE_H_MIN = 140
 const TIMELINE_H_MAX = 520
 const TIMELINE_H_DEFAULT = 220
 const TIMELINE_H_KEY = 'studio.timelineHeight.v2'
+const TIMELINE_COLLAPSED_KEY = 'studio.timelineCollapsed.v1'
 
 function clampTimelineHeight(value: number, fallback = TIMELINE_H_DEFAULT) {
   if (!Number.isFinite(value)) return fallback
@@ -204,6 +205,9 @@ export function TimelinePanel({
   const [panelHeight, setPanelHeight] = useState(() =>
     readTimelineHeight(getTimelineDefaultHeight(layoutConfig)),
   )
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const [hasHydrated, setHasHydrated] = useState(false)
+  const [isResizing, setIsResizing] = useState(false)
   const [xfadeMenuIndex, setXfadeMenuIndex] = useState<number | null>(null)
   const addMenuRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
@@ -264,6 +268,23 @@ export function TimelinePanel({
   }, [addOpen])
 
   useEffect(() => {
+    setHasHydrated(true)
+    try {
+      setIsCollapsed(localStorage.getItem(TIMELINE_COLLAPSED_KEY) === 'true')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TIMELINE_COLLAPSED_KEY, String(isCollapsed))
+    } catch {
+      /* ignore */
+    }
+  }, [isCollapsed])
+
+  useEffect(() => {
     const onMove = (event: PointerEvent) => {
       const drag = resizeDragRef.current
       if (!drag) return
@@ -273,6 +294,7 @@ export function TimelinePanel({
     const onUp = () => {
       if (!resizeDragRef.current) return
       resizeDragRef.current = null
+      setIsResizing(false)
       try {
         localStorage.setItem(TIMELINE_H_KEY, String(panelHeightRef.current))
       } catch {
@@ -514,6 +536,8 @@ export function TimelinePanel({
     const footer = footerRef.current
     if (!footer) return
     resizeDragRef.current = { bottom: footer.getBoundingClientRect().bottom }
+    setIsResizing(true)
+    setIsCollapsed(false)
   }
 
   const track = timelineTrack(products, durationSec)
@@ -530,7 +554,6 @@ export function TimelinePanel({
     <footer
       ref={footerRef}
       className="relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-card select-none"
-      style={{ maxHeight: panelHeight }}
     >
       <button
         type="button"
@@ -540,8 +563,14 @@ export function TimelinePanel({
       >
         <span className="h-1 w-10 rounded-full bg-border/80" />
       </button>
-      <div className="flex min-h-0 flex-1">
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 items-start">
+      <div
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+        style={{
+          height: isCollapsed ? 0 : panelHeight,
+          transition: isResizing || !hasHydrated ? undefined : 'height 300ms ease-out',
+        }}
+      >
         <div
           ref={clipRangeRef}
           className="pointer-events-none absolute inset-y-0 z-20"
@@ -854,6 +883,19 @@ export function TimelinePanel({
         </div>
       </div>
       <div className="flex w-14 shrink-0 flex-col items-stretch gap-1.5 border-l border-border/50 px-1 py-2">
+        <button
+          type="button"
+          onClick={() => setIsCollapsed((prev) => !prev)}
+          className="inline-flex h-6 w-full items-center justify-center gap-0.5 rounded-md border border-border/60 bg-muted/50 px-1 text-[10px] font-semibold tabular-nums text-foreground outline-none hover:bg-muted"
+          aria-label={isCollapsed ? 'Buka timeline' : 'Tutup timeline'}
+          aria-expanded={!isCollapsed}
+        >
+          {isCollapsed ? (
+            <CaretUp className="size-2.5 text-muted-foreground" />
+          ) : (
+            <CaretDown className="size-2.5 text-muted-foreground" />
+          )}
+        </button>
         <DropdownMenu
           open={durationMenuOpen}
           onOpenChange={(open) => {
