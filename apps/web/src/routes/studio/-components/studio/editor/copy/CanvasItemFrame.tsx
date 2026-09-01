@@ -169,6 +169,7 @@ export function CanvasItemFrame({
 								onPointerDown={(event) => event.stopPropagation()}
 								onClick={(event) => {
 									event.stopPropagation();
+									onSelect?.(itemId);
 									setOpen(false);
 									if (itemId === "logo")
 										onUpdateLayout?.({ brandMarkMode: "text" });

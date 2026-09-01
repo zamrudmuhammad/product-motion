@@ -56,7 +56,7 @@ export function AccordionSection({
 				{collapsible ? (
 					<button
 						type="button"
-						onClick={() => setOpen(!open)}
+						onClick={() => setOpen((prev) => !prev)}
 						className={`${headerClass} transition-colors hover:text-foreground`}
 					>
 						{headerContent}

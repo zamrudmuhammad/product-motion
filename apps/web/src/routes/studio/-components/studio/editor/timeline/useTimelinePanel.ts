@@ -1,5 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
+	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useRef,
@@ -279,38 +280,50 @@ export function useTimelinePanel({
 
 	const handleFocusCopy: (
 		value: CopyItemId | null | ((prev: CopyItemId | null) => CopyItemId | null),
-	) => void = (value) => {
-		const next =
-			typeof value === "function" ? value(focusedCopyIdRef.current) : value;
-		setFocusedCopyId(next);
-		onHighlightCopy?.(
-			resolveHighlightId(openCopyId, next, openExtraId, selectedId),
-		);
-	};
+	) => void = useCallback(
+		(value) => {
+			const next =
+				typeof value === "function" ? value(focusedCopyIdRef.current) : value;
+			setFocusedCopyId(next);
+			onHighlightCopy?.(
+				resolveHighlightId(openCopyId, next, openExtraId, selectedId),
+			);
+		},
+		[openCopyId, openExtraId, selectedId, onHighlightCopy],
+	);
 
-	const selectTimelineItem = (id: LayoutItemId) => {
-		setOpenCopyId(null);
-		setOpenExtraId(null);
-		setFocusedCopyId(null);
-		setSelectedId(id);
-		onHighlightCopy?.(resolveHighlightId(null, null, null, id));
-	};
+	const selectTimelineItem = useCallback(
+		(id: LayoutItemId) => {
+			setOpenCopyId(null);
+			setOpenExtraId(null);
+			setFocusedCopyId(null);
+			setSelectedId(id);
+			onHighlightCopy?.(resolveHighlightId(null, null, null, id));
+		},
+		[onHighlightCopy],
+	);
 
-	const toggleCopy = (id: CopyItemId) => {
-		setOpenExtraId(null);
-		setSelectedId(id);
-		const next = openCopyId === id ? null : id;
-		setOpenCopyId(next);
-		onHighlightCopy?.(resolveHighlightId(next, null, null, id));
-	};
+	const toggleCopy = useCallback(
+		(id: CopyItemId) => {
+			setOpenExtraId(null);
+			setSelectedId(id);
+			const next = openCopyId === id ? null : id;
+			setOpenCopyId(next);
+			onHighlightCopy?.(resolveHighlightId(next, null, null, id));
+		},
+		[openCopyId, onHighlightCopy],
+	);
 
-	const toggleExtra = (id: "logo" | "product_info" | "clipart_badge") => {
-		setOpenCopyId(null);
-		setSelectedId(id);
-		const next = openExtraId === id ? null : id;
-		setOpenExtraId(next);
-		onHighlightCopy?.(resolveHighlightId(null, null, next, id));
-	};
+	const toggleExtra = useCallback(
+		(id: "logo" | "product_info" | "clipart_badge") => {
+			setOpenCopyId(null);
+			setSelectedId(id);
+			const next = openExtraId === id ? null : id;
+			setOpenExtraId(next);
+			onHighlightCopy?.(resolveHighlightId(null, null, next, id));
+		},
+		[openExtraId, onHighlightCopy],
+	);
 
 	const hideLayoutItem = (itemId: LayoutItemId) => {
 		const layout = layoutConfigRef.current;

@@ -35,6 +35,63 @@ export interface RightPanelProps {
 	selectedItemId?: CopyItemId | null;
 }
 
+function PropertiesContent({
+	selectedItemId,
+	layoutConfig,
+	products,
+	onUpdateLayout,
+	onUpdateProduct,
+}: {
+	selectedItemId: CopyItemId;
+	layoutConfig: TemplateElementLayout;
+	products: ProductItemData[];
+	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
+	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
+}) {
+	const kind = configKind(selectedItemId, layoutConfig);
+	if (kind === "logo") {
+		return (
+			<LogoSettings
+				layoutConfig={layoutConfig}
+				onUpdateLayout={onUpdateLayout}
+			/>
+		);
+	}
+	if (kind === "product_info") {
+		return (
+			<ProductTypeSettings
+				layoutConfig={layoutConfig}
+				onUpdateLayout={onUpdateLayout}
+			/>
+		);
+	}
+	if (kind === "badge") {
+		return (
+			<BadgeSettings
+				products={products}
+				onUpdateProduct={onUpdateProduct}
+				layoutConfig={layoutConfig}
+				onUpdateLayout={onUpdateLayout}
+			/>
+		);
+	}
+	if (kind === "copy") {
+		return (
+			<CopyStylePopover
+				itemId={selectedItemId}
+				layoutConfig={layoutConfig}
+				onUpdateLayout={onUpdateLayout}
+				panel
+			/>
+		);
+	}
+	return (
+		<p className="text-[10px] text-muted-foreground">
+			Upload settings for this image will appear here.
+		</p>
+	);
+}
+
 export function RightPanel({
 	layoutConfig,
 	onUpdateLayout,
@@ -157,50 +214,13 @@ export function RightPanel({
 							>
 								{selectedItemId ? (
 									<div className="space-y-3">
-										{(() => {
-											const kind = configKind(selectedItemId, layoutConfig);
-											if (kind === "logo") {
-												return (
-													<LogoSettings
-														layoutConfig={layoutConfig}
-														onUpdateLayout={onUpdateLayout}
-													/>
-												);
-											}
-											if (kind === "product_info") {
-												return (
-													<ProductTypeSettings
-														layoutConfig={layoutConfig}
-														onUpdateLayout={onUpdateLayout}
-													/>
-												);
-											}
-											if (kind === "badge") {
-												return (
-													<BadgeSettings
-														products={products}
-														onUpdateProduct={onUpdateProduct}
-														layoutConfig={layoutConfig}
-														onUpdateLayout={onUpdateLayout}
-													/>
-												);
-											}
-											if (kind === "copy") {
-												return (
-													<CopyStylePopover
-														itemId={selectedItemId}
-														layoutConfig={layoutConfig}
-														onUpdateLayout={onUpdateLayout}
-														panel
-													/>
-												);
-											}
-											return (
-												<p className="text-[10px] text-muted-foreground">
-													Upload settings for this image will appear here.
-												</p>
-											);
-										})()}
+										<PropertiesContent
+											selectedItemId={selectedItemId}
+											layoutConfig={layoutConfig}
+											products={products}
+											onUpdateLayout={onUpdateLayout}
+											onUpdateProduct={onUpdateProduct}
+										/>
 									</div>
 								) : (
 									<p className="text-[11px] text-muted-foreground">
