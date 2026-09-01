@@ -81,7 +81,7 @@ export function CanvasPreview({
     <div ref={containerRef} className="relative flex flex-1 items-start justify-center pb-4 px-4 pt-0 overflow-hidden select-none">
       {displayScale > 0 && (
         <div
-          className="relative flex items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
+          className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
           style={{
             ...backgroundStyle,
             width: `${base.width}px`,

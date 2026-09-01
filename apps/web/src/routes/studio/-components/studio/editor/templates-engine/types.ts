@@ -135,6 +135,8 @@ export interface TemplateElementLayout {
   zoneSpacing?: ZoneSpacingMode
   /** Classic = padded photo. Full image = photo fills the card, info sits on a white bar below. */
   cardPreset?: CardPreset
+  /** Overall scale of all canvas item groups. 1 = 100%. */
+  contentScale?: number
   layoutOrder?: LayoutItemId[]
   /** How many Card items overlay the product photo (not the footer bar). Unset = items before first Produk Info / CTA. Logo/badge/image always overlay when in Card. */
   cardTopCount?: number

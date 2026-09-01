@@ -61,6 +61,7 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
   ctaText: 'Shop Now',
   brandMarkMode: 'text',
   cardPreset: 'full_image',
+  contentScale: 1,
 })
 
 const STORAGE_KEY_PRODUCTS = 'product_show_studio_products'
@@ -154,32 +155,34 @@ export function StudioPage() {
 
   // Global Editor State with LocalStorage Persistence
   const [activeTemplateId, setActiveTemplateId] = useState('shuffle-one')
-  const [products, setProducts] = useState<ProductItemData[]>(() => {
-    if (typeof window === 'undefined') return INITIAL_PRODUCTS
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_PRODUCTS)
-      const parsed = saved ? (JSON.parse(saved) as ProductItemData[]) : INITIAL_PRODUCTS
-      let clipart: string | undefined
-      try {
-        clipart = JSON.parse(localStorage.getItem(STORAGE_KEY_LAYOUT) || '{}')?.clipartBadge
-      } catch {
-        clipart = undefined
-      }
-      return migrateProductBadges(parsed, clipart)
-    } catch {
-      return INITIAL_PRODUCTS
-    }
-  })
+  const [products, setProducts] = useState<ProductItemData[]>(INITIAL_PRODUCTS)
 
-  const [layoutConfig, setLayoutConfig] = useState<TemplateElementLayout>(() => {
-    if (typeof window === 'undefined') return INITIAL_LAYOUT_CONFIG
+  const [layoutConfig, setLayoutConfig] = useState<TemplateElementLayout>(INITIAL_LAYOUT_CONFIG)
+
+  // Hydrate persisted state after mount — SSR-safe (avoids server/client hydration mismatch
+  // from reading localStorage in the useState initializer).
+  useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_LAYOUT)
-      return saved ? migrateLayoutConfig(JSON.parse(saved)) : INITIAL_LAYOUT_CONFIG
+      if (saved) setLayoutConfig(migrateLayoutConfig(JSON.parse(saved)))
     } catch {
-      return INITIAL_LAYOUT_CONFIG
+      // ignore corrupt layout
     }
-  })
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_PRODUCTS)
+      if (saved) {
+        let clipart: string | undefined
+        try {
+          clipart = JSON.parse(localStorage.getItem(STORAGE_KEY_LAYOUT) || '{}')?.clipartBadge
+        } catch {
+          clipart = undefined
+        }
+        setProducts(migrateProductBadges(JSON.parse(saved), clipart))
+      }
+    } catch {
+      // ignore corrupt products
+    }
+  }, [])
 
   const [backgroundStyle, setBackgroundStyle] = useState<CSSProperties>({ background: '#000000' })
   const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(null)

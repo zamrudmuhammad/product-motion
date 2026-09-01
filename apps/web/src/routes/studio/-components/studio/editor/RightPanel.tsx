@@ -7,11 +7,13 @@ import {
   Minus,
   PaintBucket,
   Plus,
+  Scales,
   SlidersHorizontal,
   SquaresFour,
 } from '@phosphor-icons/react'
 import { AccordionSection } from '../common/AccordionSection'
 import { LayoutOrganizer } from './LayoutOrganizer'
+import { CanvasScaleControl } from './canvas-scale'
 import { configKind } from './copy/CanvasItemFrame'
 import { CopyStylePopover } from './copy/CopyStylePopover'
 import { BadgeSettings, LogoSettings, ProductTypeSettings } from './copy/item-extra-settings'
@@ -961,6 +963,17 @@ export function RightPanel({
                     gutterRef={panelGutterRef}
                     standalone
                   />
+
+                  <div className="border-t border-border/40 pt-3">
+                    <div className="mb-2 flex items-center gap-2">
+                      <Scales className="size-4 text-foreground" />
+                      <span className="text-[12px] font-semibold text-foreground">Scale</span>
+                    </div>
+                    <CanvasScaleControl
+                      value={layoutConfig.contentScale ?? 1}
+                      onChange={(next) => onUpdateLayout({ contentScale: next })}
+                    />
+                  </div>
 
                   <div className="border-t border-border/40 pt-3">
                     <div className="mb-2 flex items-center gap-2">
