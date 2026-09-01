@@ -68,21 +68,19 @@ function clampTimelineHeight(value: number, fallback = TIMELINE_H_DEFAULT) {
   return Math.min(TIMELINE_H_MAX, Math.max(TIMELINE_H_MIN, Math.round(value)))
 }
 
-function getTimelineDefaultHeight(layoutConfig: TemplateElementLayout) {
+function getTimelineDefaultHeight(layoutConfig: TemplateElementLayout, productClipOnly: boolean) {
   const topH = 36
-  const productTrackH = 38
+  const productTrackH = productClipOnly ? 0 : 38
   const rowH = 22
   const zoneGap = 6
   const lastZoneExtra = 0
-  const bottomPad = 120
   const layoutRowCount = LAYOUT_ZONES.reduce(
     (sum, zone) => sum + itemsInZone(layoutConfig, zone.id).length,
     0,
   )
   const zonesH =
     layoutRowCount * rowH +
-    Math.max(0, (LAYOUT_ZONES.length - 1) * zoneGap + lastZoneExtra) +
-    bottomPad
+    Math.max(0, (LAYOUT_ZONES.length - 1) * zoneGap + lastZoneExtra)
   return clampTimelineHeight(topH + productTrackH + zonesH)
 }
 
@@ -202,8 +200,9 @@ export function TimelinePanel({
   const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null)
   const [focusedCopyId, setFocusedCopyId] = useState<CopyItemId | null>(null)
   const [openExtraId, setOpenExtraId] = useState<'logo' | 'product_info' | 'clipart_badge' | null>(null)
+  const [productClipOnly, setProductClipOnly] = useState(true)
   const [panelHeight, setPanelHeight] = useState(() =>
-    readTimelineHeight(getTimelineDefaultHeight(layoutConfig)),
+    readTimelineHeight(getTimelineDefaultHeight(layoutConfig, productClipOnly)),
   )
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [hasHydrated, setHasHydrated] = useState(false)
@@ -550,6 +549,111 @@ export function TimelinePanel({
     setXfadeMenuIndex(null)
   }
 
+  const productTrack = () => (
+    <>
+      {holdRanges.map((range) => {
+        const product = products[range.index]
+        if (!product || range.spanSec <= 0) return null
+        const left = (range.startSec / durationSec) * 100
+        const width = (range.spanSec / durationSec) * 100
+        const name = (product.description || product.headline || 'Produk').trim()
+        return (
+          <div
+            key={product.id}
+            className={`pointer-events-none absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pr-6 ${range.index === 0 ? 'pl-0' : 'pl-4'}`}
+            style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
+          >
+            {product.image ? (
+              <img src={product.image} alt="" className="pointer-events-none size-6 shrink-0 rounded object-cover" />
+            ) : (
+              <span className="pointer-events-none size-6 shrink-0 rounded bg-border" />
+            )}
+            <span className="pointer-events-none min-w-0 truncate text-[11px] font-medium leading-none text-foreground/80">
+              {name}
+            </span>
+            <span className="pointer-events-none ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
+              {range.spanSec.toFixed(1)}s
+            </span>
+            {range.index > 0 && (
+              <button
+                type="button"
+                aria-label="Geser awal produk"
+                className="pointer-events-auto group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
+              >
+                <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+              </button>
+            )}
+            {range.index < products.length - 1 && (
+              <button
+                type="button"
+                aria-label="Geser akhir produk"
+                className="pointer-events-auto group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
+                onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
+              >
+                <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
+              </button>
+            )}
+          </div>
+        )
+      })}
+      {xfadeRanges.map((range) => {
+        if (range.spanSec <= 0) return null
+        const left = (range.startSec / durationSec) * 100
+        const width = (range.spanSec / durationSec) * 100
+        const label = `${range.spanSec.toFixed(1)}s`
+        const wide = width >= 4
+        return (
+          <div key={`xfade-${products[range.index]?.id ?? range.index}`}>
+            <div
+              className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
+              style={{
+                left: `clamp(0.25rem, ${left + width / 2}%, calc(100% - 0.25rem))`,
+                width: `max(${width}%, 0.25rem)`,
+                transform: 'translateX(-50%)',
+              }}
+              title={`Transisi ${label}`}
+            >
+              <DropdownMenu
+                open={xfadeMenuIndex === range.index}
+                onOpenChange={(open) => setXfadeMenuIndex(open ? range.index : null)}
+              >
+                <DropdownMenuTrigger
+                  className="pointer-events-auto flex size-full items-center justify-center rounded-md border-0 px-0.5 text-[10px] font-semibold tabular-nums outline-none bg-sky-500/30 text-sky-800 hover:bg-sky-500/40"
+                  aria-label={`Durasi transisi ${label}`}
+                  onPointerDown={(event) => event.stopPropagation()}
+                >
+                    <span className={wide ? '' : 'sr-only'}>{label}</span>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="center" side="top" sideOffset={6} className="w-24 min-w-24 p-1 text-[11px]">
+                    <p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">Transisi</p>
+                    {XFADE_PRESETS_SEC.map((sec) => {
+                      const current = products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC
+                      const selected = Math.abs(current - sec) < 0.05
+                      return (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => applyXfadeSec(range.index, sec)}
+                          className={`w-full rounded-md px-2 py-1 text-[11px] font-medium tabular-nums ${
+                            selected
+                              ? 'bg-primary text-primary-foreground'
+                              : 'text-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      )
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
+
   return (
     <footer
       ref={footerRef}
@@ -627,6 +731,18 @@ export function TimelinePanel({
           </div>
           <button
             type="button"
+            onClick={() => setProductClipOnly((prev) => !prev)}
+            className={`inline-flex h-7 items-center rounded-md border border-border/60 px-2 text-[11px] font-medium transition-colors ${
+              productClipOnly
+                ? 'bg-white text-foreground shadow-xs'
+                : 'bg-muted/50 text-foreground hover:bg-muted'
+            }`}
+            aria-pressed={productClipOnly}
+          >
+            {productClipOnly ? 'Produk' : 'Item'}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               flipFirstRef.current = snapshotLayoutRows(frameRef.current)
               onUpdateLayout(defaultLayoutPlacement())
@@ -648,123 +764,23 @@ export function TimelinePanel({
           onLostPointerCapture={handleLayoutPointerUp}
           className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"
         >
-        <div className="relative mx-2 mb-1.5 flex overflow-hidden rounded-lg border border-border/50">
-          <div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-1">
-            <span className="text-center text-[8px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">
-              Produk
-            </span>
-          </div>
-          <div className="flex min-w-0 flex-1">
-            <div className="w-52 shrink-0 border-r border-border/30" />
-            <div className="relative h-8 min-w-0 flex-1">
-              {holdRanges.map((range) => {
-                const product = products[range.index]
-                if (!product || range.spanSec <= 0) return null
-                const left = (range.startSec / durationSec) * 100
-                const width = (range.spanSec / durationSec) * 100
-                const name = (product.description || product.headline || 'Produk').trim()
-                return (
-                  <div
-                    key={product.id}
-                    className={`absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pr-6 ${range.index === 0 ? 'pl-0' : 'pl-4'}`}
-                    style={{ left: `calc(${left}% + 1px)`, width: `calc(${width}% - 2px)` }}
-                  >
-                    {product.image ? (
-                      <img src={product.image} alt="" className="size-6 shrink-0 rounded object-cover" />
-                    ) : (
-                      <span className="size-6 shrink-0 rounded bg-border" />
-                    )}
-                    <span className="min-w-0 truncate text-[11px] font-medium leading-none text-foreground/80">
-                      {name}
-                    </span>
-                    <span className="ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
-                      {range.spanSec.toFixed(1)}s
-                    </span>
-                    {range.index > 0 && (
-                      <button
-                        type="button"
-                        aria-label="Geser awal produk"
-                        className="group/handle absolute inset-y-1 left-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
-                        onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'start')}
-                      >
-                        <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
-                      </button>
-                    )}
-                    {range.index < products.length - 1 && (
-                      <button
-                        type="button"
-                        aria-label="Geser akhir produk"
-                        className="group/handle absolute inset-y-1 right-0 z-[6] w-3 cursor-ew-resize touch-none border-0 bg-transparent p-0"
-                        onPointerDown={(event) => handleHoldPointerDown(event, range.index, 'end')}
-                      >
-                        <span className="absolute left-1/2 top-1/2 h-4/5 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-500 group-hover/handle:bg-neutral-600" />
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-              {xfadeRanges.map((range) => {
-                if (range.spanSec <= 0) return null
-                const left = (range.startSec / durationSec) * 100
-                const width = (range.spanSec / durationSec) * 100
-                const label = `${range.spanSec.toFixed(1)}s`
-                const wide = width >= 4
-                return (
-                  <div key={`xfade-${products[range.index]?.id ?? range.index}`}>
-                    <div
-                      className="absolute top-0.5 bottom-0.5 z-[5] overflow-hidden rounded-md"
-                      style={{
-                        left: `clamp(0.25rem, ${left + width / 2}%, calc(100% - 0.25rem))`,
-                        width: `max(${width}%, 0.25rem)`,
-                        transform: 'translateX(-50%)',
-                      }}
-                      title={`Transisi ${label}`}
-                    >
-                      <DropdownMenu
-                        open={xfadeMenuIndex === range.index}
-                        onOpenChange={(open) => setXfadeMenuIndex(open ? range.index : null)}
-                      >
-                        <DropdownMenuTrigger
-                          className={`flex size-full items-center justify-center rounded-md border-0 px-0.5 text-[10px] font-semibold tabular-nums outline-none ${
-                            xfadeMenuIndex === range.index
-                              ? 'bg-sky-500 text-white'
-                              : 'bg-sky-500/30 text-sky-800 hover:bg-sky-500/40'
-                          }`}
-                          aria-label={`Durasi transisi ${label}`}
-                          onPointerDown={(event) => event.stopPropagation()}
-                        >
-                          <span className={wide ? '' : 'sr-only'}>{label}</span>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="center" side="top" sideOffset={6} className="w-24 min-w-24 p-1 text-[11px]">
-                          <p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">Transisi</p>
-                          {XFADE_PRESETS_SEC.map((sec) => {
-                            const current = products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC
-                            const selected = Math.abs(current - sec) < 0.05
-                            return (
-                              <button
-                                key={sec}
-                                type="button"
-                                onClick={() => applyXfadeSec(range.index, sec)}
-                                className={`w-full rounded-md px-2 py-1 text-[11px] font-medium tabular-nums ${
-                                  selected
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'text-foreground hover:bg-muted'
-                                }`}
-                              >
-                                {sec}s
-                              </button>
-                            )
-                          })}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-                )
-              })}
+        {!productClipOnly && (
+          <div className="relative mx-2 mb-1.5 flex overflow-hidden rounded-lg border border-border/50">
+            <div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-1">
+              <span className="text-center text-[8px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">
+                Produk
+              </span>
+            </div>
+            <div className="flex min-w-0 flex-1">
+              <div className="w-52 shrink-0 border-r border-border/30" />
+              <div className="relative h-8 min-w-0 flex-1">
+                {productTrack()}
+              </div>
             </div>
           </div>
-        </div>
-        {LAYOUT_ZONES.map((zone) => {
+        )}
+        <div className="relative min-h-0 flex-1 flex flex-col">
+          {LAYOUT_ZONES.map((zone) => {
           const items = itemsInZone(layoutConfig, zone.id)
           return (
             <div
@@ -850,25 +866,31 @@ export function TimelinePanel({
                       </div>
                       <div
                         className="relative min-h-6 min-w-0 flex-1 px-2 py-0.5"
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          const el = clipRangeRef.current
-                          if (!el) return
-                          const rect = el.getBoundingClientRect()
-                          if (rect.width <= 0) return
-                          const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
-                          onSeek(percent * durationSec)
-                          selectTimelineItem(item.id)
-                        }}
+                        onClick={
+                          productClipOnly
+                            ? undefined
+                            : (event) => {
+                                event.stopPropagation()
+                                const el = clipRangeRef.current
+                                if (!el) return
+                                const rect = el.getBoundingClientRect()
+                                if (rect.width <= 0) return
+                                const percent = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
+                                onSeek(percent * durationSec)
+                                selectTimelineItem(item.id)
+                              }
+                        }
                       >
-                        <div
-                          className={`absolute inset-y-1 left-0 right-0 rounded-md ${
-                            active ? 'bg-sky-400' : 'bg-muted-foreground/20'
-                          } ${item.hidden ? 'opacity-40' : ''}`}
-                        >
-                          <span className="absolute inset-y-0.5 left-0.5 w-0.5 rounded-full bg-white/80" />
-                          <span className="absolute inset-y-0.5 right-0.5 w-0.5 rounded-full bg-white/80" />
-                        </div>
+                        {!productClipOnly && (
+                          <div
+                            className={`absolute inset-y-1 left-0 right-0 rounded-md ${
+                              active ? 'bg-sky-400' : 'bg-muted-foreground/20'
+                            } ${item.hidden ? 'opacity-40' : ''}`}
+                          >
+                            <span className="absolute inset-y-0.5 left-0.5 w-0.5 rounded-full bg-white/80" />
+                            <span className="absolute inset-y-0.5 right-0.5 w-0.5 rounded-full bg-white/80" />
+                          </div>
+                        )}
                       </div>
                     </div>
                   )
@@ -880,6 +902,12 @@ export function TimelinePanel({
             </div>
           )
         })}
+        {productClipOnly && (
+          <div className="pointer-events-none absolute left-[17rem] right-2 top-0 bottom-2 z-10">
+            {productTrack()}
+          </div>
+        )}
+        </div>
         </div>
       </div>
       <div className="flex w-14 shrink-0 flex-col items-stretch gap-1.5 border-l border-border/50 px-1 py-2">
