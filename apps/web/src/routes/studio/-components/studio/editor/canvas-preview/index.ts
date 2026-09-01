@@ -1,2 +1,2 @@
-export { CanvasPreview } from './CanvasPreview'
-export * from '../templates-engine'
+export * from "../templates-engine";
+export { CanvasPreview } from "./CanvasPreview";

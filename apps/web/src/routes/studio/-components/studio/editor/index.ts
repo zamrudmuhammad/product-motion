@@ -1,4 +1,5 @@
-export { LeftPanel } from './LeftPanel'
-export { CanvasPanel } from './CanvasPanel'
-export { RightPanel } from './RightPanel'
-export { TimelinePanel, clampDurationSec, type PreviewFps } from './TimelinePanel'
+export { CanvasPanel } from "./CanvasPanel";
+export { LeftPanel } from "./LeftPanel";
+export { RightPanel } from "./RightPanel";
+export { TimelinePanel } from "./TimelinePanel";
+export { clampDurationSec, type PreviewFps } from "./timeline-constants";

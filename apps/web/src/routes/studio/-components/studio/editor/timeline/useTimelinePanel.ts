@@ -1,0 +1,512 @@
+import type { PointerEvent as ReactPointerEvent } from "react";
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import {
+	animateLayoutFlip,
+	snapshotLayoutRows,
+	zoneElementAtPoint,
+} from "../layout-helpers";
+import {
+	addLayoutNode,
+	cardTopCountAfterMove,
+	defaultLayoutPlacement,
+	getItemZone,
+	itemsInZone,
+	moveLayoutItem,
+	removeLayoutNode,
+	toggleLayoutItemHidden,
+} from "../templates-engine/layout-items";
+import {
+	moveHoldBoundary,
+	setXfadeSec,
+	timelineTrack,
+} from "../templates-engine/product-timing";
+import type {
+	CanvasZone,
+	CopyItemId,
+	LayoutItemId,
+	ProductItemData,
+	TemplateElementLayout,
+} from "../templates-engine/types";
+import {
+	clampTimelineHeight,
+	getTimelineDefaultHeight,
+	readTimelineCollapsed,
+	readTimelineHeight,
+	resolveHighlightId,
+	writeTimelineCollapsed,
+	writeTimelineHeight,
+} from "../timeline-constants";
+
+export interface UseTimelinePanelProps {
+	currentTimeSec: number;
+	durationSec: number;
+	layoutConfig: TemplateElementLayout;
+	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
+	products: ProductItemData[];
+	onReplaceProducts: (products: ProductItemData[]) => void;
+	onSeek: (timeSec: number) => void;
+	onHoldDragStart?: () => void;
+	onHighlightCopy?: (id: CopyItemId | null) => void;
+}
+
+export function useTimelinePanel({
+	currentTimeSec,
+	durationSec,
+	layoutConfig,
+	onUpdateLayout,
+	products,
+	onReplaceProducts,
+	onSeek,
+	onHoldDragStart,
+	onHighlightCopy,
+}: UseTimelinePanelProps) {
+	const hasHydrated = useSyncExternalStore(
+		() => () => {},
+		() => true,
+		() => false,
+	);
+
+	const progressPercent = Math.min(
+		100,
+		Math.max(0, (currentTimeSec / durationSec) * 100),
+	);
+
+	const [addOpen, setAddOpen] = useState(false);
+	const [selectedId, setSelectedId] = useState<LayoutItemId | null>(null);
+	const [draggedLayoutItem, setDraggedLayoutItem] =
+		useState<LayoutItemId | null>(null);
+	const [openCopyId, setOpenCopyId] = useState<CopyItemId | null>(null);
+	const [focusedCopyId, setFocusedCopyId] = useState<CopyItemId | null>(null);
+	const [openExtraId, setOpenExtraId] = useState<
+		"logo" | "product_info" | "clipart_badge" | null
+	>(null);
+	const [productClipOnly, setProductClipOnly] = useState(true);
+	const [panelHeight, setPanelHeight] = useState(() =>
+		readTimelineHeight(getTimelineDefaultHeight(layoutConfig, productClipOnly)),
+	);
+	const [isCollapsed, setIsCollapsed] = useState(readTimelineCollapsed);
+	const [isResizing, setIsResizing] = useState(false);
+	const [xfadeMenuIndex, setXfadeMenuIndex] = useState<number | null>(null);
+
+	const addMenuRef = useRef<HTMLDivElement>(null);
+	const frameRef = useRef<HTMLDivElement>(null);
+	const clipRangeRef = useRef<HTMLDivElement>(null);
+	const resizeDragRef = useRef<{ bottom: number } | null>(null);
+	const holdDragRef = useRef<{
+		boundary: number;
+		mode: "start" | "end";
+	} | null>(null);
+	const footerRef = useRef<HTMLElement>(null);
+	const scrubbingRef = useRef(false);
+	const durationSecRef = useRef(durationSec);
+	const panelHeightRef = useRef(panelHeight);
+	const draggedLayoutItemRef = useRef<LayoutItemId | null>(null);
+	const productsRef = useRef(products);
+	const onReplaceProductsRef = useRef(onReplaceProducts);
+	const layoutConfigRef = useRef(layoutConfig);
+
+	useEffect(() => {
+		panelHeightRef.current = panelHeight;
+	}, [panelHeight]);
+
+	useEffect(() => {
+		durationSecRef.current = durationSec;
+	}, [durationSec]);
+
+	useEffect(() => {
+		productsRef.current = products;
+	}, [products]);
+
+	useEffect(() => {
+		onReplaceProductsRef.current = onReplaceProducts;
+	}, [onReplaceProducts]);
+
+	useEffect(() => {
+		if (!draggedLayoutItem) layoutConfigRef.current = layoutConfig;
+	}, [draggedLayoutItem, layoutConfig]);
+
+	const flipFirstRef = useRef<Map<string, { x: number; y: number }> | null>(
+		null,
+	);
+
+	const focusedCopyIdRef = useRef<CopyItemId | null>(focusedCopyId);
+	useEffect(() => {
+		focusedCopyIdRef.current = focusedCopyId;
+	}, [focusedCopyId]);
+
+	useEffect(() => () => onHighlightCopy?.(null), [onHighlightCopy]);
+
+	useEffect(() => {
+		if (!addOpen) return;
+		const onPointer = (event: PointerEvent) => {
+			if (addMenuRef.current?.contains(event.target as Node)) return;
+			setAddOpen(false);
+		};
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setAddOpen(false);
+		};
+		document.addEventListener("pointerdown", onPointer);
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("pointerdown", onPointer);
+			document.removeEventListener("keydown", onKey);
+		};
+	}, [addOpen]);
+
+	useEffect(() => {
+		writeTimelineCollapsed(isCollapsed);
+	}, [isCollapsed]);
+
+	useEffect(() => {
+		const onMove = (event: PointerEvent) => {
+			const drag = resizeDragRef.current;
+			if (!drag) return;
+			event.preventDefault();
+			setPanelHeight(clampTimelineHeight(drag.bottom - event.clientY));
+		};
+		const onUp = () => {
+			if (!resizeDragRef.current) return;
+			resizeDragRef.current = null;
+			setIsResizing(false);
+			writeTimelineHeight(panelHeightRef.current);
+		};
+		window.addEventListener("pointermove", onMove);
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onUp);
+		return () => {
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onUp);
+		};
+	}, []);
+
+	useEffect(() => {
+		const timeFromClientX = (clientX: number) => {
+			const el = clipRangeRef.current;
+			if (!el) return null;
+			const rect = el.getBoundingClientRect();
+			if (rect.width <= 0) return null;
+			const percent = Math.max(
+				0,
+				Math.min(1, (clientX - rect.left) / rect.width),
+			);
+			return percent * durationSecRef.current;
+		};
+		const onMove = (event: PointerEvent) => {
+			const drag = holdDragRef.current;
+			if (drag == null) return;
+			event.preventDefault();
+			const time = timeFromClientX(event.clientX);
+			if (time == null) return;
+			const n = productsRef.current.length;
+			const track = timelineTrack(productsRef.current, durationSecRef.current);
+			const xSpan =
+				drag.mode === "start" && drag.boundary > 0
+					? track.xfadeRanges[drag.boundary - 1].spanSec
+					: 0;
+			const targetBoundary =
+				drag.mode === "start" ? drag.boundary - 1 : drag.boundary;
+			if (targetBoundary < 0 || targetBoundary >= n - 1) return;
+			onReplaceProductsRef.current(
+				moveHoldBoundary(
+					productsRef.current,
+					durationSecRef.current,
+					targetBoundary,
+					time - xSpan,
+				),
+			);
+		};
+		const onUp = () => {
+			holdDragRef.current = null;
+		};
+		window.addEventListener("pointermove", onMove, { passive: false });
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onUp);
+		return () => {
+			window.removeEventListener("pointermove", onMove, {
+				passive: false,
+			} as EventListenerOptions);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onUp);
+		};
+	}, []);
+
+	useEffect(() => {
+		const seekFromClientX = (clientX: number) => {
+			const el = clipRangeRef.current;
+			if (!el) return;
+			const rect = el.getBoundingClientRect();
+			if (rect.width <= 0) return;
+			const percent = Math.max(
+				0,
+				Math.min(1, (clientX - rect.left) / rect.width),
+			);
+			onSeek(percent * durationSecRef.current);
+		};
+		const onMove = (event: PointerEvent) => {
+			if (!scrubbingRef.current) return;
+			seekFromClientX(event.clientX);
+		};
+		const onUp = () => {
+			scrubbingRef.current = false;
+		};
+		window.addEventListener("pointermove", onMove);
+		window.addEventListener("pointerup", onUp);
+		window.addEventListener("pointercancel", onUp);
+		return () => {
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("pointerup", onUp);
+			window.removeEventListener("pointercancel", onUp);
+		};
+	}, [onSeek]);
+
+	useLayoutEffect(() => {
+		const first = flipFirstRef.current;
+		if (!first) return;
+		animateLayoutFlip(frameRef.current, first, draggedLayoutItemRef.current);
+		flipFirstRef.current = null;
+	}, []);
+
+	const handleFocusCopy: (
+		value: CopyItemId | null | ((prev: CopyItemId | null) => CopyItemId | null),
+	) => void = (value) => {
+		const next =
+			typeof value === "function" ? value(focusedCopyIdRef.current) : value;
+		setFocusedCopyId(next);
+		onHighlightCopy?.(
+			resolveHighlightId(openCopyId, next, openExtraId, selectedId),
+		);
+	};
+
+	const selectTimelineItem = (id: LayoutItemId) => {
+		setOpenCopyId(null);
+		setOpenExtraId(null);
+		setFocusedCopyId(null);
+		setSelectedId(id);
+		onHighlightCopy?.(resolveHighlightId(null, null, null, id));
+	};
+
+	const toggleCopy = (id: CopyItemId) => {
+		setOpenExtraId(null);
+		setSelectedId(id);
+		const next = openCopyId === id ? null : id;
+		setOpenCopyId(next);
+		onHighlightCopy?.(resolveHighlightId(next, null, null, id));
+	};
+
+	const toggleExtra = (id: "logo" | "product_info" | "clipart_badge") => {
+		setOpenCopyId(null);
+		setSelectedId(id);
+		const next = openExtraId === id ? null : id;
+		setOpenExtraId(next);
+		onHighlightCopy?.(resolveHighlightId(null, null, next, id));
+	};
+
+	const hideLayoutItem = (itemId: LayoutItemId) => {
+		const layout = layoutConfigRef.current;
+		const next = toggleLayoutItemHidden(layout, itemId);
+		layoutConfigRef.current = { ...layout, ...next };
+		onUpdateLayout(next);
+	};
+
+	const addItem = (kind: "text" | "image") => {
+		const layout = layoutConfigRef.current;
+		const next = addLayoutNode(layout, kind, "product_card");
+		layoutConfigRef.current = { ...layout, ...next };
+		flipFirstRef.current = snapshotLayoutRows(frameRef.current);
+		onUpdateLayout(next);
+		setAddOpen(false);
+	};
+
+	const deleteItem = (itemId: LayoutItemId) => {
+		const layout = layoutConfigRef.current;
+		const next = removeLayoutNode(layout, itemId);
+		layoutConfigRef.current = { ...layout, ...next };
+		flipFirstRef.current = snapshotLayoutRows(frameRef.current);
+		onUpdateLayout(next);
+	};
+
+	const moveLayoutItemToPoint = (clientX: number, clientY: number) => {
+		const itemId = draggedLayoutItemRef.current;
+		if (!itemId) return;
+		const zoneEl = zoneElementAtPoint(frameRef.current, clientX, clientY);
+		if (!zoneEl) return;
+		const targetZone = zoneEl.dataset.layoutZone as CanvasZone;
+		const list = zoneEl.querySelector("[data-layout-list]");
+		const listRect = list?.getBoundingClientRect();
+		const rows = list
+			? Array.from(
+					list.querySelectorAll<HTMLElement>("[data-layout-row]"),
+				).filter((row) => row.dataset.layoutRow !== itemId)
+			: [];
+		let nextIndex = rows.length;
+		if (listRect && clientY < listRect.top) {
+			nextIndex = 0;
+		} else {
+			for (let i = 0; i < rows.length; i++) {
+				const rect = rows[i].getBoundingClientRect();
+				if (clientY < rect.top + rect.height / 2) {
+					nextIndex = i;
+					break;
+				}
+			}
+		}
+		const layout = layoutConfigRef.current;
+		const fromIndex = itemsInZone(layout, targetZone).findIndex(
+			(entry) => entry.id === itemId,
+		);
+		if (getItemZone(layout, itemId) === targetZone && fromIndex === nextIndex)
+			return;
+		const next = {
+			...moveLayoutItem(layout, itemId, targetZone, nextIndex),
+			cardTopCount: cardTopCountAfterMove(
+				layout,
+				itemId,
+				targetZone,
+				nextIndex,
+			),
+		};
+		layoutConfigRef.current = { ...layout, ...next };
+		flipFirstRef.current = snapshotLayoutRows(frameRef.current);
+		onUpdateLayout(next);
+	};
+
+	const handleLayoutPointerDown = (
+		event: ReactPointerEvent<HTMLButtonElement>,
+		itemId: LayoutItemId,
+	) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		frameRef.current?.setPointerCapture(event.pointerId);
+		draggedLayoutItemRef.current = itemId;
+		setDraggedLayoutItem(itemId);
+		selectTimelineItem(itemId);
+	};
+
+	const handleLayoutPointerMove = (
+		event: ReactPointerEvent<HTMLDivElement>,
+	) => {
+		if (!draggedLayoutItemRef.current) return;
+		moveLayoutItemToPoint(event.clientX, event.clientY);
+	};
+
+	const handleLayoutPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+		if (frameRef.current?.hasPointerCapture(event.pointerId)) {
+			frameRef.current.releasePointerCapture(event.pointerId);
+		}
+		draggedLayoutItemRef.current = null;
+		setDraggedLayoutItem(null);
+	};
+
+	const seekFromClientX = (clientX: number) => {
+		const el = clipRangeRef.current;
+		if (!el) return;
+		const rect = el.getBoundingClientRect();
+		if (rect.width <= 0) return;
+		const percent = Math.max(
+			0,
+			Math.min(1, (clientX - rect.left) / rect.width),
+		);
+		onSeek(percent * durationSec);
+	};
+
+	const handleScrubPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+		if (event.button !== 0) return;
+		if (holdDragRef.current != null) return;
+		event.preventDefault();
+		event.stopPropagation();
+		scrubbingRef.current = true;
+		seekFromClientX(event.clientX);
+		try {
+			event.currentTarget.setPointerCapture(event.pointerId);
+		} catch {
+			/* ignore */
+		}
+	};
+
+	const handleHoldPointerDown = (
+		event: ReactPointerEvent<HTMLButtonElement>,
+		boundaryIndex: number,
+		mode: "start" | "end",
+	) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		event.stopPropagation();
+		onHoldDragStart?.();
+		holdDragRef.current = { boundary: boundaryIndex, mode };
+		try {
+			event.currentTarget.setPointerCapture(event.pointerId);
+		} catch {
+			/* ignore */
+		}
+	};
+
+	const handleResizePointerDown = (
+		event: ReactPointerEvent<HTMLButtonElement>,
+	) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		event.stopPropagation();
+		const footer = footerRef.current;
+		if (!footer) return;
+		resizeDragRef.current = { bottom: footer.getBoundingClientRect().bottom };
+		setIsResizing(true);
+		setIsCollapsed(false);
+	};
+
+	const applyXfadeSec = (index: number, seconds: number) => {
+		onHoldDragStart?.();
+		onReplaceProducts(setXfadeSec(products, index, seconds));
+		setXfadeMenuIndex(null);
+	};
+
+	const handleResetLayout = () => {
+		flipFirstRef.current = snapshotLayoutRows(frameRef.current);
+		onUpdateLayout(defaultLayoutPlacement());
+	};
+
+	return {
+		hasHydrated,
+		progressPercent,
+		addOpen,
+		setAddOpen,
+		selectedId,
+		draggedLayoutItem,
+		openCopyId,
+		openExtraId,
+		focusedCopyId,
+		productClipOnly,
+		setProductClipOnly,
+		panelHeight,
+		isCollapsed,
+		setIsCollapsed,
+		isResizing,
+		xfadeMenuIndex,
+		setXfadeMenuIndex,
+		addMenuRef,
+		frameRef,
+		clipRangeRef,
+		footerRef,
+		handleFocusCopy,
+		selectTimelineItem,
+		toggleCopy,
+		toggleExtra,
+		hideLayoutItem,
+		addItem,
+		deleteItem,
+		handleLayoutPointerDown,
+		handleLayoutPointerMove,
+		handleLayoutPointerUp,
+		handleScrubPointerDown,
+		handleHoldPointerDown,
+		handleResizePointerDown,
+		applyXfadeSec,
+		handleResetLayout,
+	};
+}

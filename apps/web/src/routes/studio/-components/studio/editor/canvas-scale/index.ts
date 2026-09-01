@@ -1,1 +1,1 @@
-export { CanvasScaleControl } from './CanvasScaleControl'
+export { CanvasScaleControl } from "./CanvasScaleControl";

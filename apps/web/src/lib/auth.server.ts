@@ -1,5 +1,5 @@
-import { env } from 'cloudflare:workers'
+import { env } from "cloudflare:workers";
 
 export function getAuthApi() {
-  return env.AUTH_API
+	return env.AUTH_API;
 }
