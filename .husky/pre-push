@@ -1,0 +1,4 @@
+if git diff --name-only @{push} HEAD -- apps/web/src 2>/dev/null | grep -q .; then
+	echo "→ apps/web/src changed since last push, running react-doctor..."
+	npx react-doctor@latest --scope changed --project apps/web || exit 1
+fi

@@ -1,0 +1,6 @@
+pnpm exec lint-staged
+
+if git diff --cached --name-only | grep -q '^apps/web/'; then
+	echo "→ apps/web changed, running typecheck..."
+	pnpm --filter web run typecheck || exit 1
+fi

@@ -122,3 +122,27 @@ Key conventions all agents must follow when adding or editing UI components:
 - **Cursor**: buttons and `[role="button"]` use `cursor: pointer` (`--pointer` flag).
 - When adding new shadcn components, prefer `pnpm dlx shadcn@latest add <component>` from within the appropriate workspace and verify that the output matches the `radix-nova` style. If the CLI is unavailable, manually copy the `radix-nova` version from the shadcn registry.
 - When `packages/ui` adds a dependency that is used inside shared components (e.g. `radix-ui`), also add it to `apps/web/package.json` so Vite can resolve it from the app root. Always rerun `pnpm install` and restart `pnpm dev`.
+
+# React correctness & structure rules
+
+These apply everywhere in `apps/web`, not just the `studio/` editor. They are enforced by the pre-commit hook (see bottom) — fix the reported issue rather than bypassing the hook.
+
+## Must follow — these are correctness bugs, not style
+
+1. **No side effects during render.** Never assign to a ref's `.current`, call a state setter unconditionally, or mutate shared state in the render body — only inside event handlers, `useEffect`, or `useLayoutEffect`.
+2. **Guard browser-only globals.** Any use of `window`, `document`, `localStorage`, or `navigator` outside an event handler must be guarded (`typeof window !== "undefined"`) or done inside `useEffect`. This app is SSR'd via TanStack Start — an unguarded global crashes the server render, it does not just warn.
+3. **Version anything persisted to `localStorage`.** Key format `"<name>:v<N>"`. Bump `N` and handle/discard old shapes whenever the persisted data shape changes, so old saved data is ignored instead of crashing the app.
+4. **Notify a parent from the event that caused the change, not from an effect watching derived state.** Call the parent callback directly inside the handler that changes the value. Don't add a `useEffect` that fires a callback whenever some derived value changes — that adds extra render passes and is easy to accidentally loop.
+
+## Should follow — structure & quality
+
+5. **Split a component along concerns, not at a line-count trigger.** When a file mixes (a) state/coordination, (b) multiple visually distinct sections, and (c) reusable pure logic: keep coordination in the parent; move each visually distinct section into a sibling component inside a same-purpose subfolder (e.g. a `timeline/` folder next to `TimelinePanel.tsx`); move non-UI state logic into a `use<Name>.ts` hook in that folder; move pure helpers/constants/types into `*-helpers.ts` / `*-constants.ts` / `types.ts`. **Stop and reconsider instead of forcing it** if the extraction needs more than ~12 props to wire the child back to the parent — that's a sign to lift shared state into a hook/context instead, not to split harder.
+6. **One export shape per file: components only.** A file exporting a React component should not also export constants, pure functions, or types — move those to a sibling non-component file and import them. Mixed exports break Fast Refresh (forces a full reload instead of a hot-swap).
+7. **Every interactive control needs a programmatic name and keyboard support.** Icon-only buttons/inputs get `aria-label`; every `<label>` uses `htmlFor` matching the control's `id`; any `onClick` on a non-interactive element (`div`/`span`) also gets `role="button" tabIndex={0}` plus an `onKeyDown` for Enter/Space, or becomes a real `<button type="button">`.
+
+## Enforced automatically
+
+- **`.husky/pre-commit`** — fast, offline checks on every commit: `lint-staged` (Biome format + lint on staged `apps/web` files), then `tsc --noEmit` for `apps/web` if any `apps/web` file is staged.
+- **`.husky/pre-push`** — slower, network-dependent check before code leaves your machine: `react-doctor --scope changed` for `apps/web`, only when `apps/web/src` changed since the last push.
+
+A failing hook means one of the rules above was violated — fix it, don't skip the hook (`--no-verify`).

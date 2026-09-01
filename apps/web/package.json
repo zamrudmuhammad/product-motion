@@ -13,6 +13,7 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
+    "typecheck": "tsc --noEmit",
     "types": "wrangler types --no-include-runtime",
     "deploy": "pnpm run build && wrangler deploy"
   },
