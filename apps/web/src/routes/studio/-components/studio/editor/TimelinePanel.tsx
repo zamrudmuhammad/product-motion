@@ -58,6 +58,10 @@ export function TimelinePanel({
 	return (
 		<footer
 			ref={timeline.footerRef}
+			data-timeline="panel"
+			style={
+				timeline.isCollapsed ? undefined : { height: timeline.panelHeight }
+			}
 			className="relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-card select-none"
 		>
 			{timeline.isCollapsed ? (
@@ -76,19 +80,21 @@ export function TimelinePanel({
 				<>
 					<button
 						type="button"
+						data-timeline="resize-handle"
 						aria-label="Resize timeline"
 						onPointerDown={timeline.handleResizePointerDown}
 						className="absolute inset-x-0 top-0 z-30 flex h-2.5 touch-none cursor-ns-resize items-center justify-center border-0 bg-transparent p-0"
 					>
 						<span className="h-1 w-10 rounded-full bg-border/80" />
 					</button>
-					<div className="flex min-h-0 items-start">
+					<div className="flex h-full min-h-0">
 						<div
+							data-timeline="content"
 							className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-							style={{ height: timeline.panelHeight }}
 						>
 							<div
 								ref={timeline.clipRangeRef}
+								data-timeline="track"
 								className="pointer-events-none absolute inset-y-0 z-20"
 								style={{ left: "17rem", right: "0.5rem" }}
 							>
@@ -126,6 +132,7 @@ export function TimelinePanel({
 
 							<div
 								ref={timeline.frameRef}
+								data-timeline="zones-scroll"
 								onPointerMove={timeline.handleLayoutPointerMove}
 								onPointerUp={timeline.handleLayoutPointerUp}
 								onPointerCancel={timeline.handleLayoutPointerUp}

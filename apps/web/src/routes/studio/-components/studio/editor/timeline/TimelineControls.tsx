@@ -42,7 +42,10 @@ export function TimelineControls({
 	};
 
 	return (
-		<div className="flex w-14 shrink-0 flex-col items-stretch gap-1.5 border-l border-border/50 px-1 py-2">
+		<div
+			data-timeline="controls"
+			className="flex w-14 shrink-0 flex-col items-stretch gap-1.5 border-l border-border/50 px-1 py-2"
+		>
 			<button
 				type="button"
 				onClick={() => setIsCollapsed((prev) => !prev)}
