@@ -142,7 +142,7 @@ These apply everywhere in `apps/web`, not just the `studio/` editor. They are en
 
 ## Enforced automatically
 
-- **`.husky/pre-commit`** — fast, offline checks on every commit: `lint-staged` (Biome format + lint on staged `apps/web` files), then `tsc --noEmit` for `apps/web` if any `apps/web` file is staged.
+- **`.husky/pre-commit`** — fast, offline checks on every commit: `lint-staged` (Biome format + lint on staged `apps/web/src` files), then `tsc --noEmit` for `apps/web` if any `apps/web` file is staged.
 - **`.husky/pre-push`** — slower, network-dependent check before code leaves your machine: `react-doctor --scope changed` for `apps/web`, only when `apps/web/src` changed since the last push.
 
 A failing hook means one of the rules above was violated — fix it, don't skip the hook (`--no-verify`).
