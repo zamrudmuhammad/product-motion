@@ -55,6 +55,8 @@ export function TimelinePanel({
 		onHighlightCopy,
 	});
 
+	// Resize hanya mengubah tinggi footer (TimelinePanel). div content mengisi via h-full CSS;
+	// TimelineControls items-start sehingga tidak stretch mengikuti panel.
 	return (
 		<footer
 			ref={timeline.footerRef}
@@ -87,10 +89,10 @@ export function TimelinePanel({
 					>
 						<span className="h-1 w-10 rounded-full bg-border/80" />
 					</button>
-					<div className="flex h-full min-h-0">
+					<div className="flex h-full min-h-0 items-start">
 						<div
 							data-timeline="content"
-							className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+							className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
 						>
 							<div
 								ref={timeline.clipRangeRef}

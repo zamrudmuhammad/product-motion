@@ -492,6 +492,8 @@ export function useTimelinePanel({
 		}
 	};
 
+	// Resize handler hanya mengubah panelHeight (tinggi footer TimelinePanel).
+	// Tidak langsung menyentuh div content atau TimelineControls.
 	const handleResizePointerDown = (
 		event: ReactPointerEvent<HTMLButtonElement>,
 	) => {
