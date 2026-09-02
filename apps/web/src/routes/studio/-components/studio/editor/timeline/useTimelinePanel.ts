@@ -5,10 +5,10 @@ import {
 	useLayoutEffect,
 	useRef,
 	useState,
-	useSyncExternalStore,
 } from "react";
 import {
 	animateLayoutFlip,
+	LAYOUT_ZONES,
 	snapshotLayoutRows,
 	zoneElementAtPoint,
 } from "../layout-helpers";
@@ -67,12 +67,6 @@ export function useTimelinePanel({
 	onHoldDragStart,
 	onHighlightCopy,
 }: UseTimelinePanelProps) {
-	const hasHydrated = useSyncExternalStore(
-		() => () => {},
-		() => true,
-		() => false,
-	);
-
 	const progressPercent = Math.min(
 		100,
 		Math.max(0, (currentTimeSec / durationSec) * 100),
@@ -91,8 +85,43 @@ export function useTimelinePanel({
 	const [panelHeight, setPanelHeight] = useState(() =>
 		readTimelineHeight(getTimelineDefaultHeight(layoutConfig, productClipOnly)),
 	);
+	const [productClipRect, setProductClipRect] = useState<{
+		top: number;
+		height: number;
+	} | null>(null);
+	const heightKey =
+		LAYOUT_ZONES.map((zone) => itemsInZone(layoutConfig, zone.id).length).join(
+			"-",
+		) + (productClipOnly ? "p" : "i");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: heightKey drives re-measurement when zone content changes
+	useLayoutEffect(() => {
+		if (!footerRef.current) return;
+		const footerZone = footerRef.current.querySelector(
+			'[data-layout-zone="footer"]',
+		) as HTMLElement | null;
+		if (footerZone) {
+			const footerRect = footerRef.current.getBoundingClientRect();
+			const zoneRect = footerZone.getBoundingClientRect();
+			const footerBottom = zoneRect.bottom - footerRect.top + 8;
+			const next = clampTimelineHeight(footerBottom);
+			setPanelHeight((prev) => (next > prev + 4 ? next : prev));
+		}
+
+		if (frameRef.current) {
+			const footerZone = frameRef.current.querySelector(
+				'[data-layout-zone="footer"]',
+			) as HTMLElement | null;
+			if (footerZone) {
+				const frameRect = frameRef.current.getBoundingClientRect();
+				const footerZoneRect = footerZone.getBoundingClientRect();
+				setProductClipRect({
+					top: 0,
+					height: footerZoneRect.bottom - frameRect.top,
+				});
+			}
+		}
+	}, [heightKey]);
 	const [isCollapsed, setIsCollapsed] = useState(readTimelineCollapsed);
-	const [isResizing, setIsResizing] = useState(false);
 	const [xfadeMenuIndex, setXfadeMenuIndex] = useState<number | null>(null);
 
 	const addMenuRef = useRef<HTMLDivElement>(null);
@@ -178,7 +207,6 @@ export function useTimelinePanel({
 		const onUp = () => {
 			if (!resizeDragRef.current) return;
 			resizeDragRef.current = null;
-			setIsResizing(false);
 			writeTimelineHeight(panelHeightRef.current);
 		};
 		window.addEventListener("pointermove", onMove);
@@ -473,8 +501,6 @@ export function useTimelinePanel({
 		const footer = footerRef.current;
 		if (!footer) return;
 		resizeDragRef.current = { bottom: footer.getBoundingClientRect().bottom };
-		setIsResizing(true);
-		setIsCollapsed(false);
 	};
 
 	const applyXfadeSec = (index: number, seconds: number) => {
@@ -489,7 +515,6 @@ export function useTimelinePanel({
 	};
 
 	return {
-		hasHydrated,
 		progressPercent,
 		addOpen,
 		setAddOpen,
@@ -501,9 +526,9 @@ export function useTimelinePanel({
 		productClipOnly,
 		setProductClipOnly,
 		panelHeight,
+		productClipRect,
 		isCollapsed,
 		setIsCollapsed,
-		isResizing,
 		xfadeMenuIndex,
 		setXfadeMenuIndex,
 		addMenuRef,

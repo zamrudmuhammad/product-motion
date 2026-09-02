@@ -38,26 +38,6 @@ export function clampTimelineHeight(
 	return Math.min(TIMELINE_H_MAX, Math.max(TIMELINE_H_MIN, Math.round(value)));
 }
 
-export function getTimelineDefaultHeight(
-	layoutConfig: TemplateElementLayout,
-	productClipOnly: boolean,
-) {
-	const topH = 36;
-	const productTrackH = productClipOnly ? 0 : 38;
-	const rowH = 22;
-	const zoneGap = 6;
-	const lastZoneExtra = 0;
-	const layoutRowCount = LAYOUT_ZONES.reduce(
-		(sum: number, zone: { id: CanvasZone; label: string }) =>
-			sum + itemsInZone(layoutConfig, zone.id).length,
-		0,
-	);
-	const zonesH =
-		layoutRowCount * rowH +
-		Math.max(0, (LAYOUT_ZONES.length - 1) * zoneGap + lastZoneExtra);
-	return clampTimelineHeight(topH + productTrackH + zonesH);
-}
-
 export function readTimelineHeight(fallback = TIMELINE_H_DEFAULT) {
 	try {
 		const raw = localStorage.getItem(TIMELINE_H_KEY);
@@ -66,6 +46,40 @@ export function readTimelineHeight(fallback = TIMELINE_H_DEFAULT) {
 	} catch {
 		return fallback;
 	}
+}
+
+export function writeTimelineHeight(value: number) {
+	try {
+		localStorage.setItem(TIMELINE_H_KEY, String(value));
+	} catch {
+		/* ignore */
+	}
+}
+
+export function getTimelineDefaultHeight(
+	layoutConfig: TemplateElementLayout,
+	productClipOnly: boolean,
+) {
+	const topH = 36;
+	const productTrackH = productClipOnly ? 0 : 38;
+	const rowH = 20;
+	const zoneLabelH = 24;
+	const zoneGap = 6;
+	const lastZonePadding = 8;
+	const lastZoneExtra = 8;
+	const lastIndex = LAYOUT_ZONES.length - 1;
+	const zonesH =
+		LAYOUT_ZONES.reduce(
+			(sum: number, zone: { id: CanvasZone; label: string }, index: number) =>
+				sum +
+				Math.max(
+					itemsInZone(layoutConfig, zone.id).length * rowH +
+						(index === lastIndex ? lastZonePadding : 0),
+					zoneLabelH,
+				),
+			0,
+		) + Math.max(0, lastIndex * zoneGap + lastZoneExtra);
+	return clampTimelineHeight(topH + productTrackH + zonesH + 8);
 }
 
 export function readTimelineCollapsed() {
@@ -79,14 +93,6 @@ export function readTimelineCollapsed() {
 export function writeTimelineCollapsed(value: boolean) {
 	try {
 		localStorage.setItem(TIMELINE_COLLAPSED_KEY, String(value));
-	} catch {
-		/* ignore */
-	}
-}
-
-export function writeTimelineHeight(value: number) {
-	try {
-		localStorage.setItem(TIMELINE_H_KEY, String(value));
 	} catch {
 		/* ignore */
 	}

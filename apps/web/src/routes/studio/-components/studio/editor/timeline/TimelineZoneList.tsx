@@ -1,4 +1,12 @@
-import { DotsSixVertical, Eye, EyeSlash, Trash } from "@phosphor-icons/react";
+import {
+	AlignBottom,
+	DotsSixVertical,
+	Eye,
+	EyeSlash,
+	SquaresFour,
+	TextH,
+	Trash,
+} from "@phosphor-icons/react";
 import type { PointerEvent, RefObject } from "react";
 import { LayoutRowEditor } from "../LayoutOrganizer";
 import { LAYOUT_ZONES } from "../layout-helpers";
@@ -62,22 +70,46 @@ export function TimelineZoneList({
 }: TimelineZoneListProps) {
 	return (
 		<>
-			{LAYOUT_ZONES.map((zone) => {
+			{LAYOUT_ZONES.map((zone, zoneIndex) => {
 				const items = itemsInZone(layoutConfig, zone.id as CanvasZone);
+				const isLastZone = zoneIndex === LAYOUT_ZONES.length - 1;
 				return (
 					<div
 						key={zone.id}
 						data-layout-zone={zone.id}
-						className="relative mx-2 mb-1.5 flex overflow-hidden rounded-lg border border-border/50 last:mb-2"
+						className={`relative mx-2 mb-1.5 flex overflow-hidden last:mb-2 ${
+							productClipOnly ? "" : "rounded-lg border border-border/50"
+						}`}
 					>
+						{productClipOnly && (
+							<div
+								aria-hidden
+								className="pointer-events-none absolute inset-y-0 left-0 w-64 rounded-l-lg rounded-r-md border border-border/50"
+							/>
+						)}
 						<div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-1">
-							<span className="text-center text-[8px] font-semibold uppercase leading-tight tracking-wide text-muted-foreground">
-								{zone.label}
-							</span>
+							{zone.id === "header" ? (
+								<TextH
+									className="size-4 text-muted-foreground"
+									aria-label={zone.label}
+								/>
+							) : zone.id === "product_card" ? (
+								<SquaresFour
+									className="size-4 text-muted-foreground"
+									aria-label={zone.label}
+								/>
+							) : (
+								<AlignBottom
+									className="size-4 text-muted-foreground"
+									aria-label={zone.label}
+								/>
+							)}
 						</div>
 						<div
 							data-layout-list
-							className="relative min-w-0 min-h-0 flex-1 divide-y divide-border/30"
+							className={`relative min-w-0 min-h-0 flex-1 divide-y divide-border/30 ${
+								isLastZone ? "pb-2" : ""
+							}`}
 						>
 							{items.map((item) => {
 								const Icon = kindIcon(item.kind);

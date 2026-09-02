@@ -1,8 +1,10 @@
 import {
 	ArrowClockwise,
 	Image as ImageIcon,
+	ListDashes,
 	Plus,
 	TextT,
+	TShirt,
 } from "@phosphor-icons/react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
@@ -59,14 +61,20 @@ export function TimelineHeader({
 				<button
 					type="button"
 					onClick={() => setProductClipOnly((prev) => !prev)}
-					className={`inline-flex h-7 items-center rounded-md border border-border/60 px-2 text-[11px] font-medium transition-colors ${
+					className={`inline-flex h-7 items-center justify-center rounded-md border border-border/60 px-2 text-[11px] font-medium transition-colors ${
 						productClipOnly
 							? "bg-white text-foreground shadow-xs"
 							: "bg-muted/50 text-foreground hover:bg-muted"
 					}`}
 					aria-pressed={productClipOnly}
+					aria-label={productClipOnly ? "Product clip" : "Item layout"}
+					title={productClipOnly ? "Product clip" : "Item layout"}
 				>
-					{productClipOnly ? "Produk" : "Item"}
+					{productClipOnly ? (
+						<TShirt className="size-3.5" />
+					) : (
+						<ListDashes className="size-3.5" />
+					)}
 				</button>
 				<button
 					type="button"
