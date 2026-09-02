@@ -70,9 +70,8 @@ export function TimelineZoneList({
 }: TimelineZoneListProps) {
 	return (
 		<>
-			{LAYOUT_ZONES.map((zone, zoneIndex) => {
+			{LAYOUT_ZONES.map((zone) => {
 				const items = itemsInZone(layoutConfig, zone.id as CanvasZone);
-				const isLastZone = zoneIndex === LAYOUT_ZONES.length - 1;
 				return (
 					<div
 						key={zone.id}
@@ -87,7 +86,7 @@ export function TimelineZoneList({
 								className="pointer-events-none absolute inset-y-0 left-0 w-64 rounded-l-lg rounded-r-md border border-border/50"
 							/>
 						)}
-						<div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-1">
+						<div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-0.5">
 							{zone.id === "header" ? (
 								<TextH
 									className="size-4 text-muted-foreground"
@@ -107,9 +106,7 @@ export function TimelineZoneList({
 						</div>
 						<div
 							data-layout-list
-							className={`relative min-w-0 min-h-0 flex-1 divide-y divide-border/30 ${
-								isLastZone ? "pb-2" : ""
-							}`}
+							className="relative min-w-0 min-h-0 flex-1 divide-y divide-border/30"
 						>
 							{items.map((item) => {
 								const Icon = kindIcon(item.kind);

@@ -63,20 +63,15 @@ export function getTimelineDefaultHeight(
 	const topH = 36;
 	const productTrackH = productClipOnly ? 0 : 38;
 	const rowH = 20;
-	const zoneLabelH = 24;
+	const zoneLabelH = 20;
 	const zoneGap = 6;
-	const lastZonePadding = 8;
 	const lastZoneExtra = 8;
 	const lastIndex = LAYOUT_ZONES.length - 1;
 	const zonesH =
 		LAYOUT_ZONES.reduce(
-			(sum: number, zone: { id: CanvasZone; label: string }, index: number) =>
+			(sum: number, zone: { id: CanvasZone; label: string }) =>
 				sum +
-				Math.max(
-					itemsInZone(layoutConfig, zone.id).length * rowH +
-						(index === lastIndex ? lastZonePadding : 0),
-					zoneLabelH,
-				),
+				Math.max(itemsInZone(layoutConfig, zone.id).length * rowH, zoneLabelH),
 			0,
 		) + Math.max(0, lastIndex * zoneGap + lastZoneExtra);
 	return clampTimelineHeight(topH + productTrackH + zonesH + 8);
