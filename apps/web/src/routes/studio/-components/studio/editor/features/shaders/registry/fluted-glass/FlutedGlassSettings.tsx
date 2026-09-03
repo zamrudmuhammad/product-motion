@@ -82,15 +82,6 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				onChange={(v) => onChange({ curvature: v })}
 			/>
 			<Slider
-				label="Distortion"
-				value={value.distortion ?? 0.11}
-				min={0.0}
-				max={0.5}
-				step={0.01}
-				format={(v) => v.toFixed(2)}
-				onChange={(v) => onChange({ distortion: v })}
-			/>
-			<Slider
 				label="Blur"
 				value={value.blur ?? 0}
 				min={0.0}
@@ -98,6 +89,15 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				step={0.05}
 				format={(v) => v.toFixed(2)}
 				onChange={(v) => onChange({ blur: v })}
+			/>
+			<Slider
+				label="Sheen"
+				value={value.sheen ?? 0.35}
+				min={0.0}
+				max={1.0}
+				step={0.05}
+				format={(v) => `${Math.round(v * 100)}%`}
+				onChange={(v) => onChange({ sheen: v })}
 			/>
 		</div>
 	);

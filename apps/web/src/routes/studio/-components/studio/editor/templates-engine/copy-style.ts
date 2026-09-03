@@ -143,14 +143,36 @@ export const COPY_STYLE_DEFAULTS: Record<string, Required<CopyStyle>> = {
 		backgroundColor: "",
 		display: "text",
 	},
+	product_price: {
+		fontFamily: "DM Sans Variable, sans-serif",
+		fontWeight: 700,
+		fontSize: 12,
+		lineHeight: "auto",
+		letterSpacingPct: 0,
+		align: "auto",
+		placement: "auto",
+		colSpan: 2,
+		stackRow: 0,
+		valign: "top",
+		decoration: "none",
+		textCase: "none",
+		color: "#000000",
+		backgroundColor: "",
+		display: "text",
+	},
 };
+
+function isProductInfoField(id: CopyItemId): boolean {
+	return (
+		id === "product_headline" || id === "product_desc" || id === "product_price"
+	);
+}
 
 export function templateAlign(
 	id: CopyItemId,
 	layout?: TemplateElementLayout,
 ): Exclude<CopyAlign, "auto"> {
-	const layoutId =
-		id === "product_headline" || id === "product_desc" ? "product_info" : id;
+	const layoutId = isProductInfoField(id) ? "product_info" : id;
 	const node = getLayoutNode(layout, layoutId);
 	const zone =
 		node?.zone ?? (layout ? getItemZone(layout, layoutId) : "header");
@@ -173,8 +195,7 @@ export function templateColSpan(
 	id: CopyItemId,
 	layout?: TemplateElementLayout,
 ): 1 | 2 | 3 {
-	const layoutId =
-		id === "product_headline" || id === "product_desc" ? "product_info" : id;
+	const layoutId = isProductInfoField(id) ? "product_info" : id;
 	const kind = getLayoutNode(layout, layoutId)?.kind ?? layoutId;
 	if (kind === "title") return 3;
 	if (
@@ -212,7 +233,7 @@ export function resolveCopyStyle(
 	const merged = { ...base, ...layout?.copyStyles?.[id] };
 	if (!merged.placement || merged.placement === "auto") {
 		const headPlace =
-			id === "product_desc"
+			id === "product_desc" || id === "product_price"
 				? layout?.copyStyles?.product_headline?.placement
 				: undefined;
 		merged.placement =
@@ -284,18 +305,20 @@ export function formatCopyText(text: string, textCase: CopyCase = "none") {
 export function productTypeInherit(
 	zone: CanvasZone,
 ): Record<
-	"product_headline" | "product_desc",
+	"product_headline" | "product_desc" | "product_price",
 	{ fontWeight: number; fontSize: number; color: string }
 > {
 	if (zone === "product_card") {
 		return {
 			product_headline: { fontWeight: 700, fontSize: 11, color: "#000000" },
 			product_desc: { fontWeight: 500, fontSize: 12, color: "#525252" },
+			product_price: { fontWeight: 700, fontSize: 12, color: "#000000" },
 		};
 	}
 	return {
 		product_headline: { fontWeight: 700, fontSize: 16, color: "#FFFFFF" },
 		product_desc: { fontWeight: 500, fontSize: 14, color: "#CCCCCC" },
+		product_price: { fontWeight: 700, fontSize: 14, color: "#FFFFFF" },
 	};
 }
 

@@ -26,7 +26,8 @@ function isHighlighted(
 	return (
 		itemId === "product_info" &&
 		(highlightedCopyId === "product_headline" ||
-			highlightedCopyId === "product_desc")
+			highlightedCopyId === "product_desc" ||
+			highlightedCopyId === "product_price")
 	);
 }
 

@@ -80,8 +80,11 @@ export function useTimelinePanel({
 		"logo" | "product_info" | "clipart_badge" | null
 	>(null);
 	const [productClipOnly, setProductClipOnly] = useState(true);
+	// SSR-safe default only; localStorage is synced in on client after mount below
+	// (reading it here would make the client's first render diverge from the
+	// server-rendered HTML and trigger a hydration mismatch).
 	const [panelHeight, setPanelHeight] = useState(() =>
-		readTimelineHeight(getTimelineDefaultHeight(layoutConfig, productClipOnly)),
+		getTimelineDefaultHeight(layoutConfig, productClipOnly),
 	);
 	const [productClipRect, setProductClipRect] = useState<{
 		top: number;
@@ -119,7 +122,8 @@ export function useTimelinePanel({
 			}
 		}
 	}, [heightKey]);
-	const [isCollapsed, setIsCollapsed] = useState(readTimelineCollapsed);
+	// SSR-safe default; synced from localStorage on client after mount below.
+	const [isCollapsed, setIsCollapsed] = useState(false);
 	const [xfadeMenuIndex, setXfadeMenuIndex] = useState<number | null>(null);
 
 	const addMenuRef = useRef<HTMLDivElement>(null);
@@ -194,6 +198,11 @@ export function useTimelinePanel({
 	useEffect(() => {
 		writeTimelineCollapsed(isCollapsed);
 	}, [isCollapsed]);
+
+	useEffect(() => {
+		setIsCollapsed(readTimelineCollapsed());
+		setPanelHeight((prev) => readTimelineHeight(prev));
+	}, []);
 
 	useEffect(() => {
 		const onMove = (event: PointerEvent) => {

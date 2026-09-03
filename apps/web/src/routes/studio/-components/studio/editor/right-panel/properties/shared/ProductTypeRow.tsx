@@ -1,3 +1,4 @@
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 import type { TemplateElementLayout } from "../../../templates-engine";
 import {
 	COPY_SIZE_OPTIONS,
@@ -12,14 +13,24 @@ export function ProductTypeRow({
 	onUpdateLayout,
 	showColor = true,
 	showReset = true,
+	hidden,
+	onToggleHidden,
 }: {
 	label: string;
-	id: "product_headline" | "product_desc" | "clipart_badge" | "logo";
+	id:
+		| "product_headline"
+		| "product_desc"
+		| "product_price"
+		| "clipart_badge"
+		| "logo";
 	layoutConfig: TemplateElementLayout;
 	inherit: { fontWeight: number; fontSize: number; color: string };
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 	showColor?: boolean;
 	showReset?: boolean;
+	/** When passed together with onToggleHidden, shows a show/hide eye toggle in the row header. */
+	hidden?: boolean;
+	onToggleHidden?: () => void;
 }) {
 	const saved = layoutConfig.copyStyles?.[id];
 	const value = { ...inherit, ...saved };
@@ -49,16 +60,38 @@ export function ProductTypeRow({
 				<span className="text-[10px] font-semibold text-muted-foreground">
 					{label}
 				</span>
-				{showReset && (
-					<button
-						type="button"
-						onClick={reset}
-						disabled={!saved}
-						className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
-					>
-						Reset
-					</button>
-				)}
+				<div className="flex items-center gap-2">
+					{onToggleHidden && (
+						<button
+							type="button"
+							onClick={onToggleHidden}
+							className={`inline-flex size-5 shrink-0 items-center justify-center rounded-sm ${
+								hidden
+									? "text-rose-400"
+									: "text-muted-foreground hover:text-foreground"
+							}`}
+							aria-label={
+								hidden ? `Tampilkan ${label}` : `Sembunyikan ${label}`
+							}
+						>
+							{hidden ? (
+								<EyeSlash className="size-3.5" />
+							) : (
+								<Eye className="size-3.5" />
+							)}
+						</button>
+					)}
+					{showReset && (
+						<button
+							type="button"
+							onClick={reset}
+							disabled={!saved}
+							className="text-[10px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-30"
+						>
+							Reset
+						</button>
+					)}
+				</div>
 			</div>
 			<div
 				className={`grid gap-1 ${showColor ? "grid-cols-[1fr_44px_28px]" : "grid-cols-[1fr_44px]"}`}

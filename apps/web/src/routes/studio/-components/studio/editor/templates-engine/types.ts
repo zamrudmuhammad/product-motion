@@ -156,6 +156,14 @@ export interface TemplateElementLayout {
 	cardPreset?: CardPreset;
 	/** Overall scale of all canvas item groups. 1 = 100%. */
 	contentScale?: number;
+	/** ISO 4217 code applied to every product price. Unset = DEFAULT_CURRENCY (see currency.ts). */
+	currency?: string;
+	/** Per-field visibility inside the Produk Info block. Unset/false = shown. */
+	productInfoHidden?: {
+		headline?: boolean;
+		description?: boolean;
+		price?: boolean;
+	};
 	layoutOrder?: LayoutItemId[];
 	/** How many Card items overlay the product photo (not the footer bar). Unset = items before first Produk Info / CTA. Logo/badge/image always overlay when in Card. */
 	cardTopCount?: number;
@@ -167,6 +175,8 @@ export interface ProductItemData {
 	headline: string;
 	description: string;
 	image?: string;
+	/** Raw numeric amount in the document's `currency` (see TemplateElementLayout.currency). Unset = no price shown. */
+	price?: number;
 	badge?: ProductBadge;
 	/** Relative hold on the timeline. Unset = 1 (equal share). */
 	holdWeight?: number;

@@ -109,7 +109,7 @@ export function resolveHighlightId(
 		openCopyId ??
 		focusedCopyId ??
 		(openExtraId === "product_info"
-			? "product_headline"
+			? "product_info"
 			: openExtraId === "clipart_badge"
 				? "clipart_badge"
 				: openExtraId === "logo"

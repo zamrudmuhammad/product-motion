@@ -44,9 +44,9 @@ export const SHADER_REGISTRY: Record<string, ShaderModule> = {
 			u_time: { t: "f", v: t },
 			u_size: { t: "f", v: num(p.size, 8) },
 			u_curvature: { t: "f", v: num(p.curvature, 1.4) },
-			u_distortion: { t: "f", v: num(p.distortion, 0.11) },
 			u_blur: { t: "f", v: num(p.blur, 0) },
 			u_lensMode: { t: "i", v: p.lensMode === "cosine" ? 0 : 1 },
+			u_sheen: { t: "f", v: num(p.sheen, 0.35) },
 		}),
 	},
 };

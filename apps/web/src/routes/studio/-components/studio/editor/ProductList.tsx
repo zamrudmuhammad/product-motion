@@ -158,6 +158,23 @@ export function ProductList({
 									aria-label="Description"
 									className="w-full bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
 								/>
+								<input
+									type="number"
+									min={0}
+									step={1000}
+									value={item.price ?? ""}
+									onChange={(e) =>
+										onUpdateProduct(item.id, {
+											price:
+												e.target.value === ""
+													? undefined
+													: Number(e.target.value),
+										})
+									}
+									placeholder="Price"
+									aria-label="Price"
+									className="w-full bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
+								/>
 							</div>
 
 							<div className="flex shrink-0 items-center">

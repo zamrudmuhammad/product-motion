@@ -41,7 +41,8 @@ export function CanvasItem({
 		highlightedCopyId === id ||
 		(id === "product_info" &&
 			(highlightedCopyId === "product_headline" ||
-				highlightedCopyId === "product_desc"));
+				highlightedCopyId === "product_desc" ||
+				highlightedCopyId === "product_price"));
 	return (
 		<div
 			data-canvas-item={id}

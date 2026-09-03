@@ -13,35 +13,10 @@ import {
 } from "../canvas-engine";
 import { shouldShowBrandLogo } from "../layout-items";
 import { productSlotAt } from "../product-timing";
-import type {
-	ProductItemData,
-	TemplateElementLayout,
-	TemplateProps,
-} from "../types";
+import { SAMPLE_PRODUCTS } from "../sample-products";
+import type { TemplateElementLayout, TemplateProps } from "../types";
 
-const DEFAULT_PRODUCTS: ProductItemData[] = [
-	{
-		id: "p1",
-		headline: "WHAT HAPPENED TO GOD",
-		description: '"Mazisme" Beanie',
-		image:
-			"https://images.unsplash.com/photo-1576871337632-b9aef4c17ab9?w=400&q=80",
-	},
-	{
-		id: "p2",
-		headline: "NIKE",
-		description: "Air Max 95 OG - Black/Neon",
-		image:
-			"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80",
-	},
-	{
-		id: "p3",
-		headline: "UNDERCOVER",
-		description: "Life Crisis Teddy Plush",
-		image:
-			"https://images.unsplash.com/photo-1559563458-527698bf5295?w=400&q=80",
-	},
-];
+const DEFAULT_PRODUCTS = SAMPLE_PRODUCTS.slice(0, 3);
 
 const DEFAULT_LAYOUT: TemplateElementLayout = {
 	slots: {
