@@ -1,67 +1,45 @@
 import { StudioSidebar } from "./common/StudioSidebar";
-import { CanvasPanel } from "./editor/CanvasPanel";
-import { LeftPanel } from "./editor/LeftPanel";
-import { RightPanel } from "./editor/RightPanel";
-import { TimelinePanel } from "./editor/TimelinePanel";
+import {
+	CanvasPanel,
+	LeftPanel,
+	RightPanel,
+	TimelinePanel,
+	useEditorState,
+	usePlayback,
+} from "./editor";
+import { TEMPLATE_REGISTRY } from "./editor/templates-engine";
 import { FeedbackView } from "./feedback/FeedbackView";
 import { OverviewView } from "./overview/OverviewView";
-import { ProjectsView } from "./projects/ProjectsView";
+import { ProjectsView } from "./projects";
 import { StudioHeaderRight, StudioHeaderUndoRedo } from "./StudioHeader";
-import { useStudioState } from "./useStudioState";
+import { useStudioKeyboardShortcuts } from "./useStudioKeyboardShortcuts";
+import { useStudioShellTabs } from "./useStudioShellTabs";
+
+const INITIAL_DURATION_SEC = TEMPLATE_REGISTRY["shuffle-one"]?.durationSec ?? 6;
 
 export function StudioPage() {
-	const {
-		activeTab,
-		activeTemplateId,
-		products,
-		layoutConfig,
-		backgroundStyle,
-		baseBackground,
-		backgroundShader,
-		highlightedCopyId,
-		currentTimeSec,
-		isPlaying,
-		previewFps,
-		durationSec,
-		aspectRatio,
-		canUndo,
-		canRedo,
+	const { activeTab, displayTab, fadeState, handleSelectTab } =
+		useStudioShellTabs();
+	const playback = usePlayback(INITIAL_DURATION_SEC);
+	const editor = useEditorState({ applyDuration: playback.applyDuration });
+	useStudioKeyboardShortcuts({
+		undo: editor.undo,
+		redo: editor.redo,
 		displayTab,
-		fadeState,
-		undo,
-		redo,
-		commitHistory,
-		handleSelectTab,
-		handleSelectTemplate,
-		handleUpdateProduct,
-		handleAddProduct,
-		handleDeleteProduct,
-		handleReorderProducts,
-		handleResetProducts,
-		handleUpdateLayout,
-		handleBackgroundChange,
-		handleBaseBackgroundChange,
-		handleBackgroundShaderChange,
-		handleAspectRatioChange,
-		handleTogglePlay,
-		handleSeek,
-		handlePreviewFpsChange,
-		handleDurationChange,
-		handleReplaceProducts,
-		handleHighlightCopy,
-	} = useStudioState();
+		onTogglePlay: playback.handleTogglePlay,
+	});
 
 	return (
 		<div className="flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden bg-[#eeeeee]">
 			<StudioHeaderUndoRedo
-				canUndo={canUndo}
-				canRedo={canRedo}
-				onUndo={undo}
-				onRedo={redo}
+				canUndo={editor.canUndo}
+				canRedo={editor.canRedo}
+				onUndo={editor.undo}
+				onRedo={editor.redo}
 			/>
 			<StudioHeaderRight
-				value={aspectRatio}
-				onChange={handleAspectRatioChange}
+				value={editor.aspectRatio}
+				onChange={editor.handleAspectRatioChange}
 			/>
 			<StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
 			<div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 pb-[1.375rem]">
@@ -75,43 +53,43 @@ export function StudioPage() {
 					{displayTab === "editor" ? (
 						<div className="flex min-h-0 flex-1 gap-2.5 overflow-hidden pl-2.5">
 							<LeftPanel
-								products={products}
-								onUpdateProduct={handleUpdateProduct}
-								onAddProduct={handleAddProduct}
-								onDeleteProduct={handleDeleteProduct}
-								onReorderProducts={handleReorderProducts}
-								onResetProducts={handleResetProducts}
-								selectedTemplateId={activeTemplateId}
-								onSelectTemplate={handleSelectTemplate}
+								products={editor.products}
+								onUpdateProduct={editor.handleUpdateProduct}
+								onAddProduct={editor.handleAddProduct}
+								onDeleteProduct={editor.handleDeleteProduct}
+								onReorderProducts={editor.handleReorderProducts}
+								onResetProducts={editor.handleResetProducts}
+								selectedTemplateId={editor.activeTemplateId}
+								onSelectTemplate={editor.handleSelectTemplate}
 							/>
 							<CanvasPanel
-								activeTemplateId={activeTemplateId}
-								products={products}
-								layoutConfig={layoutConfig}
-								backgroundStyle={backgroundStyle}
-								baseBackground={baseBackground}
-								backgroundShader={backgroundShader}
-								currentTimeSec={currentTimeSec}
-								durationSec={durationSec}
-								isPlaying={isPlaying}
-								onTogglePlay={handleTogglePlay}
-								highlightedCopyId={highlightedCopyId}
-								aspectRatio={aspectRatio}
-								onUpdateLayout={handleUpdateLayout}
-								onUpdateProduct={handleUpdateProduct}
-								onSelect={handleHighlightCopy}
+								activeTemplateId={editor.activeTemplateId}
+								products={editor.products}
+								layoutConfig={editor.layoutConfig}
+								backgroundStyle={editor.backgroundStyle}
+								baseBackground={editor.baseBackground}
+								backgroundShader={editor.backgroundShader}
+								currentTimeSec={playback.currentTimeSec}
+								durationSec={playback.durationSec}
+								isPlaying={playback.isPlaying}
+								onTogglePlay={playback.handleTogglePlay}
+								highlightedCopyId={editor.highlightedCopyId}
+								aspectRatio={editor.aspectRatio}
+								onUpdateLayout={editor.handleUpdateLayout}
+								onUpdateProduct={editor.handleUpdateProduct}
+								onSelect={editor.handleHighlightCopy}
 							/>
 							<RightPanel
-								layoutConfig={layoutConfig}
-								onUpdateLayout={handleUpdateLayout}
-								products={products}
-								onUpdateProduct={handleUpdateProduct}
-								onHighlightCopy={handleHighlightCopy}
-								onBackgroundChange={handleBackgroundChange}
-								onBaseBackgroundChange={handleBaseBackgroundChange}
-								shader={backgroundShader}
-								onShaderChange={handleBackgroundShaderChange}
-								selectedItemId={highlightedCopyId}
+								layoutConfig={editor.layoutConfig}
+								onUpdateLayout={editor.handleUpdateLayout}
+								products={editor.products}
+								onUpdateProduct={editor.handleUpdateProduct}
+								onHighlightCopy={editor.handleHighlightCopy}
+								onBackgroundChange={editor.handleBackgroundChange}
+								onBaseBackgroundChange={editor.handleBaseBackgroundChange}
+								shader={editor.backgroundShader}
+								onShaderChange={editor.handleBackgroundShaderChange}
+								selectedItemId={editor.highlightedCopyId}
 							/>
 						</div>
 					) : (
@@ -134,19 +112,19 @@ export function StudioPage() {
 						}`}
 					>
 						<TimelinePanel
-							currentTimeSec={currentTimeSec}
-							durationSec={durationSec}
-							previewFps={previewFps}
-							onPreviewFpsChange={handlePreviewFpsChange}
-							onDurationChange={handleDurationChange}
-							onSeek={handleSeek}
-							layoutConfig={layoutConfig}
-							onUpdateLayout={handleUpdateLayout}
-							products={products}
-							onUpdateProduct={handleUpdateProduct}
-							onReplaceProducts={handleReplaceProducts}
-							onHoldDragStart={commitHistory}
-							onHighlightCopy={handleHighlightCopy}
+							currentTimeSec={playback.currentTimeSec}
+							durationSec={playback.durationSec}
+							previewFps={playback.previewFps}
+							onPreviewFpsChange={playback.handlePreviewFpsChange}
+							onDurationChange={playback.handleDurationChange}
+							onSeek={playback.handleSeek}
+							layoutConfig={editor.layoutConfig}
+							onUpdateLayout={editor.handleUpdateLayout}
+							products={editor.products}
+							onUpdateProduct={editor.handleUpdateProduct}
+							onReplaceProducts={editor.handleReplaceProducts}
+							onHoldDragStart={editor.commitHistory}
+							onHighlightCopy={editor.handleHighlightCopy}
 						/>
 					</div>
 				)}

@@ -1,13 +1,13 @@
 import { Image as ImageIcon, Square, TextT } from "@phosphor-icons/react";
-import { LAYOUT_ZONES } from "./layout-helpers";
-import { itemsInZone } from "./templates-engine/layout-items";
+import { LAYOUT_ZONES } from "../layout-helpers";
 import type {
 	CanvasZone,
 	CopyItemId,
 	LayoutItemId,
 	LayoutNodeKind,
 	TemplateElementLayout,
-} from "./templates-engine/types";
+} from "../templates-engine";
+import { itemsInZone } from "../templates-engine";
 
 export const PREVIEW_FPS_OPTIONS = [60, 30] as const;
 export type PreviewFps = (typeof PREVIEW_FPS_OPTIONS)[number];

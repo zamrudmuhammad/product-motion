@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { CanvasItemFrame } from "../../copy/CanvasItemFrame";
+import { CanvasItemFrame } from "../../copy";
 import { BadgeIconMark } from "../badge";
 import { resolveBadgeLook } from "../badge-helpers";
 import { BadgeShapeFrame } from "../badge-shapes";

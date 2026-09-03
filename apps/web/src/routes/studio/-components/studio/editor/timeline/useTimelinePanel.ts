@@ -12,28 +12,26 @@ import {
 	snapshotLayoutRows,
 	zoneElementAtPoint,
 } from "../layout-helpers";
-import {
-	addLayoutNode,
-	cardTopCountAfterMove,
-	defaultLayoutPlacement,
-	getItemZone,
-	itemsInZone,
-	moveLayoutItem,
-	removeLayoutNode,
-	toggleLayoutItemHidden,
-} from "../templates-engine/layout-items";
-import {
-	moveHoldBoundary,
-	setXfadeSec,
-	timelineTrack,
-} from "../templates-engine/product-timing";
 import type {
 	CanvasZone,
 	CopyItemId,
 	LayoutItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "../templates-engine/types";
+} from "../templates-engine";
+import {
+	addLayoutNode,
+	cardTopCountAfterMove,
+	defaultLayoutPlacement,
+	getItemZone,
+	itemsInZone,
+	moveHoldBoundary,
+	moveLayoutItem,
+	removeLayoutNode,
+	setXfadeSec,
+	timelineTrack,
+	toggleLayoutItemHidden,
+} from "../templates-engine";
 import {
 	clampTimelineHeight,
 	getTimelineDefaultHeight,
@@ -42,7 +40,7 @@ import {
 	resolveHighlightId,
 	writeTimelineCollapsed,
 	writeTimelineHeight,
-} from "../timeline-constants";
+} from "./timeline-constants";
 
 export interface UseTimelinePanelProps {
 	currentTimeSec: number;

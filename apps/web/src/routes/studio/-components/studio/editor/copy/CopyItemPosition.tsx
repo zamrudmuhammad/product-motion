@@ -3,12 +3,12 @@ import {
 	AlignLeft,
 	AlignRight,
 } from "@phosphor-icons/react";
-import { resolveCopyStyle } from "../templates-engine/copy-style";
 import type {
 	CopyItemId,
 	CopyStyle,
 	TemplateElementLayout,
-} from "../templates-engine/types";
+} from "../templates-engine";
+import { resolveCopyStyle } from "../templates-engine";
 import { PlaceBtn } from "./CopyStyleButtons";
 
 function spanFill(place: "left" | "center" | "right", span: 1 | 2 | 3) {

@@ -6,14 +6,14 @@ import {
 	TextStrikethrough,
 	TextUnderline,
 } from "@phosphor-icons/react";
-import { resolveButtonFill } from "../templates-engine/copy-style";
 import type {
 	CopyCase,
 	CopyDecoration,
 	CopyItemId,
 	CopyStyle,
 	TemplateElementLayout,
-} from "../templates-engine/types";
+} from "../templates-engine";
+import { resolveButtonFill } from "../templates-engine";
 import { SegButton } from "./CopyStyleButtons";
 
 export function CopyStyleToggles({

@@ -1,7 +1,7 @@
 import { Layout, VideoCamera } from "@phosphor-icons/react";
 import { AccordionSection } from "../common/AccordionSection";
-import { TEMPLATE_LIST } from "./templates-engine/registry";
-import type { TemplateCategory } from "./templates-engine/types";
+import type { TemplateCategory } from "./templates-engine";
+import { TEMPLATE_LIST } from "./templates-engine";
 
 const TEMPLATE_CATEGORIES: { id: TemplateCategory; label: string }[] = [
 	{ id: "all", label: "All" },

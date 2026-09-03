@@ -14,10 +14,7 @@ import { AccordionSection } from "../common/AccordionSection";
 import { useScrollGutter } from "./hooks/useScrollGutter";
 import { ProductList } from "./ProductList";
 import { TemplateGrid } from "./TemplateGrid";
-import type {
-	ProductItemData,
-	TemplateCategory,
-} from "./templates-engine/types";
+import type { ProductItemData, TemplateCategory } from "./templates-engine";
 
 export interface LeftPanelProps {
 	products: ProductItemData[];

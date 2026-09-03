@@ -5,25 +5,24 @@ import {
 	useRef,
 	useState,
 } from "react";
-import type { StudioTabId } from "./common/StudioSidebar";
 import {
 	type BackgroundShaderState,
 	type BaseBackground,
 	DEFAULT_BASE_BACKGROUND,
 	DEFAULT_SHADER_STATE,
-} from "./editor/features/shaders";
-import {
-	migrateLayoutConfig,
-	migrateProductBadges,
-} from "./editor/templates-engine/layout-items";
-import { TEMPLATE_REGISTRY } from "./editor/templates-engine/registry";
+} from "./features/shaders";
+import { parseStored, serialize } from "./storage";
 import type {
 	AspectRatioType,
 	CopyItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./editor/templates-engine/types";
-import { clampDurationSec, type PreviewFps } from "./editor/timeline-constants";
+} from "./templates-engine";
+import {
+	migrateLayoutConfig,
+	migrateProductBadges,
+	TEMPLATE_REGISTRY,
+} from "./templates-engine";
 
 const INITIAL_PRODUCTS: ProductItemData[] = [
 	{
@@ -68,12 +67,7 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 
 const STORAGE_KEY_PRODUCTS = "product_show_studio_products";
 const STORAGE_KEY_LAYOUT = "product_show_studio_layout";
-const STORAGE_KEY_PREVIEW_FPS = "product_show_studio_preview_fps";
 const STORAGE_KEY_BG_SHADER = "product_show_studio_bg_shader";
-
-const STORAGE_VERSION = 1;
-
-type Stored<T> = { version: number; data: T };
 
 type EditorSnap = {
 	products: ProductItemData[];
@@ -83,23 +77,6 @@ type EditorSnap = {
 	backgroundShader: BackgroundShaderState;
 	activeTemplateId: string;
 };
-
-function serialize<T>(data: T): string {
-	return JSON.stringify({ version: STORAGE_VERSION, data });
-}
-
-function parseStored<T>(raw: string | null): { data?: T; error?: string } {
-	if (!raw) return {};
-	try {
-		const parsed = JSON.parse(raw) as Stored<T>;
-		if (parsed.version !== STORAGE_VERSION) {
-			return { error: `Storage version mismatch: ${parsed.version}` };
-		}
-		return { data: parsed.data };
-	} catch {
-		return { error: "Corrupt storage" };
-	}
-}
 
 function cloneSnap(snap: EditorSnap): EditorSnap {
 	return {
@@ -112,28 +89,30 @@ function cloneSnap(snap: EditorSnap): EditorSnap {
 	};
 }
 
-function readPreviewFps(): PreviewFps {
-	if (typeof window === "undefined") return 60;
-	const { data, error } = parseStored<number>(
-		localStorage.getItem(STORAGE_KEY_PREVIEW_FPS),
-	);
-	if (error) {
-		console.warn("Gagal membaca preview FPS:", error);
-		return 60;
-	}
-	return data === 30 ? 30 : 60;
-}
-
-export function useStudioState() {
-	const [activeTab, setActiveTab] = useState<StudioTabId>("editor");
-	const [displayTab, setDisplayTab] = useState<StudioTabId>("editor");
-	const [fadeState, setFadeState] = useState<"in" | "out">("in");
-
+export function useEditorState({
+	applyDuration,
+}: {
+	applyDuration: (next: number) => void;
+}) {
 	const [activeTemplateId, setActiveTemplateId] = useState("shuffle-one");
 	const [products, setProducts] = useState<ProductItemData[]>(INITIAL_PRODUCTS);
 	const [layoutConfig, setLayoutConfig] = useState<TemplateElementLayout>(
 		INITIAL_LAYOUT_CONFIG,
 	);
+	const [backgroundStyle, setBackgroundStyle] = useState<CSSProperties>({
+		background: "#000000",
+	});
+	const [baseBackground, setBaseBackground] = useState<BaseBackground>(
+		DEFAULT_BASE_BACKGROUND,
+	);
+	const [backgroundShader, setBackgroundShader] =
+		useState<BackgroundShaderState>(DEFAULT_SHADER_STATE);
+	const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(
+		null,
+	);
+	const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("9:16");
+	const [canUndo, setCanUndo] = useState(false);
+	const [canRedo, setCanRedo] = useState(false);
 
 	// Hydrate persisted state after mount — SSR-safe (avoids server/client hydration mismatch
 	// from reading localStorage in the useState initializer).
@@ -167,27 +146,6 @@ export function useStudioState() {
 		else if (shaderResult.error)
 			console.warn("Gagal membaca shader:", shaderResult.error);
 	}, []);
-
-	const [backgroundStyle, setBackgroundStyle] = useState<CSSProperties>({
-		background: "#000000",
-	});
-	const [baseBackground, setBaseBackground] = useState<BaseBackground>(
-		DEFAULT_BASE_BACKGROUND,
-	);
-	const [backgroundShader, setBackgroundShader] =
-		useState<BackgroundShaderState>(DEFAULT_SHADER_STATE);
-	const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(
-		null,
-	);
-	const [currentTimeSec, setCurrentTimeSec] = useState(0);
-	const [isPlaying, setIsPlaying] = useState(false);
-	const [previewFps, setPreviewFps] = useState<PreviewFps>(readPreviewFps);
-	const [durationSec, setDurationSec] = useState(
-		() => TEMPLATE_REGISTRY["shuffle-one"]?.durationSec ?? 6,
-	);
-	const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("9:16");
-	const [canUndo, setCanUndo] = useState(false);
-	const [canRedo, setCanRedo] = useState(false);
 
 	const snapRef = useRef<EditorSnap>({
 		products,
@@ -286,14 +244,6 @@ export function useStudioState() {
 
 	useEffect(() => {
 		try {
-			localStorage.setItem(STORAGE_KEY_PREVIEW_FPS, serialize(previewFps));
-		} catch (e) {
-			console.warn("Gagal menyimpan preview FPS ke LocalStorage", e);
-		}
-	}, [previewFps]);
-
-	useEffect(() => {
-		try {
 			localStorage.setItem(STORAGE_KEY_BG_SHADER, serialize(backgroundShader));
 		} catch (e) {
 			console.warn("Gagal menyimpan shader ke LocalStorage", e);
@@ -366,33 +316,11 @@ export function useStudioState() {
 		setAspectRatio(next);
 	};
 
-	const applyDuration = (next: number) => {
-		const duration = clampDurationSec(next);
-		setDurationSec(duration);
-		setCurrentTimeSec((prev) => (prev >= duration ? 0 : prev));
-	};
-
 	const handleSelectTemplate = (templateId: string) => {
 		if (templateId === activeTemplateId) return;
 		commitHistory();
 		setActiveTemplateId(templateId);
 		applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6);
-	};
-
-	const handleTogglePlay = () => {
-		setIsPlaying((playing) => !playing);
-	};
-
-	const handleSeek = (time: number) => {
-		setCurrentTimeSec(time);
-	};
-
-	const handlePreviewFpsChange = (fps: PreviewFps) => {
-		setPreviewFps(fps);
-	};
-
-	const handleDurationChange = (next: number) => {
-		applyDuration(next);
 	};
 
 	const handleReplaceProducts = (next: ProductItemData[]) => {
@@ -403,108 +331,7 @@ export function useStudioState() {
 		setHighlightedCopyId(id);
 	}, []);
 
-	const handleSelectTab = (newTab: StudioTabId) => {
-		if (newTab === activeTab) return;
-		setFadeState("out");
-		setActiveTab(newTab);
-		setTimeout(() => {
-			setDisplayTab(newTab);
-			setFadeState("in");
-		}, 150);
-	};
-
-	const undoRef = useRef(undo);
-	const redoRef = useRef(redo);
-	const displayTabRef = useRef(displayTab);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: undo/redo only use refs and stable setters, so displayTab is the only state that needs to be mirrored.
-	useEffect(() => {
-		undoRef.current = undo;
-		redoRef.current = redo;
-		displayTabRef.current = displayTab;
-	}, [displayTab]);
-
-	useEffect(() => {
-		const onKey = (event: KeyboardEvent) => {
-			const target = event.target as HTMLElement | null;
-			const typing =
-				target &&
-				(target.tagName === "INPUT" ||
-					target.tagName === "TEXTAREA" ||
-					target.tagName === "SELECT" ||
-					target.isContentEditable ||
-					Boolean(
-						target.closest('input, textarea, select, [contenteditable="true"]'),
-					));
-			if (typing) return;
-			if (
-				(event.key === " " || event.code === "Space") &&
-				!event.metaKey &&
-				!event.ctrlKey &&
-				!event.altKey
-			) {
-				if (event.repeat || displayTabRef.current !== "editor") return;
-				event.preventDefault();
-				event.stopPropagation();
-				for (const el of document.querySelectorAll(
-					'[data-slot="dropdown-menu-trigger"][data-state="open"]',
-				) as NodeListOf<HTMLElement>) {
-					el.click();
-				}
-				setIsPlaying((playing) => !playing);
-				return;
-			}
-			if (!(event.metaKey || event.ctrlKey)) return;
-			if (event.key === "z" && !event.shiftKey) {
-				event.preventDefault();
-				undoRef.current();
-				return;
-			}
-			if ((event.key === "z" && event.shiftKey) || event.key === "y") {
-				event.preventDefault();
-				redoRef.current();
-			}
-		};
-		window.addEventListener("keydown", onKey, true);
-		return () => window.removeEventListener("keydown", onKey, true);
-	}, []);
-
-	// Timeline Playback Loop
-	useEffect(() => {
-		if (!isPlaying) return;
-
-		const frameDur = 1 / previewFps;
-		let rafId = 0;
-		let lastMs = performance.now();
-		let carrySec = 0;
-
-		const tick = (nowMs: number) => {
-			const elapsed = Math.min(0.1, (nowMs - lastMs) / 1000);
-			lastMs = nowMs;
-			carrySec += elapsed;
-
-			if (carrySec >= frameDur) {
-				const steps = Math.floor(carrySec / frameDur);
-				carrySec -= steps * frameDur;
-				const delta = steps * frameDur;
-				setCurrentTimeSec((prev) => {
-					const next = prev + delta;
-					return next >= durationSec ? next % durationSec : next;
-				});
-			}
-
-			rafId = requestAnimationFrame(tick);
-		};
-
-		rafId = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(rafId);
-	}, [isPlaying, durationSec, previewFps]);
-
 	return {
-		activeTab,
-		displayTab,
-		fadeState,
-		handleSelectTab,
-
 		activeTemplateId,
 		products,
 		layoutConfig,
@@ -512,16 +339,13 @@ export function useStudioState() {
 		baseBackground,
 		backgroundShader,
 		highlightedCopyId,
-		currentTimeSec,
-		isPlaying,
-		previewFps,
-		durationSec,
 		aspectRatio,
 		canUndo,
 		canRedo,
 
 		undo,
 		redo,
+		commitHistory,
 
 		handleUpdateProduct,
 		handleAddProduct,
@@ -534,14 +358,7 @@ export function useStudioState() {
 		handleBackgroundShaderChange,
 		handleAspectRatioChange,
 		handleSelectTemplate,
-
-		handleTogglePlay,
-		handleSeek,
-		handlePreviewFpsChange,
-		handleDurationChange,
 		handleReplaceProducts,
 		handleHighlightCopy,
-
-		commitHistory,
 	};
 }

@@ -4,12 +4,12 @@ import {
 	DropdownMenuTrigger,
 } from "@product-show/ui/components/dropdown-menu";
 import type { PointerEvent } from "react";
+import type { ProductItemData } from "../templates-engine";
 import {
 	DEFAULT_XFADE_SEC,
 	timelineTrack,
 	XFADE_PRESETS_SEC,
-} from "../templates-engine/product-timing";
-import type { ProductItemData } from "../templates-engine/types";
+} from "../templates-engine";
 
 export interface TimelineProductTrackProps {
 	products: ProductItemData[];

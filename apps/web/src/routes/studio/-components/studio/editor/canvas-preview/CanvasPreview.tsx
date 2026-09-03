@@ -11,13 +11,13 @@ import {
 	type BaseBackground,
 	SHADER_REGISTRY,
 } from "../features/shaders";
-import { TemplateRenderer } from "../templates-engine/TemplateRenderer";
 import type {
 	AspectRatioType,
 	CopyItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "../templates-engine/types";
+} from "../templates-engine";
+import { TemplateRenderer } from "../templates-engine";
 
 const ShaderBackgroundCanvas = lazy(
 	() => import("../features/shaders/gl-engine/ShaderBackgroundCanvas"),

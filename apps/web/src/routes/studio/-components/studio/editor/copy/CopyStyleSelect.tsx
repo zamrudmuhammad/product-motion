@@ -1,8 +1,5 @@
-import {
-	COPY_FONT_OPTIONS,
-	COPY_WEIGHT_OPTIONS,
-} from "../templates-engine/copy-style";
-import type { CopyStyle } from "../templates-engine/types";
+import type { CopyStyle } from "../templates-engine";
+import { COPY_FONT_OPTIONS, COPY_WEIGHT_OPTIONS } from "../templates-engine";
 
 export function CopyStyleSelect({
 	style,

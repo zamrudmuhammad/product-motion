@@ -11,24 +11,16 @@ import {
 	useRef,
 } from "react";
 import { AccordionSection } from "../common/AccordionSection";
-import { CopyStyleTrigger } from "./copy/CopyStylePopover";
-import {
-	BadgeSettings,
-	LogoSettings,
-	ProductTypeSettings,
-	SidePopover,
-} from "./copy/item-extra-settings";
-import {
-	getLayoutNode,
-	patchLayoutNode,
-} from "./templates-engine/layout-items";
+import { CopyStyleTrigger, SidePopover } from "./copy";
+import { PropertiesPanel } from "./right-panel/properties";
 import type {
 	CopyItemId,
 	LayoutItemId,
 	LayoutNodeKind,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./templates-engine/types";
+} from "./templates-engine";
+import { getLayoutNode, patchLayoutNode } from "./templates-engine";
 
 export function LayoutOrganizer({
 	layoutConfig,
@@ -382,24 +374,13 @@ function ExtraTrigger({
 					onClose={() => onToggle(id)}
 					preferRight
 				>
-					{id === "logo" ? (
-						<LogoSettings
-							layoutConfig={layoutConfig}
-							onUpdateLayout={onUpdateLayout}
-						/>
-					) : id === "product_info" ? (
-						<ProductTypeSettings
-							layoutConfig={layoutConfig}
-							onUpdateLayout={onUpdateLayout}
-						/>
-					) : (
-						<BadgeSettings
-							products={products}
-							onUpdateProduct={onUpdateProduct}
-							layoutConfig={layoutConfig}
-							onUpdateLayout={onUpdateLayout}
-						/>
-					)}
+					<PropertiesPanel
+						selectedItemId={id}
+						layoutConfig={layoutConfig}
+						products={products}
+						onUpdateLayout={onUpdateLayout}
+						onUpdateProduct={onUpdateProduct}
+					/>
 				</SidePopover>
 			)}
 		</>

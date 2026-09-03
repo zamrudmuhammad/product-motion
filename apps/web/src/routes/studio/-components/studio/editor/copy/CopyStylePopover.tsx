@@ -1,10 +1,7 @@
 import { Gear } from "@phosphor-icons/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type {
-	CopyItemId,
-	TemplateElementLayout,
-} from "../templates-engine/types";
+import type { CopyItemId, TemplateElementLayout } from "../templates-engine";
 import { CopyStyleForm } from "./CopyStyleForm";
 
 const POPOVER_WIDTH = 256;

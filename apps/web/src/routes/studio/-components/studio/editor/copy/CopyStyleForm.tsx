@@ -1,14 +1,14 @@
-import {
-	COPY_LINE_HEIGHT_OPTIONS,
-	COPY_SIZE_OPTIONS,
-	resolveCopyStyle,
-} from "../templates-engine/copy-style";
 import type {
 	CopyDisplay,
 	CopyItemId,
 	CopyStyle,
 	TemplateElementLayout,
-} from "../templates-engine/types";
+} from "../templates-engine";
+import {
+	COPY_LINE_HEIGHT_OPTIONS,
+	COPY_SIZE_OPTIONS,
+	resolveCopyStyle,
+} from "../templates-engine";
 import { CopyItemPosition } from "./CopyItemPosition";
 import { SegButton } from "./CopyStyleButtons";
 import { CopyStyleSelect } from "./CopyStyleSelect";

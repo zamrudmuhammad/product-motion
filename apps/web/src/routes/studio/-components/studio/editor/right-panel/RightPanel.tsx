@@ -6,24 +6,21 @@ import {
 	SquaresFour,
 } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
-import { AccordionSection } from "../common/AccordionSection";
-import { CanvasScaleControl } from "./canvas-scale/CanvasScaleControl";
-import { CopyStylePopover } from "./copy/CopyStylePopover";
-import { configKind } from "./copy/canvas-item-helpers";
-import {
-	BadgeSettings,
-	LogoSettings,
-	ProductTypeSettings,
-} from "./copy/item-extra-settings";
-import type { BackgroundShaderState, BaseBackground } from "./features/shaders";
-import { LayoutOrganizer } from "./LayoutOrganizer";
-import { BackgroundTabs } from "./right-panel/BackgroundTabs";
-import { LAYOUT_ITEM_BY_ID } from "./templates-engine/layout-items";
+import { AccordionSection } from "../../common/AccordionSection";
+import { CanvasScaleControl } from "../canvas-scale/CanvasScaleControl";
+import type {
+	BackgroundShaderState,
+	BaseBackground,
+} from "../features/shaders";
+import { LayoutOrganizer } from "../LayoutOrganizer";
 import type {
 	CopyItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./templates-engine/types";
+} from "../templates-engine";
+import { LAYOUT_ITEM_BY_ID } from "../templates-engine";
+import { BackgroundTabs } from "./BackgroundTabs";
+import { PropertiesPanel } from "./properties";
 
 export interface RightPanelProps {
 	layoutConfig: TemplateElementLayout;
@@ -37,63 +34,6 @@ export interface RightPanelProps {
 	shader?: BackgroundShaderState;
 	onShaderChange?: (s: BackgroundShaderState) => void;
 	selectedItemId?: CopyItemId | null;
-}
-
-function PropertiesContent({
-	selectedItemId,
-	layoutConfig,
-	products,
-	onUpdateLayout,
-	onUpdateProduct,
-}: {
-	selectedItemId: CopyItemId;
-	layoutConfig: TemplateElementLayout;
-	products: ProductItemData[];
-	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
-	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
-}) {
-	const kind = configKind(selectedItemId, layoutConfig);
-	if (kind === "logo") {
-		return (
-			<LogoSettings
-				layoutConfig={layoutConfig}
-				onUpdateLayout={onUpdateLayout}
-			/>
-		);
-	}
-	if (kind === "product_info") {
-		return (
-			<ProductTypeSettings
-				layoutConfig={layoutConfig}
-				onUpdateLayout={onUpdateLayout}
-			/>
-		);
-	}
-	if (kind === "badge") {
-		return (
-			<BadgeSettings
-				products={products}
-				onUpdateProduct={onUpdateProduct}
-				layoutConfig={layoutConfig}
-				onUpdateLayout={onUpdateLayout}
-			/>
-		);
-	}
-	if (kind === "copy") {
-		return (
-			<CopyStylePopover
-				itemId={selectedItemId}
-				layoutConfig={layoutConfig}
-				onUpdateLayout={onUpdateLayout}
-				panel
-			/>
-		);
-	}
-	return (
-		<p className="text-[10px] text-muted-foreground">
-			Upload settings for this image will appear here.
-		</p>
-	);
 }
 
 export function RightPanel({
@@ -221,7 +161,7 @@ export function RightPanel({
 							>
 								{selectedItemId ? (
 									<div className="space-y-3">
-										<PropertiesContent
+										<PropertiesPanel
 											selectedItemId={selectedItemId}
 											layoutConfig={layoutConfig}
 											products={products}

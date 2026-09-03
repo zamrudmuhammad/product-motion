@@ -1,5 +1,5 @@
-import { LAYOUT_ZONE_ORDER } from "./templates-engine/layout-items";
-import type { CanvasZone } from "./templates-engine/types";
+import type { CanvasZone } from "./templates-engine";
+import { LAYOUT_ZONE_ORDER } from "./templates-engine";
 
 export function zoneElementAtPoint(
 	frame: HTMLElement | null,

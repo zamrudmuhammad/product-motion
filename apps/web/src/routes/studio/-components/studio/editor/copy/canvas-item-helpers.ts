@@ -1,8 +1,5 @@
-import { getLayoutNode } from "../templates-engine/layout-items";
-import type {
-	LayoutItemId,
-	TemplateElementLayout,
-} from "../templates-engine/types";
+import type { LayoutItemId, TemplateElementLayout } from "../templates-engine";
+import { getLayoutNode } from "../templates-engine";
 
 export function configKind(
 	itemId: LayoutItemId,

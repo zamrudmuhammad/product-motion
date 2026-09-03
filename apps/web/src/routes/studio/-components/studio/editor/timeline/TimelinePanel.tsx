@@ -3,14 +3,14 @@ import type {
 	CopyItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./templates-engine/types";
-import { TimelineControls } from "./timeline/TimelineControls";
-import { TimelineHeader } from "./timeline/TimelineHeader";
-import { TimelineProductTrack } from "./timeline/TimelineProductTrack";
-import { TimelineRuler } from "./timeline/TimelineRuler";
-import { TimelineZoneList } from "./timeline/TimelineZoneList";
-import { useTimelinePanel } from "./timeline/useTimelinePanel";
+} from "../templates-engine";
+import { TimelineControls } from "./TimelineControls";
+import { TimelineHeader } from "./TimelineHeader";
+import { TimelineProductTrack } from "./TimelineProductTrack";
+import { TimelineRuler } from "./TimelineRuler";
+import { TimelineZoneList } from "./TimelineZoneList";
 import type { PreviewFps } from "./timeline-constants";
+import { useTimelinePanel } from "./useTimelinePanel";
 
 export interface TimelinePanelProps {
 	currentTimeSec: number;

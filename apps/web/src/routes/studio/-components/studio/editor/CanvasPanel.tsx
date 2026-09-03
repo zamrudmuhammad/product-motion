@@ -5,7 +5,7 @@ import type {
 	CopyItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./templates-engine/types";
+} from "./templates-engine";
 
 export interface CanvasPanelProps {
 	activeTemplateId?: string;

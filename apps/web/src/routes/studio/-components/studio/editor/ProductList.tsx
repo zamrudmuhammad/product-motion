@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { type ChangeEvent, type DragEvent, useRef } from "react";
 import { AccordionSection } from "../common/AccordionSection";
-import type { ProductItemData } from "./templates-engine/types";
+import type { ProductItemData } from "./templates-engine";
 
 export interface ProductListProps {
 	products: ProductItemData[];

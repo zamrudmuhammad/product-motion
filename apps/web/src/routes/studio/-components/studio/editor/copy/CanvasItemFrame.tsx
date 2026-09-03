@@ -1,26 +1,21 @@
 import { Gear, PencilSimple } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import {
-	copyFlexJustify,
-	copyStyleToCss,
-	resolveCopyStyle,
-} from "../templates-engine/copy-style";
-import {
-	getLayoutNode,
-	patchLayoutNode,
-} from "../templates-engine/layout-items";
+import { PropertiesPanel } from "../right-panel/properties";
 import type {
 	LayoutItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "../templates-engine/types";
-import { CopyStylePopover } from "./CopyStylePopover";
+} from "../templates-engine";
 import {
-	BadgeSettings,
-	LogoSettings,
-	ProductTypeSettings,
-	SidePopover,
-} from "./item-extra-settings";
+	copyFlexJustify,
+	copyStyleToCss,
+	getLayoutNode,
+	patchLayoutNode,
+	resolveCopyStyle,
+} from "../templates-engine";
+import { CopyStylePopover } from "./CopyStylePopover";
+import { configKind } from "./canvas-item-helpers";
+import { SidePopover } from "./SidePopover";
 
 function isHighlighted(
 	itemId: LayoutItemId,
@@ -33,14 +28,6 @@ function isHighlighted(
 		(highlightedCopyId === "product_headline" ||
 			highlightedCopyId === "product_desc")
 	);
-}
-
-function configKind(itemId: LayoutItemId, layout?: TemplateElementLayout) {
-	if (itemId === "logo") return "logo" as const;
-	if (itemId === "product_info") return "product_info" as const;
-	if (itemId === "clipart_badge") return "badge" as const;
-	if (getLayoutNode(layout, itemId)?.kind === "image") return "image" as const;
-	return "copy" as const;
 }
 
 function readEditableText(
@@ -248,24 +235,13 @@ export function CanvasItemFrame({
 								onClose={() => setOpen(false)}
 								preferRight
 							>
-								{kind === "logo" ? (
-									<LogoSettings
-										layoutConfig={layout}
-										onUpdateLayout={onUpdateLayout}
-									/>
-								) : kind === "badge" && products && onUpdateProduct ? (
-									<BadgeSettings
-										products={products}
-										onUpdateProduct={onUpdateProduct}
-										layoutConfig={layout}
-										onUpdateLayout={onUpdateLayout}
-									/>
-								) : (
-									<ProductTypeSettings
-										layoutConfig={layout}
-										onUpdateLayout={onUpdateLayout}
-									/>
-								)}
+								<PropertiesPanel
+									selectedItemId={itemId}
+									layoutConfig={layout}
+									products={products ?? []}
+									onUpdateLayout={onUpdateLayout}
+									onUpdateProduct={onUpdateProduct ?? (() => {})}
+								/>
 							</SidePopover>
 						)}
 				</>

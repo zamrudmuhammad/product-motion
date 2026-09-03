@@ -10,15 +10,15 @@ import {
 import type { PointerEvent, RefObject } from "react";
 import { LayoutRowEditor } from "../LayoutOrganizer";
 import { LAYOUT_ZONES } from "../layout-helpers";
-import { itemsInZone } from "../templates-engine/layout-items";
 import type {
 	CanvasZone,
 	CopyItemId,
 	LayoutItemId,
 	ProductItemData,
 	TemplateElementLayout,
-} from "../templates-engine/types";
-import { kindIcon } from "../timeline-constants";
+} from "../templates-engine";
+import { itemsInZone } from "../templates-engine";
+import { kindIcon } from "./timeline-constants";
 
 export interface TimelineZoneListProps {
 	layoutConfig: TemplateElementLayout;

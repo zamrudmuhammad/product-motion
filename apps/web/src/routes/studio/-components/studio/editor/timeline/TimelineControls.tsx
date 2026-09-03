@@ -12,7 +12,7 @@ import {
 	MIN_DURATION_SEC,
 	PREVIEW_FPS_OPTIONS,
 	type PreviewFps,
-} from "../timeline-constants";
+} from "./timeline-constants";
 
 export interface TimelineControlsProps {
 	isCollapsed: boolean;
