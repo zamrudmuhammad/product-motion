@@ -1,0 +1,53 @@
+[
+  {
+    "name": "9router",
+    "vendor": "customendpoint",
+    "apiKey": "REDACTED_API_KEY",
+    "apiType": "chat-completions",
+    "models": [
+      {
+        "id": "cmc/deepseek/deepseek-v4-flash",
+        "name": "Command Code / DeepSeek V4 Flash",
+        "url": "http://localhost:20128/v1/chat/completions",
+        "toolCalling": true,
+        "maxInputTokens": 1000000,
+        "maxOutputTokens": 131072
+      },
+      {
+        "id": "cmc/deepseek/deepseek-v4-flash-vision-exp",
+        "name": "Command Code / DeepSeek V4 Flash Vision",
+        "url": "http://localhost:20128/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1000000,
+        "maxOutputTokens": 131072
+      },
+      {
+        "id": "cmc/meta/muse-spark-1.2-contributor",
+        "name": "Command Code / Muse Spark 1.2 Contributor",
+        "url": "http://localhost:20128/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 1048576,
+        "maxOutputTokens": 131072
+      },
+      {
+        "id": "ds/deepseek-v4-flash-vision-exp",
+        "name": "DeepSeek V4 Flash Vision (9router ds)",
+        "url": "http://localhost:20128/v1/chat/completions",
+        "toolCalling": true,
+        "vision": true,
+        "maxInputTokens": 131072,
+        "maxOutputTokens": 8192
+      },
+      {
+        "id": "ocg/muse-spark-1.2-contributor",
+        "name": "Muse Spark 1.2 Contributor (9router ocg)",
+        "url": "http://localhost:20128/v1/chat/completions",
+        "toolCalling": true,
+        "maxInputTokens": 131072,
+        "maxOutputTokens": 8192
+      }
+    ]
+  }
+]

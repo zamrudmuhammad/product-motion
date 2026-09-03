@@ -45,12 +45,8 @@ export function LayoutOrganizer({
 	standalone?: boolean;
 }) {
 	const controls = (
-		<div className="space-y-2.5">
-			<div
-				className={`flex items-center justify-between gap-2 ${
-					standalone ? "pt-2" : "border-t border-border/40 pt-2"
-				}`}
-			>
+		<div className="space-y-1.5">
+			<div className="flex items-center justify-between gap-2">
 				<span className="shrink-0 text-[11px] font-medium text-foreground">
 					Card
 				</span>
@@ -79,7 +75,7 @@ export function LayoutOrganizer({
 					</button>
 				</div>
 			</div>
-			<div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
+			<div className="flex items-center justify-between gap-2">
 				<span className="shrink-0 text-[11px] font-medium text-foreground">
 					Spacing
 				</span>

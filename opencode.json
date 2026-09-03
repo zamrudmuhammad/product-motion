@@ -1,0 +1,43 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "nine/cmc/deepseek/deepseek-v4-flash",
+  "provider": {
+    "nine": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "9router",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "REDACTED_API_KEY"
+      },
+      "models": {
+        "cmc/deepseek/deepseek-v4-flash": {
+          "name": "Command Code / DeepSeek V4 Flash",
+          "tool_call": true,
+          "reasoning": true
+        },
+        "cmc/deepseek/deepseek-v4-flash-vision-exp": {
+          "name": "Command Code / DeepSeek V4 Flash Vision",
+          "tool_call": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
+        "cmc/meta/muse-spark-1.2-contributor": {
+          "name": "Command Code / Muse Spark 1.2 Contributor",
+          "tool_call": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
+        "ds/deepseek-v4-flash-vision-exp": {
+          "name": "DeepSeek V4 Flash Vision",
+          "tool_call": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image"], "output": ["text"] }
+        },
+        "ocg/muse-spark-1.2-contributor": {
+          "name": "Muse Spark 1.2 Contributor",
+          "tool_call": true
+        }
+      }
+    }
+  }
+}
