@@ -1,3 +1,5 @@
+import type { ComponentType, LazyExoticComponent } from "react";
+
 export type AspectRatioType = "16:9" | "9:16" | "1:1" | "4:5" | "21:9";
 
 export type TemplateCategory =
@@ -196,4 +198,5 @@ export interface TemplateMetadata {
 	description: string;
 	aspectRatios: AspectRatioType[];
 	tags: string[];
+	Component: LazyExoticComponent<ComponentType<TemplateProps>>;
 }

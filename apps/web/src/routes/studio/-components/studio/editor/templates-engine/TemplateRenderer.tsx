@@ -1,13 +1,6 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { TEMPLATE_REGISTRY } from "./registry";
 import type { TemplateProps } from "./types";
-
-// 6 Dedicated Lazy-Loaded Templates
-const ShuffleOne = lazy(() => import("./catalog/ShuffleOneTemplate"));
-const Floating3D = lazy(() => import("./catalog/Floating3DTemplate"));
-const Lookbook = lazy(() => import("./catalog/LookbookTemplate"));
-const TikTokHook = lazy(() => import("./catalog/TikTokHookTemplate"));
-const Typography = lazy(() => import("./catalog/TypographyTemplate"));
-const Cinematic = lazy(() => import("./catalog/CinematicTemplate"));
 
 export function TemplateRenderer({
 	templateId,
@@ -37,24 +30,9 @@ export function TemplateRenderer({
 		onUpdateProduct,
 		onSelect,
 	};
-	const renderTemplateContent = () => {
-		switch (templateId) {
-			case "shuffle-one":
-				return <ShuffleOne {...shared} />;
-			case "floating-product":
-				return <Floating3D {...shared} />;
-			case "editorial-lookbook":
-				return <Lookbook {...shared} />;
-			case "tiktok-hook-fast":
-				return <TikTokHook {...shared} />;
-			case "typography-focus":
-				return <Typography {...shared} />;
-			case "cinematic-zoom":
-				return <Cinematic {...shared} />;
-			default:
-				return <ShuffleOne {...shared} />;
-		}
-	};
+	const Component =
+		TEMPLATE_REGISTRY[templateId]?.Component ??
+		TEMPLATE_REGISTRY["shuffle-one"].Component;
 
 	return (
 		<Suspense
@@ -75,7 +53,7 @@ export function TemplateRenderer({
 							}
 				}
 			>
-				{renderTemplateContent()}
+				<Component {...shared} />
 			</div>
 		</Suspense>
 	);
