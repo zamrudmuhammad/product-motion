@@ -15,6 +15,7 @@ import {
 	LogoSettings,
 	ProductTypeSettings,
 } from "./copy/item-extra-settings";
+import type { BackgroundShaderState, BaseBackground } from "./features/shaders";
 import { LayoutOrganizer } from "./LayoutOrganizer";
 import { BackgroundTabs } from "./right-panel/BackgroundTabs";
 import { LAYOUT_ITEM_BY_ID } from "./templates-engine/layout-items";
@@ -32,6 +33,9 @@ export interface RightPanelProps {
 	onHighlightCopy?: (id: CopyItemId | null) => void;
 	backgroundStyle?: React.CSSProperties;
 	onBackgroundChange?: (style: React.CSSProperties) => void;
+	onBaseBackgroundChange?: (b: BaseBackground) => void;
+	shader?: BackgroundShaderState;
+	onShaderChange?: (s: BackgroundShaderState) => void;
 	selectedItemId?: CopyItemId | null;
 }
 
@@ -99,6 +103,9 @@ export function RightPanel({
 	onUpdateProduct,
 	onHighlightCopy,
 	onBackgroundChange,
+	onBaseBackgroundChange,
+	shader,
+	onShaderChange,
 	selectedItemId = null,
 }: RightPanelProps) {
 	const panelScrollRef = useRef<HTMLDivElement>(null);
@@ -268,7 +275,12 @@ export function RightPanel({
 												Background
 											</span>
 										</div>
-										<BackgroundTabs onBackgroundChange={onBackgroundChange} />
+										<BackgroundTabs
+											onBackgroundChange={onBackgroundChange}
+											onBaseBackgroundChange={onBaseBackgroundChange}
+											shader={shader}
+											onShaderChange={onShaderChange}
+										/>
 									</div>
 								</div>
 							</AccordionSection>

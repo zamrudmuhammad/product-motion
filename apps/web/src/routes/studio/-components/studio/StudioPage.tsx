@@ -16,6 +16,8 @@ export function StudioPage() {
 		products,
 		layoutConfig,
 		backgroundStyle,
+		baseBackground,
+		backgroundShader,
 		highlightedCopyId,
 		currentTimeSec,
 		isPlaying,
@@ -38,6 +40,8 @@ export function StudioPage() {
 		handleResetProducts,
 		handleUpdateLayout,
 		handleBackgroundChange,
+		handleBaseBackgroundChange,
+		handleBackgroundShaderChange,
 		handleAspectRatioChange,
 		handleTogglePlay,
 		handleSeek,
@@ -85,6 +89,8 @@ export function StudioPage() {
 								products={products}
 								layoutConfig={layoutConfig}
 								backgroundStyle={backgroundStyle}
+								baseBackground={baseBackground}
+								backgroundShader={backgroundShader}
 								currentTimeSec={currentTimeSec}
 								durationSec={durationSec}
 								isPlaying={isPlaying}
@@ -102,6 +108,9 @@ export function StudioPage() {
 								onUpdateProduct={handleUpdateProduct}
 								onHighlightCopy={handleHighlightCopy}
 								onBackgroundChange={handleBackgroundChange}
+								onBaseBackgroundChange={handleBaseBackgroundChange}
+								shader={backgroundShader}
+								onShaderChange={handleBackgroundShaderChange}
 								selectedItemId={highlightedCopyId}
 							/>
 						</div>

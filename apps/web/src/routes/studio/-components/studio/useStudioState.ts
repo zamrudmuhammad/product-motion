@@ -7,6 +7,12 @@ import {
 } from "react";
 import type { StudioTabId } from "./common/StudioSidebar";
 import {
+	type BackgroundShaderState,
+	type BaseBackground,
+	DEFAULT_BASE_BACKGROUND,
+	DEFAULT_SHADER_STATE,
+} from "./editor/features/shaders";
+import {
 	migrateLayoutConfig,
 	migrateProductBadges,
 } from "./editor/templates-engine/layout-items";
@@ -63,6 +69,7 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 const STORAGE_KEY_PRODUCTS = "product_show_studio_products";
 const STORAGE_KEY_LAYOUT = "product_show_studio_layout";
 const STORAGE_KEY_PREVIEW_FPS = "product_show_studio_preview_fps";
+const STORAGE_KEY_BG_SHADER = "product_show_studio_bg_shader";
 
 const STORAGE_VERSION = 1;
 
@@ -72,6 +79,8 @@ type EditorSnap = {
 	products: ProductItemData[];
 	layoutConfig: TemplateElementLayout;
 	backgroundStyle: CSSProperties;
+	baseBackground: BaseBackground;
+	backgroundShader: BackgroundShaderState;
 	activeTemplateId: string;
 };
 
@@ -97,6 +106,8 @@ function cloneSnap(snap: EditorSnap): EditorSnap {
 		products: structuredClone(snap.products),
 		layoutConfig: structuredClone(snap.layoutConfig),
 		backgroundStyle: { ...snap.backgroundStyle },
+		baseBackground: structuredClone(snap.baseBackground),
+		backgroundShader: structuredClone(snap.backgroundShader),
 		activeTemplateId: snap.activeTemplateId,
 	};
 }
@@ -148,11 +159,23 @@ export function useStudioState() {
 		} else if (productsResult.error) {
 			console.warn("Gagal membaca produk:", productsResult.error);
 		}
+
+		const shaderResult = parseStored<BackgroundShaderState>(
+			localStorage.getItem(STORAGE_KEY_BG_SHADER),
+		);
+		if (shaderResult.data) setBackgroundShader(shaderResult.data);
+		else if (shaderResult.error)
+			console.warn("Gagal membaca shader:", shaderResult.error);
 	}, []);
 
 	const [backgroundStyle, setBackgroundStyle] = useState<CSSProperties>({
 		background: "#000000",
 	});
+	const [baseBackground, setBaseBackground] = useState<BaseBackground>(
+		DEFAULT_BASE_BACKGROUND,
+	);
+	const [backgroundShader, setBackgroundShader] =
+		useState<BackgroundShaderState>(DEFAULT_SHADER_STATE);
 	const [highlightedCopyId, setHighlightedCopyId] = useState<CopyItemId | null>(
 		null,
 	);
@@ -170,6 +193,8 @@ export function useStudioState() {
 		products,
 		layoutConfig,
 		backgroundStyle,
+		baseBackground,
+		backgroundShader,
 		activeTemplateId,
 	});
 	useEffect(() => {
@@ -177,9 +202,18 @@ export function useStudioState() {
 			products,
 			layoutConfig,
 			backgroundStyle,
+			baseBackground,
+			backgroundShader,
 			activeTemplateId,
 		};
-	}, [products, layoutConfig, backgroundStyle, activeTemplateId]);
+	}, [
+		products,
+		layoutConfig,
+		backgroundStyle,
+		baseBackground,
+		backgroundShader,
+		activeTemplateId,
+	]);
 	const pastRef = useRef<EditorSnap[]>([]);
 	const futureRef = useRef<EditorSnap[]>([]);
 	const applyingHistoryRef = useRef(false);
@@ -204,6 +238,8 @@ export function useStudioState() {
 		setProducts(snap.products);
 		setLayoutConfig(snap.layoutConfig);
 		setBackgroundStyle(snap.backgroundStyle);
+		setBaseBackground(snap.baseBackground);
+		setBackgroundShader(snap.backgroundShader);
 		setActiveTemplateId(snap.activeTemplateId);
 		queueMicrotask(() => {
 			applyingHistoryRef.current = false;
@@ -256,6 +292,14 @@ export function useStudioState() {
 		}
 	}, [previewFps]);
 
+	useEffect(() => {
+		try {
+			localStorage.setItem(STORAGE_KEY_BG_SHADER, serialize(backgroundShader));
+		} catch (e) {
+			console.warn("Gagal menyimpan shader ke LocalStorage", e);
+		}
+	}, [backgroundShader]);
+
 	const handleUpdateProduct = (id: string, patch: Partial<ProductItemData>) => {
 		commitHistory();
 		setProducts((prev) =>
@@ -304,6 +348,17 @@ export function useStudioState() {
 	const handleBackgroundChange = (style: CSSProperties) => {
 		commitHistory();
 		setBackgroundStyle(style);
+	};
+
+	// No commitHistory here: base background always changes together with
+	// backgroundStyle (same interaction), whose handler already snapshots.
+	const handleBaseBackgroundChange = (b: BaseBackground) => {
+		setBaseBackground(b);
+	};
+
+	const handleBackgroundShaderChange = (s: BackgroundShaderState) => {
+		commitHistory();
+		setBackgroundShader(s);
 	};
 
 	const handleAspectRatioChange = (next: AspectRatioType) => {
@@ -454,6 +509,8 @@ export function useStudioState() {
 		products,
 		layoutConfig,
 		backgroundStyle,
+		baseBackground,
+		backgroundShader,
 		highlightedCopyId,
 		currentTimeSec,
 		isPlaying,
@@ -473,6 +530,8 @@ export function useStudioState() {
 		handleResetProducts,
 		handleUpdateLayout,
 		handleBackgroundChange,
+		handleBaseBackgroundChange,
+		handleBackgroundShaderChange,
 		handleAspectRatioChange,
 		handleSelectTemplate,
 

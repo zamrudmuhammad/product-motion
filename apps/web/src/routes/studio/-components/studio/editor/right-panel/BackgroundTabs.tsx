@@ -1,7 +1,17 @@
 import { Check } from "@phosphor-icons/react";
 import { type CSSProperties, useRef, useState } from "react";
+import {
+	type BackgroundShaderState,
+	type BaseBackground,
+	ShaderBackgroundInspector,
+} from "../features/shaders";
 import { CustomGradientEditor } from "./CustomGradientEditor";
-import { GRADIENT_PRESETS, hexToRgb, toneAtPos } from "./gradient-helpers";
+import {
+	GRADIENT_PRESETS,
+	hexToRgb,
+	parseLinearGradientCss,
+	toneAtPos,
+} from "./gradient-helpers";
 
 const BG_TABS = [
 	{ id: "solid", label: "Solid" },
@@ -14,11 +24,19 @@ const TONE_STEPS = [0.0, 0.25, 0.5, 0.75, 1.0];
 
 type BgTab = (typeof BG_TABS)[number]["id"];
 
+interface BackgroundTabsProps {
+	onBackgroundChange?: (style: CSSProperties) => void;
+	onBaseBackgroundChange?: (b: BaseBackground) => void;
+	shader?: BackgroundShaderState;
+	onShaderChange?: (s: BackgroundShaderState) => void;
+}
+
 export function BackgroundTabs({
 	onBackgroundChange,
-}: {
-	onBackgroundChange?: (style: CSSProperties) => void;
-}) {
+	onBaseBackgroundChange,
+	shader,
+	onShaderChange,
+}: BackgroundTabsProps) {
 	const [tab, setTab] = useState<BgTab>("solid");
 	const [baseColor, setBaseColor] = useState("#000000");
 	const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null);
@@ -30,14 +48,23 @@ export function BackgroundTabs({
 	const imageInputRef = useRef<HTMLInputElement>(null);
 
 	const apply = (style: CSSProperties) => onBackgroundChange?.(style);
-	const applySolid = (hex: string) => apply({ background: hex });
-	const applyGradient = (css: string) => apply({ background: css });
-	const applyImage = (url: string) =>
+	const applySolid = (hex: string) => {
+		apply({ background: hex });
+		onBaseBackgroundChange?.({ kind: "solid", color: hex });
+	};
+	const applyGradient = (css: string) => {
+		apply({ background: css });
+		const parsed = parseLinearGradientCss(css);
+		if (parsed) onBaseBackgroundChange?.({ kind: "gradient", ...parsed });
+	};
+	const applyImage = (url: string) => {
 		apply({
 			backgroundImage: `url(${url})`,
 			backgroundSize: "cover",
 			backgroundPosition: "center",
 		});
+		onBaseBackgroundChange?.({ kind: "image", url });
+	};
 
 	const currentStepTones = TONE_STEPS.map((t) => toneAtPos(baseColor, t));
 
@@ -222,7 +249,12 @@ export function BackgroundTabs({
 						))}
 					</div>
 
-					<CustomGradientEditor onCssChange={applyGradient} />
+					<CustomGradientEditor
+						onCssChange={applyGradient}
+						onStructuredChange={(g) =>
+							onBaseBackgroundChange?.({ kind: "gradient", ...g })
+						}
+					/>
 				</div>
 			)}
 
@@ -264,6 +296,16 @@ export function BackgroundTabs({
 						</button>
 					)}
 				</div>
+			)}
+
+			{tab === "deco" && (
+				<div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
+					Aktifkan efek shader di bawah untuk menghias background.
+				</div>
+			)}
+
+			{shader && onShaderChange && (
+				<ShaderBackgroundInspector value={shader} onChange={onShaderChange} />
 			)}
 		</div>
 	);

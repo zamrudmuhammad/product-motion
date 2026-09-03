@@ -12,8 +12,14 @@ import {
 
 export function CustomGradientEditor({
 	onCssChange,
+	onStructuredChange,
 }: {
 	onCssChange?: (css: string) => void;
+	onStructuredChange?: (g: {
+		gradientType: GradientType;
+		angle: number;
+		stops: GradientStop[];
+	}) => void;
 }) {
 	const [type, setType] = useState<GradientType>("linear");
 	const [angle, setAngle] = useState(90);
@@ -43,10 +49,18 @@ export function CustomGradientEditor({
 	const sorted = [...stops].sort((a, b) => a.pos - b.pos);
 	const gradientCss = buildGradientCss(type, angle, stops);
 
+	const emit = (t: GradientType, a: number, s: GradientStop[]) => {
+		onCssChange?.(buildGradientCss(t, a, s));
+		onStructuredChange?.({ gradientType: t, angle: a, stops: s });
+	};
+	// Stable ref so the window-level drag listeners subscribe once.
+	const emitRef = useRef(emit);
+	emitRef.current = emit;
+
 	const updateStop = (id: string, patch: Partial<GradientStop>) => {
 		const next = stops.map((s) => (s.id === id ? { ...s, ...patch } : s));
 		setStops(next);
-		onCssChange?.(buildGradientCss(type, angle, next));
+		emit(type, angle, next);
 	};
 
 	const addStop = (posPercent?: number) => {
@@ -73,7 +87,7 @@ export function CustomGradientEditor({
 		const next = [...stops, newStop];
 		setStops(next);
 		setSelectedId(newId);
-		onCssChange?.(buildGradientCss(type, angle, next));
+		emit(type, angle, next);
 	};
 
 	const removeStop = (id: string) => {
@@ -83,24 +97,24 @@ export function CustomGradientEditor({
 		if (selectedId === id) {
 			setSelectedId(next[0]?.id || "");
 		}
-		onCssChange?.(buildGradientCss(type, angle, next));
+		emit(type, angle, next);
 	};
 
 	const reverseStops = () => {
 		const next = stops.map((s) => ({ ...s, pos: 100 - s.pos }));
 		setStops(next);
-		onCssChange?.(buildGradientCss(type, angle, next));
+		emit(type, angle, next);
 	};
 
 	const rotateAngle = () => {
 		const next = (angle + 45) % 360;
 		setAngle(next);
-		onCssChange?.(buildGradientCss(type, next, stops));
+		emit(type, next, stops);
 	};
 
 	const handleTypeChange = (nextType: GradientType) => {
 		setType(nextType);
-		onCssChange?.(buildGradientCss(nextType, angle, stops));
+		emit(nextType, angle, stops);
 	};
 
 	useEffect(() => {
@@ -121,7 +135,7 @@ export function CustomGradientEditor({
 				s.id === draggingId.current ? { ...s, pos: targetPos } : s,
 			);
 			setStops(next);
-			onCssChange?.(buildGradientCss(typeRef.current, angleRef.current, next));
+			emitRef.current(typeRef.current, angleRef.current, next);
 		};
 
 		const handleUp = () => {
@@ -140,7 +154,7 @@ export function CustomGradientEditor({
 			window.removeEventListener("mousemove", handleMove);
 			window.removeEventListener("mouseup", handleUp);
 		};
-	}, [onCssChange]);
+	}, []);
 
 	const onBarClick = (e: ReactMouseEvent<HTMLElement>) => {
 		if (justDragged.current) return;

@@ -195,6 +195,38 @@ export function interpolateColor(pos: number, list: GradientStop[]) {
 	return rgbToHex(blended[0], blended[1], blended[2]);
 }
 
+/**
+ * Best-effort parse of a `linear-gradient(...)` CSS string into structured stops,
+ * so presets can also drive the shader texture. Returns null if it can't parse.
+ */
+export function parseLinearGradientCss(
+	css: string,
+): { gradientType: "linear"; angle: number; stops: GradientStop[] } | null {
+	const m = css.match(/linear-gradient\(([^)]*)\)/i);
+	if (!m) return null;
+	const parts = m[1].split(",").map((s) => s.trim());
+	let angle = 90;
+	let start = 0;
+	const angleMatch = parts[0]?.match(/^(-?\d+(?:\.\d+)?)deg$/i);
+	if (angleMatch) {
+		angle = Number.parseFloat(angleMatch[1]);
+		start = 1;
+	}
+	const stops: GradientStop[] = [];
+	for (let i = start; i < parts.length; i++) {
+		const sm = parts[i].match(/(#[0-9a-fA-F]{3,8})\s+(\d+(?:\.\d+)?)%/);
+		if (sm) {
+			stops.push({
+				id: String(i),
+				pos: Number.parseFloat(sm[2]),
+				color: sm[1],
+				opacity: 100,
+			});
+		}
+	}
+	return stops.length >= 2 ? { gradientType: "linear", angle, stops } : null;
+}
+
 export function resolveSlot(
 	desired: number,
 	existing: number[],

@@ -1,4 +1,5 @@
 import { CanvasPreview } from "./canvas-preview/CanvasPreview";
+import type { BackgroundShaderState, BaseBackground } from "./features/shaders";
 import type {
 	AspectRatioType,
 	CopyItemId,
@@ -9,6 +10,8 @@ import type {
 export interface CanvasPanelProps {
 	activeTemplateId?: string;
 	backgroundStyle?: React.CSSProperties;
+	baseBackground?: BaseBackground;
+	backgroundShader?: BackgroundShaderState;
 	products?: ProductItemData[];
 	layoutConfig?: TemplateElementLayout;
 	currentTimeSec?: number;
@@ -25,6 +28,8 @@ export interface CanvasPanelProps {
 export function CanvasPanel({
 	activeTemplateId = "shuffle-one",
 	backgroundStyle = { background: "#000000" },
+	baseBackground,
+	backgroundShader,
 	products,
 	layoutConfig,
 	currentTimeSec = 0,
@@ -43,6 +48,8 @@ export function CanvasPanel({
 				aspectRatio={aspectRatio}
 				activeTemplateId={activeTemplateId}
 				backgroundStyle={backgroundStyle}
+				baseBackground={baseBackground}
+				backgroundShader={backgroundShader}
 				products={products}
 				layoutConfig={layoutConfig}
 				currentTimeSec={currentTimeSec}

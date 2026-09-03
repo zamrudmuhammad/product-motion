@@ -5,7 +5,12 @@ import {
 	Pause,
 	Play,
 } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type BackgroundShaderState,
+	type BaseBackground,
+	SHADER_REGISTRY,
+} from "../features/shaders";
 import { TemplateRenderer } from "../templates-engine/TemplateRenderer";
 import type {
 	AspectRatioType,
@@ -14,10 +19,16 @@ import type {
 	TemplateElementLayout,
 } from "../templates-engine/types";
 
+const ShaderBackgroundCanvas = lazy(
+	() => import("../features/shaders/gl-engine/ShaderBackgroundCanvas"),
+);
+
 export interface CanvasPreviewProps {
 	aspectRatio?: AspectRatioType;
 	activeTemplateId?: string;
 	backgroundStyle?: React.CSSProperties;
+	baseBackground?: BaseBackground;
+	backgroundShader?: BackgroundShaderState;
 	products?: ProductItemData[];
 	layoutConfig?: TemplateElementLayout;
 	currentTimeSec?: number;
@@ -46,6 +57,8 @@ export function CanvasPreview({
 	aspectRatio = "9:16",
 	activeTemplateId = "shuffle-one",
 	backgroundStyle = { background: "#000000" },
+	baseBackground,
+	backgroundShader,
 	products,
 	layoutConfig,
 	currentTimeSec = 0,
@@ -104,13 +117,33 @@ export function CanvasPreview({
 				<div
 					className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
 					style={{
-						...backgroundStyle,
+						...(backgroundShader?.enabled
+							? { background: "transparent" }
+							: backgroundStyle),
 						width: `${base.width}px`,
 						height: `${base.height}px`,
 						transform: `scale(${totalScale})`,
 						transformOrigin: "top center",
 					}}
 				>
+					{backgroundShader?.enabled && baseBackground && (
+						<Suspense fallback={null}>
+							<ShaderBackgroundCanvas
+								baseBackground={baseBackground}
+								shaderId={backgroundShader.activeShaderId}
+								params={
+									backgroundShader.params[backgroundShader.activeShaderId] ??
+									SHADER_REGISTRY[backgroundShader.activeShaderId]
+										?.defaultParams ??
+									{}
+								}
+								currentTimeSec={currentTimeSec}
+								width={base.width}
+								height={base.height}
+							/>
+						</Suspense>
+					)}
+
 					<TemplateRenderer
 						templateId={activeTemplateId}
 						aspectRatio={aspectRatio}
