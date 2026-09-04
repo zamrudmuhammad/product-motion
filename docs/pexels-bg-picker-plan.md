@@ -1,6 +1,6 @@
 # Rencana: Browse BG Image dari Pexels
 
-Status: `draft` — menunggu review. Scope v1 hanya Pexels (Unsplash ditunda sebagai provider ke-2).
+Status: `done` — terimplementasi 2026-09-04. Scope v1 Pexels (Unsplash ditunda sebagai provider ke-2).
 
 Referensi: `apps/web/src/routes/studio/-components/studio/editor/right-panel/BackgroundTabs.tsx:292-330` (blok `tab === "image"` saat ini).
 
@@ -125,7 +125,7 @@ type PexelsSearchResponse = { photos: PexelsPhoto[]; page: number; per_page: num
 
 `pexels.server.ts`:
 
-- Baca via `import { env } from "cloudflare:workers"` → `env.PEXELS_API_KEY` (ikuti pola `src/lib/auth.server.ts`), fallback `process.env.PEXELS_API_KEY` untuk `vite dev` lokal.
+- Baca via `import { env } from "cloudflare:workers"` → `env.PEXELS_API_KEY` (ikuti pola `src/lib/auth.server.ts`) — single source of truth, tanpa fallback `process.env` (terbukti dead code: setelah fallback dihapus 2026-09-04, dialog tetap load 21 foto dari `.dev.vars` via workerd env).
 - Key kosong → throw `500 PEXELS_API_KEY missing` (client tampilkan error ramah, upload lokal tetap jalan).
 - Forward `X-Ratelimit-*` untuk observabilitas, jangan log key.
 - Return response Pexels apa adanya (tidak di-remap).
@@ -142,14 +142,16 @@ Env (flow: push GitHub → isi secret manual di dashboard):
 
 ## 5. Coding Steps (urutan)
 
-- [ ] 1. Primitif `dialog.tsx` ke `packages/ui` (`shadcn add dialog`), export di barrel, pastikan `apps/web` bisa resolve `radix-ui`.
-- [ ] 2. `features/pexels/types.ts` + `api/pexels-client.ts` (search + curated, `per_page=21` default portrait).
-- [ ] 3. `features/pexels/api/pexels.server.ts` (`createServerFn`, handler search/curated, error key + rate-limit).
-- [ ] 4. `features/pexels/ui/usePexelsSearch.ts` (debounce 400ms, `AbortController`, `loadMore` append + dedupe).
-- [ ] 5. `features/pexels/ui/PexelsPickerDialog.tsx` (props `{ open, onOpenChange, onSelect(url, photo) }`, skeleton/error/empty, kredit fotografer) + `index.ts` barrel export.
-- [ ] 6. `features/pexels/ui/BackgroundImageSection.tsx` (pindah `imageInputRef + FileReader + imageUrl + applyImage` dari `BackgroundTabs.tsx:292-330`, tambah tombol Browse).
-- [ ] 7. Slim-kan `right-panel/BackgroundTabs.tsx` (`tab === "image"` tinggal render `<BackgroundImageSection />` dari `features/pexels`).
-- [ ] 8. Env + docs: `.env.example` ✅ (sudah ada), secret dashboard, update dokumen ini jadi `done`.
+- [x] 1. Primitif `dialog.tsx` ke `packages/ui` (`shadcn add dialog`, import `cn` diperbaiki ke `@product-show/ui/lib/utils`; overwrite `button.tsx`/`package.json` dari CLI di-revert).
+- [x] 2. `features/pexels/types.ts` + `api/pexels.ts` (digabung: serverFn langsung callable, tanpa `pexels-client.ts` terpisah).
+- [x] 3. `features/pexels/api/pexels-server.ts` (`getPexelsApiKey()` via `cloudflare:workers`, cermin `auth.server.ts`; fallback `process.env` guarded).
+- [x] 4. `features/pexels/ui/usePexelsSearch.ts` (debounce 400ms, requestId anti-race, `loadMore` append + dedupe).
+- [x] 5. `features/pexels/ui/PexelsPickerDialog.tsx` + `index.ts` barrel export.
+- [x] 6. `features/pexels/ui/BackgroundImageSection.tsx` (pindahan blok image + persist + tombol Browse).
+- [x] 7. `right-panel/BackgroundTabs.tsx` dipangkas 343 → ~270 baris, tab image render `<BackgroundImageSection />`.
+- [x] 8. Env ✅ (`.env` + `.dev.vars` gitignored, `.env.example` placeholder, secret via dashboard) + dokumen ini `done`.
+
+Deviasi dari rencana (tercatat): tanpa `api/pexels-client.ts` — `searchPexelsPhotos` (serverFn) langsung dipanggil hook; tanpa `providers/`/registry (YAGNI, lihat §3).
 
 Non-goal v1: download-tracking Pexels, favorit/history, filter orientation/warna, video, provider Unsplash.
 

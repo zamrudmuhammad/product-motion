@@ -1,5 +1,6 @@
 import { Check } from "@phosphor-icons/react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
+import { BackgroundImageSection } from "../features/pexels";
 import {
 	type BackgroundShaderState,
 	type BaseBackground,
@@ -21,7 +22,6 @@ const BG_TABS = [
 ] as const;
 
 const TONE_STEPS = [0.0, 0.25, 0.5, 0.75, 1.0];
-const BG_IMAGE_STORAGE_KEY = "studio.backgroundImage";
 
 type BgTab = (typeof BG_TABS)[number]["id"];
 
@@ -43,27 +43,8 @@ export function BackgroundTabs({
 	const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null);
 	const [activeSolid, setActiveSolid] = useState("#000000");
 	const [inputHex, setInputHex] = useState("000000");
-	const [imageUrl, setImageUrl] = useState<string | null>(null);
-	const hasLoadedStoredImage = useRef(false);
 
 	const colorInputRef = useRef<HTMLInputElement>(null);
-	const imageInputRef = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		if (!hasLoadedStoredImage.current) {
-			hasLoadedStoredImage.current = true;
-			return;
-		}
-		try {
-			if (imageUrl) {
-				localStorage.setItem(BG_IMAGE_STORAGE_KEY, imageUrl);
-			} else {
-				localStorage.removeItem(BG_IMAGE_STORAGE_KEY);
-			}
-		} catch {
-			// ignore quota/storage errors
-		}
-	}, [imageUrl]);
 
 	const apply = (style: CSSProperties) => onBackgroundChange?.(style);
 	const applySolid = (hex: string) => {
@@ -83,19 +64,6 @@ export function BackgroundTabs({
 		});
 		onBaseBackgroundChange?.({ kind: "image", url });
 	};
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount to restore the persisted background image
-	useEffect(() => {
-		try {
-			const stored = localStorage.getItem(BG_IMAGE_STORAGE_KEY);
-			if (stored) {
-				setImageUrl(stored);
-				applyImage(stored);
-			}
-		} catch {
-			// ignore storage read errors
-		}
-	}, []);
 
 	const currentStepTones = TONE_STEPS.map((t) => toneAtPos(baseColor, t));
 
@@ -133,7 +101,6 @@ export function BackgroundTabs({
 						onClick={() => {
 							setTab(t.id);
 							if (t.id === "solid") applySolid(activeSolid);
-							if (t.id === "image" && imageUrl) applyImage(imageUrl);
 						}}
 						className={`flex-1 rounded-full px-1.5 py-1 text-[10px] font-medium transition-colors ${
 							tab === t.id
@@ -289,45 +256,7 @@ export function BackgroundTabs({
 				</div>
 			)}
 
-			{tab === "image" && (
-				<div className="space-y-2">
-					<input
-						ref={imageInputRef}
-						type="file"
-						accept="image/*"
-						className="hidden"
-						onChange={(e) => {
-							const file = e.target.files?.[0];
-							if (!file) return;
-							const reader = new FileReader();
-							reader.onload = (event) => {
-								const url = event.target?.result as string;
-								setImageUrl(url);
-								applyImage(url);
-							};
-							reader.readAsDataURL(file);
-							e.target.value = "";
-						}}
-					/>
-					{imageUrl ? (
-						<button
-							type="button"
-							onClick={() => imageInputRef.current?.click()}
-							className="h-16 w-full overflow-hidden rounded-lg border border-border bg-cover bg-center"
-							style={{ backgroundImage: `url(${imageUrl})` }}
-							aria-label="Ganti background image"
-						/>
-					) : (
-						<button
-							type="button"
-							onClick={() => imageInputRef.current?.click()}
-							className="flex h-16 w-full items-center justify-center rounded-lg border border-dashed border-border text-[11px] text-muted-foreground hover:bg-muted/40"
-						>
-							Upload gambar
-						</button>
-					)}
-				</div>
-			)}
+			{tab === "image" && <BackgroundImageSection onImageChange={applyImage} />}
 
 			{tab === "deco" && (
 				<div className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
