@@ -197,7 +197,7 @@ export interface TemplateProps {
 	highlightedCopyId?: string | null;
 	onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void;
 	onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void;
-	onSelect?: (id: CopyItemId) => void;
+	onSelect?: (id: CopyItemId | null) => void;
 }
 
 export interface TemplateMetadata {

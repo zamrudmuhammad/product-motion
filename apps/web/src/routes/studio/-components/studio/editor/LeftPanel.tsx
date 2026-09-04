@@ -80,7 +80,10 @@ export function LeftPanel({
 
 	return (
 		<>
-			<aside className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]">
+			<aside
+				data-studio-region=""
+				className="flex min-h-0 w-60 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]"
+			>
 				<div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
 					<div
 						ref={layoutScrollRef}

@@ -96,6 +96,8 @@ export function RightPanel({
 	useEffect(() => {
 		if (selectedItemId) {
 			setActiveTab("properties");
+		} else {
+			setActiveTab("style");
 		}
 	}, [selectedItemId]);
 	const itemName = selectedItemId
@@ -104,7 +106,10 @@ export function RightPanel({
 		: "Properties";
 
 	return (
-		<aside className="flex min-h-0 w-64 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]">
+		<aside
+			data-studio-region=""
+			className="flex min-h-0 w-64 shrink-0 overflow-hidden rounded-lg bg-[#eeeeee]"
+		>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg">
 				<div className="shrink-0 flex items-center justify-between bg-[#E0F1FF] px-3 pt-2.5 pb-1.5">
 					<div

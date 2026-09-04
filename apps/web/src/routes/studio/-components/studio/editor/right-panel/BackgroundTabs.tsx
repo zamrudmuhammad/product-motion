@@ -1,5 +1,5 @@
 import { Check } from "@phosphor-icons/react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import {
 	type BackgroundShaderState,
 	type BaseBackground,
@@ -21,6 +21,7 @@ const BG_TABS = [
 ] as const;
 
 const TONE_STEPS = [0.0, 0.25, 0.5, 0.75, 1.0];
+const BG_IMAGE_STORAGE_KEY = "studio.backgroundImage";
 
 type BgTab = (typeof BG_TABS)[number]["id"];
 
@@ -42,10 +43,28 @@ export function BackgroundTabs({
 	const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null);
 	const [activeSolid, setActiveSolid] = useState("#000000");
 	const [inputHex, setInputHex] = useState("000000");
-	const [imageUrl, setImageUrl] = useState<string | null>(null);
+	const [imageUrl, setImageUrl] = useState<string | null>(() => {
+		try {
+			return localStorage.getItem(BG_IMAGE_STORAGE_KEY);
+		} catch {
+			return null;
+		}
+	});
 
 	const colorInputRef = useRef<HTMLInputElement>(null);
 	const imageInputRef = useRef<HTMLInputElement>(null);
+
+	useEffect(() => {
+		try {
+			if (imageUrl) {
+				localStorage.setItem(BG_IMAGE_STORAGE_KEY, imageUrl);
+			} else {
+				localStorage.removeItem(BG_IMAGE_STORAGE_KEY);
+			}
+		} catch {
+			// ignore quota/storage errors
+		}
+	}, [imageUrl]);
 
 	const apply = (style: CSSProperties) => onBackgroundChange?.(style);
 	const applySolid = (hex: string) => {

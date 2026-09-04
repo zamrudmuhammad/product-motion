@@ -84,6 +84,8 @@ export function ShuffleOneTemplate({
 	};
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: canvas backdrop click-to-deselect, not a semantic control
+		// biome-ignore lint/a11y/useKeyWithClickEvents: no keyboard-only equivalent needed — items themselves remain keyboard-selectable via CanvasItem's own role="button" handler
 		<div
 			ref={canvas.rootRef}
 			data-canvas-root=""
@@ -92,6 +94,20 @@ export function ShuffleOneTemplate({
 			onPointerMove={canvas.onRootPointerMove}
 			onPointerUp={canvas.endDrag}
 			onPointerCancel={canvas.endDrag}
+			onPointerDown={(event) => {
+				// Checked here (not onClick) because item selection sets pointer
+				// capture on this same root, which retargets the later click event
+				// to the root itself — this pointerdown fires before that capture
+				// affects targeting, so event.target is still the real origin.
+				if (event.button !== 0) return;
+				if (
+					(event.target as HTMLElement).closest(
+						"[data-canvas-item], [data-canvas-hit]",
+					)
+				)
+					return;
+				onSelect?.(null);
+			}}
 			className={`relative flex size-full flex-col overflow-hidden p-6 select-none ${
 				zoneSpacing === "compact" ? "justify-center gap-4" : "justify-between"
 			}`}

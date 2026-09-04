@@ -1,10 +1,3 @@
-import {
-	ArrowsOut,
-	MagnifyingGlassMinus,
-	MagnifyingGlassPlus,
-	Pause,
-	Play,
-} from "@phosphor-icons/react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
 	type BackgroundShaderState,
@@ -18,6 +11,7 @@ import type {
 	TemplateElementLayout,
 } from "../templates-engine";
 import { TemplateRenderer } from "../templates-engine";
+import { PreviewToolbar } from "./PreviewToolbar";
 
 const ShaderBackgroundCanvas = lazy(
 	() => import("../features/shaders/gl-engine/ShaderBackgroundCanvas"),
@@ -38,7 +32,7 @@ export interface CanvasPreviewProps {
 	highlightedCopyId?: CopyItemId | null;
 	onUpdateLayout?: (patch: Partial<TemplateElementLayout>) => void;
 	onUpdateProduct?: (id: string, patch: Partial<ProductItemData>) => void;
-	onSelect?: (id: CopyItemId) => void;
+	onSelect?: (id: CopyItemId | null) => void;
 }
 
 const RATIO_MAP: Record<AspectRatioType, { w: number; h: number }> = {
@@ -161,48 +155,18 @@ export function CanvasPreview({
 				</div>
 			)}
 
-			<div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl bg-black/50 px-2 py-1 text-white backdrop-blur-sm">
-				<button
-					type="button"
-					onClick={onTogglePlay}
-					aria-label={isPlaying ? "Pause preview" : "Play preview"}
-					className="flex size-6 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
-				>
-					{isPlaying ? (
-						<Pause className="size-3 fill-current" />
-					) : (
-						<Play className="size-3 fill-current ml-0.5" />
-					)}
-				</button>
-				<span className="text-[11px] font-medium tabular-nums text-white/80">
-					{currentTimeSec.toFixed(1)}s / {durationSec.toFixed(1)}s
-				</span>
-				<div className="h-3 w-px bg-white/20" />
-				<button
-					type="button"
-					onClick={() => setManualScale((s) => Math.max(0.5, s - 0.1))}
-					aria-label="Zoom out"
-					className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-				>
-					<MagnifyingGlassMinus className="size-3" />
-				</button>
-				<button
-					type="button"
-					onClick={() => setManualScale((s) => Math.min(1.5, s + 0.1))}
-					aria-label="Zoom in"
-					className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-				>
-					<MagnifyingGlassPlus className="size-3" />
-				</button>
-				<button
-					type="button"
-					onClick={() => setManualScale(1)}
-					aria-label="Reset zoom"
-					className="flex size-6 items-center justify-center rounded-full transition-colors hover:bg-white/10"
-				>
-					<ArrowsOut className="size-3" />
-				</button>
-			</div>
+			<PreviewToolbar
+				isPlaying={isPlaying}
+				onTogglePlay={onTogglePlay}
+				currentTimeSec={currentTimeSec}
+				durationSec={durationSec}
+				onZoomOut={() => setManualScale((s) => Math.max(0.5, s - 0.1))}
+				onZoomIn={() => setManualScale((s) => Math.min(1.5, s + 0.1))}
+				onResetZoom={() => setManualScale(1)}
+				highlightedCopyId={highlightedCopyId}
+				layoutConfig={layoutConfig}
+				onDeselect={() => onSelect?.(null)}
+			/>
 		</div>
 	);
 }

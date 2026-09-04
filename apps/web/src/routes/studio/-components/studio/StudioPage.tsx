@@ -12,6 +12,7 @@ import { FeedbackView } from "./feedback/FeedbackView";
 import { OverviewView } from "./overview/OverviewView";
 import { ProjectsView } from "./projects";
 import { StudioHeaderRight, StudioHeaderUndoRedo } from "./StudioHeader";
+import { useDeselectOnOutsideClick } from "./useDeselectOnOutsideClick";
 import { useStudioKeyboardShortcuts } from "./useStudioKeyboardShortcuts";
 import { useStudioShellTabs } from "./useStudioShellTabs";
 
@@ -27,6 +28,10 @@ export function StudioPage() {
 		redo: editor.redo,
 		displayTab,
 		onTogglePlay: playback.handleTogglePlay,
+	});
+	useDeselectOnOutsideClick({
+		active: Boolean(editor.highlightedCopyId),
+		onDeselect: () => editor.handleHighlightCopy(null),
 	});
 
 	return (

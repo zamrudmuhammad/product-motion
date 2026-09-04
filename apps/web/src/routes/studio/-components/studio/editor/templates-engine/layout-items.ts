@@ -62,6 +62,23 @@ export function nodeLabel(node: LayoutNode): string {
 	return LAYOUT_ITEM_BY_ID[node.kind as BuiltinLayoutId]?.label ?? node.kind;
 }
 
+/** Resolves any CopyItemId (including the product_info sub-parts, which aren't real LayoutNodes) to its display label. */
+export function getCopyItemLabel(
+	itemId: string,
+	layout: TemplateElementLayout,
+): string {
+	if (
+		itemId === "product_headline" ||
+		itemId === "product_desc" ||
+		itemId === "product_price"
+	) {
+		return LAYOUT_ITEM_BY_ID.product_info.label;
+	}
+	const node = getLayoutNode(layout, itemId);
+	if (node) return nodeLabel(node);
+	return LAYOUT_ITEM_BY_ID[itemId as BuiltinLayoutId]?.label ?? itemId;
+}
+
 export function toDescriptor(node: LayoutNode): LayoutItemDescriptor {
 	return {
 		id: node.id,

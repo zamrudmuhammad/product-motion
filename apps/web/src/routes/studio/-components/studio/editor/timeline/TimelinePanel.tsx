@@ -61,6 +61,7 @@ export function TimelinePanel({
 		<footer
 			ref={timeline.footerRef}
 			data-timeline="panel"
+			data-studio-region=""
 			style={
 				timeline.isCollapsed ? undefined : { height: timeline.panelHeight }
 			}
