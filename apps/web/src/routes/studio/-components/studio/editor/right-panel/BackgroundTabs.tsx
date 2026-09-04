@@ -43,19 +43,17 @@ export function BackgroundTabs({
 	const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null);
 	const [activeSolid, setActiveSolid] = useState("#000000");
 	const [inputHex, setInputHex] = useState("000000");
-	const [imageUrl, setImageUrl] = useState<string | null>(() => {
-		try {
-			if (typeof window === "undefined") return null;
-			return localStorage.getItem(BG_IMAGE_STORAGE_KEY);
-		} catch {
-			return null;
-		}
-	});
+	const [imageUrl, setImageUrl] = useState<string | null>(null);
+	const hasLoadedStoredImage = useRef(false);
 
 	const colorInputRef = useRef<HTMLInputElement>(null);
 	const imageInputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
+		if (!hasLoadedStoredImage.current) {
+			hasLoadedStoredImage.current = true;
+			return;
+		}
 		try {
 			if (imageUrl) {
 				localStorage.setItem(BG_IMAGE_STORAGE_KEY, imageUrl);
@@ -85,6 +83,19 @@ export function BackgroundTabs({
 		});
 		onBaseBackgroundChange?.({ kind: "image", url });
 	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount to restore the persisted background image
+	useEffect(() => {
+		try {
+			const stored = localStorage.getItem(BG_IMAGE_STORAGE_KEY);
+			if (stored) {
+				setImageUrl(stored);
+				applyImage(stored);
+			}
+		} catch {
+			// ignore storage read errors
+		}
+	}, []);
 
 	const currentStepTones = TONE_STEPS.map((t) => toneAtPos(baseColor, t));
 
