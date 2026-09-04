@@ -45,7 +45,9 @@ const ShaderBackgroundCanvas = forwardRef<ShaderBackgroundCanvasHandle, Props>(
 
 		// Latest props for the imperative draw() (kept off the effect dep graph).
 		const latest = useRef({ params, width, height, currentTimeSec, mod });
-		latest.current = { params, width, height, currentTimeSec, mod };
+		useEffect(() => {
+			latest.current = { params, width, height, currentTimeSec, mod };
+		}, [params, width, height, currentTimeSec, mod]);
 
 		const draw = useCallback(() => {
 			const p = pipelineRef.current;

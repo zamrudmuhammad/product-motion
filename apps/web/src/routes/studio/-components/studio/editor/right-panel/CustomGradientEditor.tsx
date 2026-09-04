@@ -55,7 +55,9 @@ export function CustomGradientEditor({
 	};
 	// Stable ref so the window-level drag listeners subscribe once.
 	const emitRef = useRef(emit);
-	emitRef.current = emit;
+	useEffect(() => {
+		emitRef.current = emit;
+	});
 
 	const updateStop = (id: string, patch: Partial<GradientStop>) => {
 		const next = stops.map((s) => (s.id === id ? { ...s, ...patch } : s));

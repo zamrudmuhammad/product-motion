@@ -45,6 +45,7 @@ export function BackgroundTabs({
 	const [inputHex, setInputHex] = useState("000000");
 	const [imageUrl, setImageUrl] = useState<string | null>(() => {
 		try {
+			if (typeof window === "undefined") return null;
 			return localStorage.getItem(BG_IMAGE_STORAGE_KEY);
 		} catch {
 			return null;
