@@ -10,8 +10,8 @@ export interface FlutedGlassParams {
 
 export const FLUTED_GLASS_DEFAULT: FlutedGlassParams = {
 	lensMode: "cosine",
-	size: 8,
-	curvature: 1.4,
-	blur: 0,
-	sheen: 0.35,
+	size: 20,
+	curvature: 0.1,
+	blur: 0.5,
+	sheen: 0.2,
 };

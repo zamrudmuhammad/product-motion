@@ -92,7 +92,7 @@ export function ProductList({
 					</div>
 				}
 			>
-				<ul className="divide-y divide-border/30 rounded-lg border-0 px-0">
+				<ul className="max-h-[380px] divide-y divide-border/30 overflow-y-auto rounded-lg border-0 px-0 [scrollbar-width:thin]">
 					{products.map((item, index) => (
 						<li
 							key={item.id}
@@ -177,7 +177,7 @@ export function ProductList({
 								/>
 							</div>
 
-							<div className="flex shrink-0 items-center">
+							<div className="mr-3 flex shrink-0 items-center">
 								<button
 									type="button"
 									onClick={() => onDeleteProduct(item.id)}

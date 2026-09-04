@@ -2,6 +2,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
+import { DevAgentation } from "../components/DevAgentation";
 import { Shell } from "../components/Shell";
 import appCss from "../styles.css?url";
 
@@ -49,6 +50,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					]}
 				/>
 				<Scripts />
+				<DevAgentation />
 			</body>
 		</html>
 	);

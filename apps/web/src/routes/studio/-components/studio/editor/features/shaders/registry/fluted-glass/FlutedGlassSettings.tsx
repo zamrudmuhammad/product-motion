@@ -65,7 +65,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 
 			<Slider
 				label="Size"
-				value={value.size ?? 8}
+				value={value.size ?? 20}
 				min={2}
 				max={64}
 				step={1}
@@ -74,7 +74,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 			/>
 			<Slider
 				label="Curvature"
-				value={value.curvature ?? 1.4}
+				value={value.curvature ?? 0.1}
 				min={0.1}
 				max={3.0}
 				step={0.1}
@@ -83,7 +83,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 			/>
 			<Slider
 				label="Blur"
-				value={value.blur ?? 0}
+				value={value.blur ?? 0.5}
 				min={0.0}
 				max={1.0}
 				step={0.05}
@@ -92,7 +92,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 			/>
 			<Slider
 				label="Sheen"
-				value={value.sheen ?? 0.35}
+				value={value.sheen ?? 0.2}
 				min={0.0}
 				max={1.0}
 				step={0.05}
