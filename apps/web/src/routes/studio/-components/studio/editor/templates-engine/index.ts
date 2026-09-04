@@ -38,16 +38,16 @@
  * file — every template that already uses this contract inherits it automatically.
  */
 
-export * from "./badge";
-export * from "./badge-helpers";
-export * from "./badge-shapes";
 export * from "./canvas-elements";
 export * from "./canvas-engine";
-export * from "./copy-style";
-export * from "./currency";
-export * from "./layout-items";
-export * from "./product-timing";
+export * from "./data/sample-products";
+export * from "./layout/layout-items";
 export * from "./registry";
-export * from "./sample-products";
+export * from "./styling/badge";
+export * from "./styling/badge-helpers";
+export * from "./styling/badge-shapes";
+export * from "./styling/copy-style";
+export * from "./styling/currency";
 export { TemplateRenderer } from "./TemplateRenderer";
+export * from "./timeline/product-timing";
 export * from "./types";

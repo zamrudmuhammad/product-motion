@@ -2,7 +2,7 @@ import {
 	type MediaItemContext,
 	MediaZoneItem,
 	ProductCardShell,
-} from "../canvas-elements";
+} from "../../canvas-elements";
 import {
 	CanvasItem,
 	PlaceColumns,
@@ -10,11 +10,12 @@ import {
 	useCanvasLayoutDrag,
 	visibleZoneItems,
 	zoneTone,
-} from "../canvas-engine";
-import { shouldShowBrandLogo } from "../layout-items";
-import { productSlotAt } from "../product-timing";
-import { SAMPLE_PRODUCTS } from "../sample-products";
-import type { TemplateElementLayout, TemplateProps } from "../types";
+} from "../../canvas-engine";
+import { SAMPLE_PRODUCTS } from "../../data/sample-products";
+import { shouldShowBrandLogo } from "../../layout/layout-items";
+import { easeInOutCubic } from "../../timeline/motion";
+import { productSlotAt } from "../../timeline/product-timing";
+import type { TemplateElementLayout, TemplateProps } from "../../types";
 
 const DEFAULT_PRODUCTS = SAMPLE_PRODUCTS.slice(0, 3);
 
@@ -33,10 +34,6 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 	brandMarkMode: "text",
 	cardPreset: "full_image",
 };
-
-function easeInOutCubic(t: number): number {
-	return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
 
 export function ShuffleOneTemplate({
 	products = DEFAULT_PRODUCTS,

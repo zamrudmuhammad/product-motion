@@ -2,7 +2,7 @@ import {
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
-} from "../copy-style";
+} from "../styling/copy-style";
 import type { MediaItemContext } from "./types";
 
 export function BrandMark({

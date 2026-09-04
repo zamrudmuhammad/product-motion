@@ -1,4 +1,4 @@
-import type { ProductItemData } from "./types";
+import type { ProductItemData } from "../types";
 
 export const DEFAULT_XFADE_SEC = 0.4;
 export const MIN_XFADE_SEC = 0.15;

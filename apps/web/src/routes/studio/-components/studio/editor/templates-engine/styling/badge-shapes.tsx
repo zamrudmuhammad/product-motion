@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { BadgeShape } from "./types";
+import type { BadgeShape } from "../types";
 
 function scallopPath(lobes = 16, r = 45, amp = 3.2) {
 	const steps = lobes * 12;

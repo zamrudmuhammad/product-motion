@@ -1,11 +1,11 @@
-import { BadgeIconMark } from "../badge";
-import { resolveBadgeLook } from "../badge-helpers";
-import { BadgeShapeFrame } from "../badge-shapes";
+import { BadgeIconMark } from "../styling/badge";
+import { resolveBadgeLook } from "../styling/badge-helpers";
+import { BadgeShapeFrame } from "../styling/badge-shapes";
 import {
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
-} from "../copy-style";
+} from "../styling/copy-style";
 import type {
 	ProductBadge,
 	ProductItemData,

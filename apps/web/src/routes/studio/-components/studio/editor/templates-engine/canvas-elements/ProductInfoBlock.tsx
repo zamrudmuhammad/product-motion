@@ -1,5 +1,5 @@
-import { copyTypeOverrideCss, resolveCopyStyle } from "../copy-style";
-import { formatPrice } from "../currency";
+import { copyTypeOverrideCss, resolveCopyStyle } from "../styling/copy-style";
+import { formatPrice } from "../styling/currency";
 import type { ProductItemData, TemplateElementLayout } from "../types";
 
 export function ProductInfoBlock({

@@ -6,18 +6,18 @@ import {
 	PlaceLanes,
 } from "../canvas-engine";
 import {
-	copyStyleToCss,
-	formatCopyText,
-	resolveButtonFill,
-	resolveCopyStyle,
-} from "../copy-style";
-import {
 	getLayoutNode,
 	isCardFooterItem,
 	isCardPhotoOverlay,
 	resolveCardTopCount,
 	shouldShowBrandLogo,
-} from "../layout-items";
+} from "../layout/layout-items";
+import {
+	copyStyleToCss,
+	formatCopyText,
+	resolveButtonFill,
+	resolveCopyStyle,
+} from "../styling/copy-style";
 import type {
 	CopyItemId,
 	LayoutItemId,

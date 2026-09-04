@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { PexelsLogo } from "./PexelsLogo";
 import { PexelsPickerDialog } from "./PexelsPickerDialog";
 import { useBackgroundImage } from "./useBackgroundImage";
 
@@ -9,8 +10,9 @@ interface BackgroundImageSectionProps {
 export function BackgroundImageSection({
 	onImageChange,
 }: BackgroundImageSectionProps) {
-	const { active, activeUrl, activePhotoId, selectUpload, selectPexels } =
-		useBackgroundImage({ onImageChange });
+	const { active, activeUrl, selectUpload, selectPexels } = useBackgroundImage({
+		onImageChange,
+	});
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const imageInputRef = useRef<HTMLInputElement>(null);
 
@@ -69,16 +71,17 @@ export function BackgroundImageSection({
 			<button
 				type="button"
 				onClick={() => setPickerOpen(true)}
-				className="h-8 w-full rounded-lg border border-border bg-white text-[11px] font-medium hover:bg-muted/40"
+				className="flex h-8 w-full items-center justify-between rounded-lg border border-border bg-white px-2.5 text-[11px] font-medium hover:bg-muted/40"
 			>
-				Browse Pexels...
+				<span>Browse Background</span>
+				<PexelsLogo className="h-3.5 w-auto shrink-0" />
 			</button>
 			{pickerOpen && (
 				<PexelsPickerDialog
 					open={pickerOpen}
 					onOpenChange={setPickerOpen}
 					onSelect={selectPexels}
-					activePhotoId={activePhotoId}
+					activePexels={active?.kind === "pexels" ? active : null}
 				/>
 			)}
 		</div>

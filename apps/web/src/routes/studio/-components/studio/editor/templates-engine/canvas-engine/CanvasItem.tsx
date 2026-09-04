@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CanvasItemFrame } from "../../copy";
-import { copyFlexJustify, resolveCopyStyle } from "../copy-style";
+import { copyFlexJustify, resolveCopyStyle } from "../styling/copy-style";
 import type {
 	CopyItemId,
 	LayoutItemId,

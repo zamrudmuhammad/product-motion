@@ -3,7 +3,7 @@ import {
 	formatCopyText,
 	resolveButtonFill,
 	resolveCopyStyle,
-} from "../copy-style";
+} from "../styling/copy-style";
 import type { LayoutItemId, TemplateElementLayout } from "../types";
 
 export function CustomTextNode({

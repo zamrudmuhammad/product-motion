@@ -298,3 +298,53 @@ Screenshot: preview h-16 yang sudah terisi foto Pexels (gunung) perlu (a) penand
 2. ~~Ganti template~~ ✅ Diam selalu — berlaku pada Enter/button berikutnya.
 3. ~~Resolusi apply~~ ✅ Tetap `large2x`.
 4. ~~Persist foto aktif~~ ✅ Key `:v1` + migrasi sekali jalan.
+
+---
+
+## 10. FASE 3 (strip foto aktif di dialog — belum diimplementasi)
+
+Goal: di dialog Browse Pexels, paling atas tampil foto Pexels yang sedang aktif (bila ada) + kredit fotografernya — agar user tahu background apa yang terpasang tanpa menutup dialog.
+
+### 10.1. UX (strip di paling atas konten dialog)
+
+Hanya bila `active.kind === "pexels"` (upload lokal → tidak tampil, sesuai permintaan). Posisi: di bawah `DialogHeader`, di atas form search.
+
+```text
+┌──────────────────────────────────────────────┐
+│ Browse Pexels                           [x]  │
+│ Photos provided by Pexels...                 │
+├──────────────────────────────────────────────┤
+│ [thumb]  Background aktif                    │  ← ★ baru
+│          Photo by Matt Richmond on Pexels    │
+├──────────────────────────────────────────────┤
+│ [Template ▾] [search........] [🔍]           │
+│ ...grid...                                   │
+└──────────────────────────────────────────────┘
+```
+
+- Thumb 40×56 (`w-10 h-14 object-cover rounded-lg border`), label `Background aktif` (text-[11px] semibold), kredit 1 baris format sama seperti section (`Photo by {photographer} on Pexels`, 2 link).
+- Informatif saja: tanpa tombol Ganti/Hapus (dialog ini sendiri alur gantinya; fitur hapus tidak ada di mana pun — menambahnya = scope creep).
+- Badge `Aktif` di grid tetap seperti FASE 2 (komplemen: penanda di daftar + detail di atas).
+
+### 10.2. Proposal coding + audit YAGNI
+
+Perubahan kecil, tanpa file/hook/persist/API baru:
+
+1. `ui/PexelsPickerDialog.tsx`: prop `activePhotoId?: number | null` diperluas menjadi `activePexels: { url: string; photo: PexelsPhotoMeta } | null` (tipe dari `types.ts`, tanpa tipe baru). Render strip kondisional ±15 baris.
+2. `ui/BackgroundImageSection.tsx`: teruskan `active?.kind === "pexels" ? active : null` (1 baris berubah, hook tanpa perubahan).
+3. Thumb pakai `active.url` (`large2x`) apa adanya — **tanpa** menambah field thumb ke meta/persist. Alasan: URL itu sudah di-cache browser (sedang terpasang sebagai background), jadi tidak ada request berat tambahan; menambah field = menyentuh skema `:v1` tanpa pembeli.
+4. Kredit reuses pola link section (tidak ada komponen baru — mengekstrak `PhotoCredit` bersama baru layak bila dipakai di 3+ tempat; sekarang 2).
+
+Alternatif yang ditolak:
+- ❌ Field thumb di `PexelsPhotoMeta` + migrasi skema — spekulasi optimasi untuk masalah yang tidak ada (cache sudah menangani).
+- ❌ Tombol aksi di strip (Ganti/Hapus/Lihat) — Ganti = dialog ini sendiri; Hapus = fitur baru; Lihat = kredit sudah berupa link.
+- ❌ Strip untuk upload lokal — tidak ada kredit yang bisa ditampilkan; preview section sudah cukup.
+
+Net effect: ±25 baris di 2 file eksisting, 0 file baru, 0 perubahan nest/barrel/API/persist.
+
+### 10.3. Coding steps FASE 3
+
+- [x] 1. Dialog: ganti prop `activePhotoId` → `activePexels`, render strip + kredit.
+- [x] 2. Section: teruskan objek aktif (1 baris).
+- [x] 3. Header dialog: judul `Browse Background`. Logo wordmark Pexels `ui/PexelsLogo.tsx` di **tombol section** (kiri teks `Browse Background`, kanan logo `h-3.5`) — koreksi penempatan 2026-09-04: awalnya di header dialog, dipindah ke tombol section sesuai screenshot. SVG dibersihkan dari class bawaan situs.
+- [x] 4. Verifikasi: `typecheck` + `biome check` hijau. Visual browser belum sempat (tooling browser tidak tersedia saat implementasi — verifikasi manual saat review: strip + logo tampil, tanpa foto aktif strip hilang).

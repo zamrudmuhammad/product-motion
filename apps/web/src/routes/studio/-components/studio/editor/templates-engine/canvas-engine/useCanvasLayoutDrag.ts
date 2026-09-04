@@ -10,7 +10,7 @@ import {
 	moveLayoutItem,
 	resolveCardTopCount,
 	zoneIndexFromVisibleInsert,
-} from "../layout-items";
+} from "../layout/layout-items";
 import type { CanvasZone, LayoutItemId, TemplateElementLayout } from "../types";
 import { colFromX, dragKind, rangedFromStart } from "./geometry";
 import { itemTrack, placementStyleId } from "./grid-pack";

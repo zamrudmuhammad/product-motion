@@ -1,4 +1,4 @@
-import type { BadgeIcon, BadgeKind, ProductBadge } from "./types";
+import type { BadgeIcon, BadgeKind, ProductBadge } from "../types";
 
 const PRESET: Record<
 	Exclude<BadgeKind, "none">,

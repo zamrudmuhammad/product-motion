@@ -6,7 +6,7 @@ import {
 	Star,
 	Tag,
 } from "@phosphor-icons/react";
-import type { BadgeIcon } from "./types";
+import type { BadgeIcon } from "../types";
 
 export function BadgeIconMark({
 	id,

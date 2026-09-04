@@ -1,4 +1,4 @@
-import { resolveCopyStyle } from "../copy-style";
+import { resolveCopyStyle } from "../styling/copy-style";
 import type { LayoutItemId, TemplateElementLayout } from "../types";
 import type { PlaceSide } from "./types";
 

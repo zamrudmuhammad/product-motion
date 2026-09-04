@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { getItemZone, getLayoutNode } from "./layout-items";
+import { getItemZone, getLayoutNode } from "../layout/layout-items";
 import type {
 	CanvasZone,
 	CopyAlign,
@@ -8,7 +8,7 @@ import type {
 	CopyPlacement,
 	CopyStyle,
 	TemplateElementLayout,
-} from "./types";
+} from "../types";
 
 export const COPY_FONT_OPTIONS = [
 	{ id: "DM Sans Variable, sans-serif", label: "DM Sans" },

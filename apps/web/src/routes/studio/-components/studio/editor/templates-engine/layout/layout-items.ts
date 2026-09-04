@@ -9,7 +9,7 @@ import type {
 	LayoutNodeKind,
 	ProductItemData,
 	TemplateElementLayout,
-} from "./types";
+} from "../types";
 
 export const LAYOUT_ITEMS: LayoutItemDescriptor[] = [
 	{ id: "title", kind: "title", label: "Headline", zone: "header" },

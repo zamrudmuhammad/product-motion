@@ -1,5 +1,5 @@
 import { BookOpen } from "@phosphor-icons/react";
-import type { TemplateProps } from "../types";
+import type { TemplateProps } from "../../types";
 
 export function LookbookTemplate({ aspectRatio }: TemplateProps) {
 	return (

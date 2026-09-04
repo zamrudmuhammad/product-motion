@@ -1,4 +1,4 @@
-import type { ProductItemData } from "./types";
+import type { ProductItemData } from "../types";
 
 /**
  * Shared demo catalog — one theme (sport sneakers) so every template's

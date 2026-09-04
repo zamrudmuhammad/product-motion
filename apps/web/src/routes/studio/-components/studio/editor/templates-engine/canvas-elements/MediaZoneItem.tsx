@@ -1,10 +1,10 @@
+import { getLayoutNode } from "../layout/layout-items";
 import {
 	copyStyleToCss,
 	formatCopyText,
 	resolveButtonFill,
 	resolveCopyStyle,
-} from "../copy-style";
-import { getLayoutNode } from "../layout-items";
+} from "../styling/copy-style";
 import type { LayoutItemId } from "../types";
 import { BrandMark } from "./BrandMark";
 import { ClipartBadgeSlot } from "./ClipartBadge";

@@ -6,7 +6,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@product-show/ui/components/dialog";
-import type { PexelsPhoto } from "../types";
+import type { PexelsPhoto, PexelsPhotoMeta } from "../types";
 import { PEXELS_QUERY_TEMPLATES } from "../types";
 import { usePexelsSearch } from "./usePexelsSearch";
 
@@ -14,14 +14,14 @@ interface PexelsPickerDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onSelect: (photo: PexelsPhoto) => void;
-	activePhotoId?: number | null;
+	activePexels?: { url: string; photo: PexelsPhotoMeta } | null;
 }
 
 export function PexelsPickerDialog({
 	open,
 	onOpenChange,
 	onSelect,
-	activePhotoId = null,
+	activePexels = null,
 }: PexelsPickerDialogProps) {
 	const {
 		query,
@@ -38,12 +38,13 @@ export function PexelsPickerDialog({
 		loadMore,
 		retry,
 	} = usePexelsSearch();
+	const activePhotoId = activePexels?.photo.id ?? null;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Browse Pexels</DialogTitle>
+					<DialogTitle>Browse Background</DialogTitle>
 					<DialogDescription>
 						Photos provided by{" "}
 						<a
@@ -57,6 +58,42 @@ export function PexelsPickerDialog({
 						. Klik foto untuk dipakai sebagai background.
 					</DialogDescription>
 				</DialogHeader>
+
+				{activePexels && (
+					<div className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/40 p-2">
+						<img
+							src={activePexels.url}
+							alt={
+								activePexels.photo.alt ||
+								`Foto oleh ${activePexels.photo.photographer}`
+							}
+							className="h-14 w-10 shrink-0 rounded-md border border-border object-cover"
+						/>
+						<div className="min-w-0">
+							<p className="text-[11px] font-semibold">Background aktif</p>
+							<p className="truncate text-[10px] text-muted-foreground">
+								Photo by{" "}
+								<a
+									href={activePexels.photo.photographer_url}
+									target="_blank"
+									rel="noreferrer"
+									className="underline underline-offset-2"
+								>
+									{activePexels.photo.photographer}
+								</a>{" "}
+								on{" "}
+								<a
+									href={activePexels.photo.pageUrl}
+									target="_blank"
+									rel="noreferrer"
+									className="underline underline-offset-2"
+								>
+									Pexels
+								</a>
+							</p>
+						</div>
+					</div>
+				)}
 
 				<form
 					className="flex gap-1.5"

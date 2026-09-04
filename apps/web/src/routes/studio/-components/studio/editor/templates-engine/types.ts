@@ -8,7 +8,8 @@ export type TemplateCategory =
 	| "fashion"
 	| "social"
 	| "minimal"
-	| "cinematic";
+	| "cinematic"
+	| "cards";
 
 export type CanvasZone = "header" | "product_card" | "footer";
 

@@ -146,3 +146,11 @@ These apply everywhere in `apps/web`, not just the `studio/` editor. They are en
 - **`.husky/pre-push`** — slower, network-dependent check before code leaves your machine: `react-doctor --scope changed` for `apps/web`, only when `apps/web/src` changed since the last push.
 
 A failing hook means one of the rules above was violated — fix it, don't skip the hook (`--no-verify`).
+
+# Studio templates engine
+
+Before adding, moving, or restructuring anything under
+`src/routes/studio/-components/studio/editor/templates-engine/`, read
+`templates-engine/TEMPLATE_ENGINE.md` first — it documents the folder
+architecture, the 2-touchpoint recipe for registering a new template,
+and the explicit scaling triggers for that subsystem.
