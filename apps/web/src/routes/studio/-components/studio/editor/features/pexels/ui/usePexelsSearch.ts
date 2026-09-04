@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { searchPexelsPhotos } from "../api/pexels";
-import type { PexelsPhoto } from "../types";
-
-const DEBOUNCE_MS = 400;
+import type { PexelsPhoto, PexelsQueryTemplate } from "../types";
 
 interface UsePexelsSearchOptions {
 	perPage?: number;
@@ -10,6 +8,8 @@ interface UsePexelsSearchOptions {
 
 export function usePexelsSearch({ perPage = 21 }: UsePexelsSearchOptions = {}) {
 	const [query, setQuery] = useState("");
+	const [template, setTemplate] = useState<PexelsQueryTemplate>("Background");
+	const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
 	const [photos, setPhotos] = useState<PexelsPhoto[]>([]);
 	const [hasMore, setHasMore] = useState(true);
 	const [isLoading, setIsLoading] = useState(false);
@@ -17,11 +17,10 @@ export function usePexelsSearch({ perPage = 21 }: UsePexelsSearchOptions = {}) {
 	const [error, setError] = useState<string | null>(null);
 	const requestIdRef = useRef(0);
 	const pageRef = useRef(1);
-	const queryRef = useRef("");
-	const didInitRef = useRef(false);
+	const composedRef = useRef("");
 
 	const fetchPage = useCallback(
-		async (nextQuery: string, nextPage: number, append: boolean) => {
+		async (composed: string, nextPage: number, append: boolean) => {
 			const requestId = ++requestIdRef.current;
 			if (append) {
 				setIsLoadingMore(true);
@@ -31,7 +30,7 @@ export function usePexelsSearch({ perPage = 21 }: UsePexelsSearchOptions = {}) {
 			}
 			try {
 				const res = await searchPexelsPhotos({
-					data: { query: nextQuery, page: nextPage, per_page: perPage },
+					data: { query: composed, page: nextPage, per_page: perPage },
 				});
 				if (requestIdRef.current === requestId) {
 					if (append) {
@@ -60,40 +59,34 @@ export function usePexelsSearch({ perPage = 21 }: UsePexelsSearchOptions = {}) {
 		[perPage],
 	);
 
-	useEffect(() => {
-		const t = setTimeout(() => {
-			const trimmed = query.trim();
-			if (trimmed === queryRef.current) return;
-			queryRef.current = trimmed;
-			void fetchPage(trimmed, 1, false);
-		}, DEBOUNCE_MS);
-		return () => clearTimeout(t);
-	}, [query, fetchPage]);
-
-	useEffect(() => {
-		if (didInitRef.current) return;
-		didInitRef.current = true;
-		queryRef.current = "";
-		void fetchPage("", 1, false);
-	}, [fetchPage]);
+	const submit = useCallback(() => {
+		const composed = `${template} ${query.trim()}`.trim();
+		composedRef.current = composed;
+		setSubmittedQuery(composed);
+		void fetchPage(composed, 1, false);
+	}, [template, query, fetchPage]);
 
 	const loadMore = useCallback(() => {
 		if (isLoading || isLoadingMore || !hasMore) return;
-		void fetchPage(queryRef.current, pageRef.current + 1, true);
+		void fetchPage(composedRef.current, pageRef.current + 1, true);
 	}, [fetchPage, hasMore, isLoading, isLoadingMore]);
 
 	const retry = useCallback(() => {
-		void fetchPage(queryRef.current, 1, false);
+		void fetchPage(composedRef.current, 1, false);
 	}, [fetchPage]);
 
 	return {
 		query,
 		setQuery,
+		template,
+		setTemplate,
+		submittedQuery,
 		photos,
 		hasMore,
 		isLoading,
 		isLoadingMore,
 		error,
+		submit,
 		loadMore,
 		retry,
 	};

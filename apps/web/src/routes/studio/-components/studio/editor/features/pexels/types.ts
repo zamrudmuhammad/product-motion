@@ -34,3 +34,25 @@ export interface PexelsSearchInput {
 	page?: number;
 	per_page?: number;
 }
+
+export const PEXELS_QUERY_TEMPLATES = [
+	"Background",
+	"Texture",
+	"Gradient",
+	"Studio",
+	"Minimalist",
+] as const;
+
+export type PexelsQueryTemplate = (typeof PEXELS_QUERY_TEMPLATES)[number];
+
+export interface PexelsPhotoMeta {
+	id: number;
+	photographer: string;
+	photographer_url: string;
+	pageUrl: string;
+	alt: string;
+}
+
+export type PersistedBgImage =
+	| { kind: "upload"; url: string }
+	| { kind: "pexels"; url: string; photo: PexelsPhotoMeta };

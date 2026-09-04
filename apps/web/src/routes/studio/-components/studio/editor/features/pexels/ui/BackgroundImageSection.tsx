@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import type { PexelsPhoto } from "../types";
+import { useRef, useState } from "react";
 import { PexelsPickerDialog } from "./PexelsPickerDialog";
-
-const BG_IMAGE_STORAGE_KEY = "studio.backgroundImage";
+import { useBackgroundImage } from "./useBackgroundImage";
 
 interface BackgroundImageSectionProps {
 	onImageChange?: (url: string) => void;
@@ -11,55 +9,10 @@ interface BackgroundImageSectionProps {
 export function BackgroundImageSection({
 	onImageChange,
 }: BackgroundImageSectionProps) {
-	const [imageUrl, setImageUrl] = useState<string | null>(null);
+	const { active, activeUrl, activePhotoId, selectUpload, selectPexels } =
+		useBackgroundImage({ onImageChange });
 	const [pickerOpen, setPickerOpen] = useState(false);
-	const hasLoadedStoredImage = useRef(false);
 	const imageInputRef = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		if (!hasLoadedStoredImage.current) {
-			hasLoadedStoredImage.current = true;
-			return;
-		}
-		try {
-			if (imageUrl) {
-				localStorage.setItem(BG_IMAGE_STORAGE_KEY, imageUrl);
-			} else {
-				localStorage.removeItem(BG_IMAGE_STORAGE_KEY);
-			}
-		} catch {
-			// ignore quota/storage errors
-		}
-	}, [imageUrl]);
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: run once on mount to restore the persisted background image
-	useEffect(() => {
-		try {
-			const stored = localStorage.getItem(BG_IMAGE_STORAGE_KEY);
-			if (stored) {
-				setImageUrl(stored);
-				onImageChange?.(stored);
-			}
-		} catch {
-			// ignore storage read errors
-		}
-	}, []);
-
-	const handleSelectFile = (file: File | undefined) => {
-		if (!file) return;
-		const reader = new FileReader();
-		reader.onload = (event) => {
-			const url = event.target?.result as string;
-			setImageUrl(url);
-			onImageChange?.(url);
-		};
-		reader.readAsDataURL(file);
-	};
-
-	const handleSelectPexels = (photo: PexelsPhoto) => {
-		setImageUrl(photo.src.large2x);
-		onImageChange?.(photo.src.large2x);
-	};
 
 	return (
 		<div className="space-y-2">
@@ -70,16 +23,16 @@ export function BackgroundImageSection({
 				className="hidden"
 				aria-label="Upload gambar background"
 				onChange={(e) => {
-					handleSelectFile(e.target.files?.[0]);
+					selectUpload(e.target.files?.[0]);
 					e.target.value = "";
 				}}
 			/>
-			{imageUrl ? (
+			{activeUrl ? (
 				<button
 					type="button"
 					onClick={() => imageInputRef.current?.click()}
 					className="h-16 w-full overflow-hidden rounded-lg border border-border bg-cover bg-center"
-					style={{ backgroundImage: `url(${imageUrl})` }}
+					style={{ backgroundImage: `url(${activeUrl})` }}
 					aria-label="Ganti background image"
 				/>
 			) : (
@@ -90,6 +43,28 @@ export function BackgroundImageSection({
 				>
 					Upload gambar
 				</button>
+			)}
+			{active?.kind === "pexels" && (
+				<p className="text-[10px] text-muted-foreground">
+					Photo by{" "}
+					<a
+						href={active.photo.photographer_url}
+						target="_blank"
+						rel="noreferrer"
+						className="underline underline-offset-2"
+					>
+						{active.photo.photographer}
+					</a>{" "}
+					on{" "}
+					<a
+						href={active.photo.pageUrl}
+						target="_blank"
+						rel="noreferrer"
+						className="underline underline-offset-2"
+					>
+						Pexels
+					</a>
+				</p>
 			)}
 			<button
 				type="button"
@@ -102,7 +77,8 @@ export function BackgroundImageSection({
 				<PexelsPickerDialog
 					open={pickerOpen}
 					onOpenChange={setPickerOpen}
-					onSelect={handleSelectPexels}
+					onSelect={selectPexels}
+					activePhotoId={activePhotoId}
 				/>
 			)}
 		</div>
