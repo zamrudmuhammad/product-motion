@@ -95,7 +95,21 @@ export const BADGE_SHAPE_OPTIONS: { id: BadgeShape; label: string }[] = [
 
 export type ZoneSpacingMode = "spread" | "compact";
 
-export type CardPreset = "classic" | "full_image";
+/** Per-zone content scale (header / product_card / footer). Unset zone = 1. */
+export type ZoneScale = Partial<Record<CanvasZone, number>>;
+
+export type CardPreset = "classic" | "full_image" | "full_gap" | "bare";
+
+/** Drives the Layout panel Card toggle — one entry = one preset. */
+export const CARD_PRESET_OPTIONS: { id: CardPreset; label: string }[] = [
+	{ id: "classic", label: "Classic" },
+	{ id: "full_image", label: "Full" },
+	{ id: "full_gap", label: "Gap" },
+	{ id: "bare", label: "None" },
+];
+
+/** Corner radius (px) of the card when `cardRadius` is unset. Equals rounded-2xl. */
+export const DEFAULT_CARD_RADIUS_PX = 16;
 
 export type BrandMarkMode = "logo" | "text";
 
@@ -146,10 +160,12 @@ export interface TemplateElementLayout {
 	brandMarkMode?: BrandMarkMode;
 	clipartBadge?: ClipartBadge;
 	zoneSpacing?: ZoneSpacingMode;
-	/** Classic = padded photo. Full image = photo fills the card, info sits on a white bar below. */
+	/** Classic = padded photo. Full = photo fills the card, info sits on a white bar below. Gap = full photo inset with a small gap inside the card. None = no card background — photo floats on the canvas. */
 	cardPreset?: CardPreset;
-	/** Overall scale of all canvas item groups. 1 = 100%. */
-	contentScale?: number;
+	/** Global card corner radius in px. Unset = DEFAULT_CARD_RADIUS_PX (rounded-2xl). */
+	cardRadius?: number;
+	/** Per-zone scale multipliers (header / product_card / footer). Unset zone = 1. */
+	zoneScale?: ZoneScale;
 	/** ISO 4217 code applied to every product price. Unset = DEFAULT_CURRENCY (see currency.ts). */
 	currency?: string;
 	/** Per-field visibility inside the Produk Info block. Unset/false = shown. */

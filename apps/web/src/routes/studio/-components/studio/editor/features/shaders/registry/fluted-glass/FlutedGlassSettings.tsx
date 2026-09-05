@@ -1,48 +1,9 @@
+import { NumberSlider } from "../../../../../common/NumberSlider";
 import type { FlutedGlassParams, LensMode } from "./fluted-glass.types";
 
 interface Props {
 	value: FlutedGlassParams;
 	onChange: (patch: Partial<FlutedGlassParams>) => void;
-}
-
-function Slider({
-	label,
-	value,
-	min,
-	max,
-	step,
-	format,
-	onChange,
-}: {
-	label: string;
-	value: number;
-	min: number;
-	max: number;
-	step: number;
-	format: (v: number) => string;
-	onChange: (v: number) => void;
-}) {
-	return (
-		<div className="flex items-center justify-between gap-2">
-			<span className="shrink-0 text-[11px] font-medium text-foreground">
-				{label}
-			</span>
-			<div className="flex items-center gap-2">
-				<span className="flex h-6 w-9 shrink-0 items-center justify-center rounded-md bg-muted/80 text-[10px] font-semibold text-foreground tabular-nums">
-					{format(value)}
-				</span>
-				<input
-					type="range"
-					min={min}
-					max={max}
-					step={step}
-					value={value}
-					onChange={(e) => onChange(Number(e.target.value))}
-					className="h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-muted accent-foreground"
-				/>
-			</div>
-		</div>
-	);
 }
 
 export default function FlutedGlassSettings({ value, onChange }: Props) {
@@ -63,7 +24,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				</select>
 			</div>
 
-			<Slider
+			<NumberSlider
 				label="Size"
 				value={value.size ?? 20}
 				min={2}
@@ -72,7 +33,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				format={(v) => String(v)}
 				onChange={(v) => onChange({ size: v })}
 			/>
-			<Slider
+			<NumberSlider
 				label="Curvature"
 				value={value.curvature ?? 0.1}
 				min={0.1}
@@ -81,7 +42,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				format={(v) => v.toFixed(1)}
 				onChange={(v) => onChange({ curvature: v })}
 			/>
-			<Slider
+			<NumberSlider
 				label="Blur"
 				value={value.blur ?? 0.5}
 				min={0.0}
@@ -90,7 +51,7 @@ export default function FlutedGlassSettings({ value, onChange }: Props) {
 				format={(v) => v.toFixed(2)}
 				onChange={(v) => onChange({ blur: v })}
 			/>
-			<Slider
+			<NumberSlider
 				label="Sheen"
 				value={value.sheen ?? 0.2}
 				min={0.0}

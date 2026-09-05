@@ -24,6 +24,18 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		tags: ["arc", "carousel", "cards"],
 		Component: lazy(() => import("./catalog/cards/ArcCarouselTemplate")),
 	},
+	// 3. Filmstrip (Cards)
+	filmstrip: {
+		id: "filmstrip",
+		name: "Filmstrip",
+		category: "cards",
+		durationSec: 6,
+		description:
+			"Single hero card, product photos slide across the frame, next-up thumbnail rail",
+		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
+		tags: ["slide", "hero", "cards"],
+		Component: lazy(() => import("./catalog/cards/FilmstripTemplate")),
+	},
 };
 
 export const TEMPLATE_LIST = Object.values(TEMPLATE_REGISTRY);

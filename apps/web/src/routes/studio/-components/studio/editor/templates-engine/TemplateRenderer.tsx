@@ -16,7 +16,6 @@ export function TemplateRenderer({
 	onUpdateProduct,
 	onSelect,
 }: TemplateProps & { templateId: string }) {
-	const contentScale = layoutConfig?.contentScale ?? 1;
 	const shared = {
 		aspectRatio,
 		products,
@@ -42,17 +41,7 @@ export function TemplateRenderer({
 				</div>
 			}
 		>
-			<div
-				className="size-full"
-				style={
-					contentScale === 1
-						? undefined
-						: {
-								transform: `scale(${contentScale})`,
-								transformOrigin: "center center",
-							}
-				}
-			>
+			<div className="size-full">
 				<Component {...shared} />
 			</div>
 		</Suspense>

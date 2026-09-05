@@ -1,4 +1,5 @@
 import { Plus } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import {
 	type CanvasDrag,
 	CanvasItem,
@@ -25,6 +26,7 @@ import type {
 	TemplateElementLayout,
 	TemplateProps,
 } from "../types";
+import { DEFAULT_CARD_RADIUS_PX } from "../types";
 import { BrandMark } from "./BrandMark";
 import { ClipartBadgeSlot } from "./ClipartBadge";
 import { CtaChip } from "./CtaChip";
@@ -71,6 +73,7 @@ export function ProductCardShell({
 	products,
 	drag,
 	onSelect,
+	renderPhoto,
 }: {
 	item: ProductItemData;
 	itemIds: LayoutItemId[];
@@ -85,6 +88,12 @@ export function ProductCardShell({
 	products?: ProductItemData[];
 	drag?: CanvasDrag;
 	onSelect?: (id: LayoutItemId) => void;
+	/**
+	 * Optional override for the photo-well contents (still clipped/rounded by
+	 * the shell). Undefined = default single `<img>` — existing templates are
+	 * unaffected. Used by templates whose photo animates (e.g. Filmstrip slide).
+	 */
+	renderPhoto?: (item: ProductItemData) => ReactNode;
 }) {
 	const canvasDrag: CanvasDrag = drag ?? {
 		enabled: false,
@@ -96,7 +105,28 @@ export function ProductCardShell({
 		onItemPointerDown: () => {},
 	};
 	const { top, bottom } = splitCardItems(itemIds, layout);
-	const cover = layout?.cardPreset !== "classic";
+	const preset = layout?.cardPreset ?? "full_image";
+	const cover = preset !== "classic";
+	/** Full gap = full-bleed crop inset by a small gap. Bare = no card background, photo clipped by the full card radius. */
+	const insetPhoto = preset === "full_gap" || preset === "bare";
+	/** Bare preset: the card's white background is removed — photo and footer float on the canvas. */
+	const bare = preset === "bare";
+	/** Gap between the inset photo and the card edge (user: thin) — keep in sync with the photo's concentric radius. */
+	const PHOTO_INSET_PX = 4;
+	const cardRadius = Math.max(0, layout?.cardRadius ?? DEFAULT_CARD_RADIUS_PX);
+	// Concentric radius: an inner rounded box sits at (outer radius − gap).
+	const photoRadius = Math.max(0, cardRadius - PHOTO_INSET_PX);
+	// Full preset clips the photo to the card's top corners; the bottom is
+	// square while the white footer bar (with its own bottom radius) follows.
+	// Bare clips to all corners — there is no bar beneath the photo.
+	const photoClipRadius = bare
+		? cardRadius
+		: insetPhoto
+			? photoRadius
+			: bottom.length > 0
+				? `${cardRadius}px ${cardRadius}px 0 0`
+				: cardRadius;
+	const photoInset = bare ? 0 : PHOTO_INSET_PX;
 	const dragging = Boolean(canvasDrag.draggingId);
 	const ctx: MediaItemContext = {
 		titleText,
@@ -186,40 +216,57 @@ export function ProductCardShell({
 		</CanvasItem>
 	);
 
-	const footerShell = cover
-		? "overflow-visible rounded-b-2xl bg-white px-3 py-2.5 text-left"
-		: "mt-2 border-t border-neutral-100 pt-2 text-left";
+	const footerShell = bare
+		? "px-3 py-2.5 text-left"
+		: cover
+			? "overflow-visible bg-white px-3 py-2.5 text-left"
+			: "mt-2 border-t border-neutral-100 pt-2 text-left";
 
 	return (
 		<div
-			className={`relative flex aspect-[3/4] w-full flex-col overflow-visible rounded-2xl bg-white ${
-				cover ? "" : "justify-between p-3"
-			}`}
+			className={`relative flex aspect-[3/4] w-full flex-col overflow-visible ${
+				bare ? "" : "bg-white"
+			} ${cover ? "" : "justify-between p-3"}`}
+			style={{ borderRadius: cardRadius }}
 		>
 			{/*
         CARD STACK — do not reorder or drop z-index.
         1. Photo (z-0) fills the media well; image is clipped, overlay is not.
         2. Overlay (z-20) = splitCardItems().top — logo, badge, custom nodes ON the photo.
         3. Footer = splitCardItems().bottom — below the photo, never under it.
-        Classic vs Full only changes how the photo is cropped, not this order.
+        Presets only change how the photo is cropped and whether the card has a
+        background — not this order.
         Card overflow stays visible so edit chrome can sit above an item at the card edge.
       */}
 			<div
 				data-canvas-photo=""
 				className={
 					cover
-						? "relative isolate min-h-0 flex-1 overflow-visible rounded-t-2xl bg-neutral-100"
+						? insetPhoto
+							? "relative isolate min-h-0 flex-1 overflow-visible"
+							: "relative isolate min-h-0 flex-1 overflow-visible rounded-t-2xl bg-neutral-100"
 						: "relative isolate flex min-h-0 flex-1 items-center justify-center overflow-visible p-1"
 				}
 			>
 				<div
 					className={
 						cover
-							? `absolute inset-0 z-0 overflow-hidden ${bottom.length > 0 ? "rounded-t-2xl" : "rounded-2xl"}`
+							? insetPhoto
+								? "absolute z-0 overflow-hidden"
+								: "absolute inset-0 z-0 overflow-hidden"
 							: "absolute inset-0 z-0 overflow-hidden"
 					}
+					style={
+						cover
+							? insetPhoto
+								? { inset: photoInset, borderRadius: photoClipRadius }
+								: { borderRadius: photoClipRadius }
+							: undefined
+					}
 				>
-					{item.image ? (
+					{renderPhoto ? (
+						renderPhoto(item)
+					) : item.image ? (
 						<img
 							src={item.image}
 							alt={item.description}
@@ -275,6 +322,14 @@ export function ProductCardShell({
 				<div
 					data-card-footer=""
 					className={`relative z-10 min-h-10 shrink-0 ${footerShell}`}
+					style={
+						cover && !bare
+							? {
+									borderBottomLeftRadius: cardRadius,
+									borderBottomRightRadius: cardRadius,
+								}
+							: undefined
+					}
 				>
 					<PlaceLanes
 						show={dragging}

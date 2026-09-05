@@ -9,6 +9,7 @@ import {
 	PlaceLanes,
 	useCanvasLayoutDrag,
 	visibleZoneItems,
+	zoneScaleStyle,
 	zoneTone,
 } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
@@ -120,6 +121,7 @@ export function ShuffleOneTemplate({
       `}</style>
 			<div
 				data-canvas-zone="header"
+				style={zoneScaleStyle(layout.zoneScale?.header)}
 				className={`relative flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center gap-1 pt-2 transition-all ${
 					canvas.draggingId ? "min-h-20" : ""
 				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "header")}`}
@@ -160,6 +162,7 @@ export function ShuffleOneTemplate({
 
 			<div
 				data-canvas-zone="product_card"
+				style={zoneScaleStyle(layout.zoneScale?.product_card)}
 				className={`relative flex w-full items-center justify-center overflow-visible py-2 ${
 					zoneSpacing === "compact" ? "my-0 shrink-0" : "my-auto"
 				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "product_card")}`}
@@ -252,6 +255,7 @@ export function ShuffleOneTemplate({
 
 			<div
 				data-canvas-zone="footer"
+				style={zoneScaleStyle(layout.zoneScale?.footer)}
 				className={`relative flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center gap-1.5 pb-2 transition-all ${
 					canvas.draggingId ? "min-h-20" : ""
 				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "footer")}`}

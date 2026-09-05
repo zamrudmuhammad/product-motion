@@ -205,12 +205,38 @@ export function RightPanel({
 												Scale
 											</span>
 										</div>
-										<CanvasScaleControl
-											value={layoutConfig.contentScale ?? 1}
-											onChange={(next) =>
-												onUpdateLayout({ contentScale: next })
-											}
-										/>
+										<div className="space-y-1.5">
+											<ZoneScaleRow
+												label="Header"
+												value={layoutConfig.zoneScale?.header ?? 1}
+												onChange={(header) =>
+													onUpdateLayout({
+														zoneScale: { ...layoutConfig.zoneScale, header },
+													})
+												}
+											/>
+											<ZoneScaleRow
+												label="Card"
+												value={layoutConfig.zoneScale?.product_card ?? 1}
+												onChange={(product_card) =>
+													onUpdateLayout({
+														zoneScale: {
+															...layoutConfig.zoneScale,
+															product_card,
+														},
+													})
+												}
+											/>
+											<ZoneScaleRow
+												label="Footer"
+												value={layoutConfig.zoneScale?.footer ?? 1}
+												onChange={(footer) =>
+													onUpdateLayout({
+														zoneScale: { ...layoutConfig.zoneScale, footer },
+													})
+												}
+											/>
+										</div>
 									</div>
 
 									<div className="border-t border-border/40 pt-3">
@@ -235,10 +261,29 @@ export function RightPanel({
 			</div>
 			<div
 				ref={panelGutterRef}
-				className="w-2.5 shrink-0 overflow-y-auto overflow-x-hidden [overflow-anchor:none] [scrollbar-color:rgba(0,0,0,0.28)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-black/25 [&::-webkit-scrollbar-track]:bg-transparent"
+				className="w-2.5 shrink-0 overflow-y-auto overflow-x-hidden [overflow-anchor:none] [scrollbar-color:rgba(0,0,0,0.28)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent"
 			>
 				<div ref={panelGutterSpacerRef} aria-hidden className="w-px" />
 			</div>
 		</aside>
+	);
+}
+
+function ZoneScaleRow({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: number;
+	onChange: (next: number) => void;
+}) {
+	return (
+		<div className="flex items-center justify-between gap-2">
+			<span className="shrink-0 text-[11px] font-medium text-foreground">
+				{label}
+			</span>
+			<CanvasScaleControl value={value} onChange={onChange} />
+		</div>
 	);
 }

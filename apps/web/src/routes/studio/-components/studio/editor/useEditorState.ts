@@ -42,7 +42,6 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 	ctaText: "Shop Now",
 	brandMarkMode: "text",
 	cardPreset: "full_image",
-	contentScale: 1,
 	currency: DEFAULT_CURRENCY,
 });
 

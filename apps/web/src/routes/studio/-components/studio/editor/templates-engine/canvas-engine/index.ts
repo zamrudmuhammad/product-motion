@@ -5,3 +5,4 @@ export * from "./PlaceColumns";
 export * from "./PlaceLanes";
 export * from "./types";
 export * from "./useCanvasLayoutDrag";
+export * from "./zone-style";

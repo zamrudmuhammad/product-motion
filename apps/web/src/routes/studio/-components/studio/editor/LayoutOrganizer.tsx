@@ -11,16 +11,23 @@ import {
 	useRef,
 } from "react";
 import { AccordionSection } from "../common/AccordionSection";
+import { NumberSlider } from "../common/NumberSlider";
 import { CopyStyleTrigger, SidePopover } from "./copy";
 import { PropertiesPanel } from "./right-panel/properties";
 import type {
+	CardPreset,
 	CopyItemId,
 	LayoutItemId,
 	LayoutNodeKind,
 	ProductItemData,
 	TemplateElementLayout,
 } from "./templates-engine";
-import { getLayoutNode, patchLayoutNode } from "./templates-engine";
+import {
+	CARD_PRESET_OPTIONS,
+	DEFAULT_CARD_RADIUS_PX,
+	getLayoutNode,
+	patchLayoutNode,
+} from "./templates-engine";
 
 export function LayoutOrganizer({
 	layoutConfig,
@@ -43,28 +50,15 @@ export function LayoutOrganizer({
 					Card
 				</span>
 				<div className="flex shrink-0 rounded-lg border border-border/60 bg-muted/80 p-0.5">
-					<button
-						type="button"
-						onClick={() => onUpdateLayout({ cardPreset: "classic" })}
-						className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-							(layoutConfig.cardPreset || "full_image") === "classic"
-								? "bg-white text-foreground shadow-xs"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
-					>
-						Classic
-					</button>
-					<button
-						type="button"
-						onClick={() => onUpdateLayout({ cardPreset: "full_image" })}
-						className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-							(layoutConfig.cardPreset || "full_image") === "full_image"
-								? "bg-white text-foreground shadow-xs"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
-					>
-						Full
-					</button>
+					{CARD_PRESET_OPTIONS.map((preset) => (
+						<CardPresetButton
+							key={preset.id}
+							preset={preset.id}
+							label={preset.label}
+							activePreset={layoutConfig.cardPreset || "full_image"}
+							onSelect={onUpdateLayout}
+						/>
+					))}
 				</div>
 			</div>
 			<div className="flex items-center justify-between gap-2">
@@ -96,6 +90,13 @@ export function LayoutOrganizer({
 					</button>
 				</div>
 			</div>
+			<NumberSlider
+				label="Radius"
+				value={layoutConfig.cardRadius ?? DEFAULT_CARD_RADIUS_PX}
+				steps={[2, 4, 8, 16, 32, 40]}
+				format={(v) => `${v}px`}
+				onChange={(cardRadius) => onUpdateLayout({ cardRadius })}
+			/>
 		</div>
 	);
 
@@ -111,6 +112,34 @@ export function LayoutOrganizer({
 		>
 			<div className="pt-1">{controls}</div>
 		</AccordionSection>
+	);
+}
+
+function CardPresetButton({
+	preset,
+	label,
+	activePreset,
+	onSelect,
+}: {
+	preset: CardPreset;
+	label: string;
+	activePreset: CardPreset;
+	onSelect: (patch: Partial<TemplateElementLayout>) => void;
+}) {
+	const active = activePreset === preset;
+	return (
+		<button
+			type="button"
+			onClick={() => onSelect({ cardPreset: preset })}
+			aria-pressed={active}
+			className={`rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
+				active
+					? "bg-white text-foreground shadow-xs"
+					: "text-muted-foreground hover:text-foreground"
+			}`}
+		>
+			{label}
+		</button>
 	);
 }
 
