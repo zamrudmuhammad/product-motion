@@ -4,7 +4,7 @@
 Ya. Dari 2 referensi gambar:
 - Kartu produk disusun **melengkung membentuk busur/setengah lingkaran** (fan/arc), bukan grid lurus.
 - Tiap kartu **miring (rotate) mengikuti sudut posisinya** di busur — kartu di tengah tegak, makin ke pinggir makin miring.
-- Kartu **aktif ada di tengah/depan** (paling besar, paling jelas), kartu di sisi kiri-kanan mengecil/opacity turun mengikuti jarak dari tengah (mirip pola fanned-stack di `ShuffleOneTemplate`, tapi posisinya di busur, bukan di depan-belakang lurus).
+- **Semua kartu ukurannya SAMA PERSIS** (keputusan final user). Kedalaman hanya lewat opacity/brightness/z-index, bukan perbedaan ukuran.
 - Animasi: array kartu **bergeser melingkar (rotate position)** sepanjang busur setiap kali produk aktif berganti — jadi seperti roda/carousel yang berputar, bukan crossfade datar.
 
 ## Saran nama
@@ -24,10 +24,17 @@ Saya pakai **`arc-carousel`** sebagai id kerja di plan ini — ganti kalau kamu 
 - **Elemen siap pakai** di `canvas-elements/` kalau butuh logo/CTA/badge di header-footer.
 
 ## Yang HARUS ditulis khusus (identitas visual template ini)
-- **Matematika busur (arc math)**: hitung posisi (x, y), rotate, scale, opacity, z-index tiap kartu berdasarkan `diff = index - activeIndex` — pola ini serupa filosofi `ShuffleOneTemplate` (pakai `diff` untuk transform), tapi rumus geometrinya beda (trig sin/cos sepanjang busur, bukan translate-X depth-stack).
+- **Matematika busur (arc math)**: hitung posisi (x, y), rotate, opacity, z-index tiap kartu berdasarkan `diff = index - activeIndex` — pola ini serupa filosofi `ShuffleOneTemplate` (pakai `diff` untuk transform), tapi rumus geometrinya beda (trig sin/cos sepanjang busur, bukan translate-X depth-stack).
 - Transisi **rotasi busur** saat produk aktif berpindah (interpolasi sudut, bukan interpolasi opacity/scale linear biasa).
 
 Ini satu-satunya bagian baru — sisanya reuse penuh.
+
+## ⚠️ Gotcha penting (sudah dibayar mahal lewat iterasi user)
+- **JANGAN perbesar kartu lewat `transform: scale(cardScale)`** — teks ikut ter-scale sehingga font tampak lebih besar dari template lain (mis. `ShuffleOneTemplate`). Besarkan lebar aslinya: `width: BASE_CARD_WIDTH * cardScale`, biarkan teks dirender natural. Ini keputusan final dari komplain user "font arc lebih besar dari shuffle one".
+- **JANGAN mengecilkan kartu sisi** (`scaleDecay = 0`) — user minta semua kartu sama besar. Kedalaman cukup dari opacity/brightness/z-index.
+- **JANGAN sembunyikan copy items di default layout** — user minta arsitektur kartu (`ProductCardShell` + produk info/CTA) tetap sama seperti template lain. Default layout pakai slots standar (`title` header, `logo` footer, `product_info`/`clipart_badge`/`cta` product_card), `cardPreset: "full_image"`.
+- **Model visual final = 2D photo fan** (translate + rotate di busur). Bukan 3D cylinder (`rotateY/translateZ/perspective`) — user menolak 3D karena terlihat "dipaksakan". Jangan balik ke 3D tanpa konfirmasi.
+- Di **9:16** kartu sisi otomatis terpotong tepi layar kalau kartu dibuat besar & sama rata — konsekuensi lebar kanvas 405px, bukan bug. Jangan "perbaiki" dengan mengecilkan kartu tanpa bilang ke user.
 
 ## YAGNI — sengaja TIDAK dibangun dulu
 - ❌ Radius/sudut busur bisa diatur user via UI slider — hardcode konstanta dulu (radius, sudut sebar, max kartu terlihat), sama seperti template lain yang hardcode geometrinya (`ShuffleOneTemplate` juga begitu).
@@ -71,10 +78,33 @@ Kalau nanti arc-math logic-nya jadi besar (>~300 baris), baru dipecah ke sub-fol
 ## Keputusan final (dikonfirmasi user)
 - **Kategori**: `cards` — kategori baru, payung untuk semua template bergaya-kartu ke depan
   (bukan cuma Arc Carousel), konsisten dengan `minimal` yang juga kategori bergaya bukan vertikal bisnis.
-- **Jumlah kartu terlihat, tergantung aspect ratio** (bukan angka tetap — arc math harus baca
-  `aspectRatio` dari `TemplateProps`):
-  - Portrait (`9:16`, `4:5`): **3 kartu terlihat**, sudut sebar sempit.
-  - Landscape (`16:9`, `21:9`, `1:1` dianggap mendekati landscape/square-wide): **5 kartu terlihat**,
-    sudut sebar lebih lebar, kartu paling pinggir **terpotong tipis** di edge canvas (bukan
-    fade-out penuh — sengaja overflow sedikit di luar viewport biar kerasa "melengkung terus").
-- **Mood warna default**: putih bersih (background solid/light), sesuai referensi gambar 1.
+- **Jumlah kartu terlihat, tergantung aspect ratio** (`maxDiff`):
+  - Portrait/square (`9:16`, `4:5`, `1:1`): **3 kartu terlihat** (`maxDiff: 1`).
+  - Landscape (`16:9`, `21:9`): **5 kartu terlihat** (`maxDiff: 2`), kartu paling pinggir
+    terpotong tipis di edge canvas (sengaja overflow sedikit biar terasa "melengkung terus").
+- **Semua kartu sama besar** — tidak ada pengecilan kartu sisi.
+- **Mood warna default**: putih bersih (background solid/light), sesuai referensi gambar 1
+  (di studio tetap mengikuti setting background user, default hitam).
+
+## Implementasi final (arc-math terkini — sumber kebenaran ada di `ArcCarouselTemplate.tsx`)
+Transform tiap kartu: `translate(-50%, -50%) translate(xPx, yPx) rotate(θ) scale(distanceScale)`
+dengan:
+- `θ = diff * spreadRad`
+- `xPx = sin(θ) * radiusPx`
+- `yPx = radiusPx * (1 - cos(θ)) * yDropFactor`
+- lebar kartu asli = `BASE_CARD_WIDTH (180) * cardScale` — **bukan** transform scale.
+- `scaleDecay = 0` (semua kartu sama besar); `opacityDecay`/`brightnessDecay` kecil untuk depth.
+- Kartu dengan `distance > maxDiff + 0.6` di-cull.
+
+Konstanta per ratio (state saat dokumen ini ditulis — kalau diubah di kode, sinkronkan di sini):
+
+| Ratio | `spreadDeg` | `radiusPx` | `maxDiff` | `cardScale` |
+|---|---|---|---|---|
+| 9:16 | 30 | 550 | 1 | 1.2 |
+| 4:5 | 28 | 610 | 1 | 1.25 |
+| 1:1 | 26 | 640 | 1 | 1.25 |
+| 16:9 | 14 | 1000 | 2 | 1.0 |
+| 21:9 | 14 | 1100 | 2 | 1.05 |
+
+Catatan: nilai-nilai ini sudah dituning bersama user lewat beberapa iterasi (overlap, ukuran,
+font). Jangan ubah tanpa konfirmasi visual ke user.

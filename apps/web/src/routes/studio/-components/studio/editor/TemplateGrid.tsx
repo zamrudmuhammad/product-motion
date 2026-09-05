@@ -6,10 +6,7 @@ import { TEMPLATE_LIST } from "./templates-engine";
 const TEMPLATE_CATEGORIES: { id: TemplateCategory; label: string }[] = [
 	{ id: "all", label: "All" },
 	{ id: "ecommerce", label: "E-Comm" },
-	{ id: "fashion", label: "Fashion" },
-	{ id: "social", label: "Reels" },
-	{ id: "minimal", label: "Minimal" },
-	{ id: "cinematic", label: "Cinema" },
+	{ id: "cards", label: "Cards" },
 ];
 
 function TemplateCard({

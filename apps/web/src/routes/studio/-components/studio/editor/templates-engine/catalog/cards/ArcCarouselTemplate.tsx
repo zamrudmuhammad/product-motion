@@ -53,94 +53,97 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
  * box's own width.
  */
 interface ArcLayout {
-	cardWidthPx: number;
-	/** Sudut antar kartu bertetangga (derajat). Rotasi kartu = kelipatan ini: tangen lingkaran, eksak. */
+	/** Sudut antar kartu bertetangga (derajat). */
 	spreadDeg: number;
-	/** Radius lingkaran tempat TITIK TENGAH kartu duduk (px). */
+	/** Radius busur tempat titik tengah kartu berputar (px). */
 	radiusPx: number;
-	maxTiltDeg: number;
+	/** Jumlah kartu di satu sisi yang masih ditampilkan. */
 	maxDiff: number;
-	/** Nudge kartu paling ujung (|diff| = maxDiff): tarik x ke pusat & geser y ke bawah (px). */
-	edgeInsetPx: number;
-	edgeDropPx: number;
+	/** Faktor skala kartu untuk ratio ini (1 = ukuran sumber). */
+	cardScale: number;
+	/** Faktor turunnya kartu di sisi (0 = datar, 1 = full lingkaran). */
+	yDropFactor: number;
+	/** Penurunan skala per satuan jarak dari tengah. */
+	scaleDecay: number;
+	/** Penurunan opacity per satuan jarak dari tengah. */
+	opacityDecay: number;
+	/** Penurunan brightness per satuan jarak dari tengah. */
+	brightnessDecay: number;
 }
 
+/** Ukuran sumber kartu sebelum di-scale per ratio. */
+const BASE_CARD_WIDTH = 180;
+
 /**
- * Cards sit side-by-side on ONE TRUE CIRCLE (dome ∩, center highest),
- * each card's center on the circle and rotation exactly tangent — so
- * every bottom lies on the same concentric circle. No lift hack, no
- * ellipse: a single radius keeps the curve a genuine arc, not a
- * distorted bowl.
+ * 2D photo fan arc carousel.
  *
- * Math: card `diff` sits at θ = diff * spreadDeg from the apex.
- * Center = (R·sinθ, R·(1−cosθ)), rotation = θ. Radius/spread are
- * chosen per ratio so neighbors just touch or overlap by a few px
- * (a fan) while the edge cards still slide down the curve.
- * Cards past the visible window are culled; survivors fade via
- * scale/opacity. Side clipping comes from the root's `overflow-hidden`.
+ * Cards sit on a single circular arc (center highest, sides falling down)
+ * and each card is rotated by exactly the arc tangent angle. No 3D
+ * perspective tricks, no forced edge nudges: the motion is a plain
+ * `translate(x, y) rotate(θ)` along the arc. One source card
+ * (`BASE_CARD_WIDTH`) is sized as `BASE_CARD_WIDTH × cardScale` per
+ * ratio, so the card architecture stays the same across all aspect
+ * ratios and the text is never stretched by a transform. All cards keep
+ * the exact same size; only opacity/brightness dip slightly on the sides
+ * for depth.
  */
-/** Extra lift for the apex card only (px, negative = up). Gaussian decays
- * fast with distance so side cards keep their true-circle positions. */
-const CENTER_BOOST_PX = 6;
 
 function arcGeometryFor(aspectRatio: AspectRatioType): ArcLayout {
 	switch (aspectRatio) {
 		case "9:16":
-			// Canvas 405 → 3 kartu, tepi overlap 38px (kipas), drop 31px
 			return {
-				cardWidthPx: 184,
-				spreadDeg: 17,
-				radiusPx: 720,
-				maxTiltDeg: 30,
+				spreadDeg: 30,
+				radiusPx: 550,
 				maxDiff: 1,
-				edgeInsetPx: 0,
-				edgeDropPx: 0,
+				cardScale: 1.2,
+				yDropFactor: 1,
+				scaleDecay: 0,
+				opacityDecay: 0.1,
+				brightnessDecay: 0.04,
 			};
 		case "4:5":
-			// Canvas 576 → 3 kartu, tepi overlap 39px, drop 29px
 			return {
-				cardWidthPx: 200,
-				spreadDeg: 15,
-				radiusPx: 860,
-				maxTiltDeg: 30,
+				spreadDeg: 28,
+				radiusPx: 610,
 				maxDiff: 1,
-				edgeInsetPx: 0,
-				edgeDropPx: 0,
+				cardScale: 1.25,
+				yDropFactor: 1,
+				scaleDecay: 0,
+				opacityDecay: 0.08,
+				brightnessDecay: 0.03,
 			};
 		case "1:1":
-			// Canvas 720 → 5 kartu, tepi overlap 9px, drop 117px
 			return {
-				cardWidthPx: 212,
-				spreadDeg: 13,
-				radiusPx: 1160,
-				maxTiltDeg: 26,
-				maxDiff: 2,
-				edgeInsetPx: 0,
-				edgeDropPx: 0,
+				spreadDeg: 26,
+				radiusPx: 640,
+				maxDiff: 1,
+				cardScale: 1.25,
+				yDropFactor: 1,
+				scaleDecay: 0,
+				opacityDecay: 0.08,
+				brightnessDecay: 0.03,
 			};
 		case "21:9":
-			// Canvas 1680 → 5 kartu. Spread dinaikkan (18°) supaya lengkung
-			// kebaca (tetangga turun 46px, bukan 29px) tanpa melebar.
 			return {
-				cardWidthPx: 232,
-				spreadDeg: 18,
-				radiusPx: 945,
-				maxTiltDeg: 42,
+				spreadDeg: 14,
+				radiusPx: 1100,
 				maxDiff: 2,
-				edgeInsetPx: 12,
-				edgeDropPx: 14,
+				cardScale: 1.05,
+				yDropFactor: 1,
+				scaleDecay: 0,
+				opacityDecay: 0.08,
+				brightnessDecay: 0.03,
 			};
-		// "16:9" (dan fallback aman untuk rasio tak dikenal)
 		default:
-			// Canvas 1280 → 5 kartu, tetangga turun 43px
 			return {
-				cardWidthPx: 224,
-				spreadDeg: 18,
-				radiusPx: 887,
-				maxTiltDeg: 42,
+				spreadDeg: 14,
+				radiusPx: 1000,
 				maxDiff: 2,
-				edgeInsetPx: 12,
-				edgeDropPx: 14,
+				cardScale: 1,
+				yDropFactor: 1,
+				scaleDecay: 0,
+				opacityDecay: 0.12,
+				brightnessDecay: 0.04,
 			};
 	}
 }
@@ -192,13 +195,14 @@ export function ArcCarouselTemplate({
 	};
 
 	const {
-		cardWidthPx,
 		spreadDeg,
 		radiusPx,
-		maxTiltDeg,
 		maxDiff,
-		edgeInsetPx,
-		edgeDropPx,
+		cardScale,
+		yDropFactor,
+		scaleDecay,
+		opacityDecay,
+		brightnessDecay,
 	} = arcGeometryFor(aspectRatio);
 	const spreadRad = (spreadDeg * Math.PI) / 180;
 
@@ -304,41 +308,16 @@ export function ArcCarouselTemplate({
 
 						const isCenter = distance < 0.25;
 
-						// True-circle fan: θ from apex, center on one circle,
-						// rotation exactly tangent. All bottoms land on the
-						// same concentric circle — one genuine arc, apex high.
-						// A gaussian boost near the apex raises ONLY the center
-						// card a touch (neighbors are essentially unaffected,
-						// so the ring stays a real circle) — the user asked for
-						// a slightly higher peak.
+						// True photo fan: card center lies on one circle and the
+						// card is rotated exactly by the arc tangent angle.
 						const angleRad = diff * spreadRad;
-						let xPx = Math.sin(angleRad) * radiusPx;
-						let yPx =
-							(1 - Math.cos(angleRad)) * radiusPx -
-							CENTER_BOOST_PX * Math.exp(-(distance * distance) / 0.22);
-						// Edge nudge (landscape): pull the outermost cards
-						// toward center, down, and curl their rotation. Applied
-						// with a SMOOTHWEIGHT ramping 0 → 1 across the last
-						// ~1 unit before the edge, so a card glides into the
-						// extra offset as it rotates outward instead of
-						// popping (the old `|diff| >= maxDiff` gate made the
-						// change appear instantly → the visible jump).
-						const edgeWeight = Math.min(
-							1,
-							Math.max(0, distance - (maxDiff - 1)),
-						);
-						const sign = Math.sign(diff);
-						xPx -= sign * edgeInsetPx * edgeWeight;
-						yPx += edgeDropPx * edgeWeight;
-						const edgeExtraRotate = sign * edgeInsetPx * 0.6 * edgeWeight;
-						const rotateDeg = Math.max(
-							-maxTiltDeg,
-							Math.min(maxTiltDeg, diff * spreadDeg + edgeExtraRotate),
-						);
-
-						const scale = 1 - Math.min(distance * 0.05, 0.16);
-						const opacity = 1 - Math.min(distance * 0.15, 0.5);
-						const zIndex = Math.round(100 - distance * 10);
+						const rotateDeg = angleRad * (180 / Math.PI);
+						const xPx = Math.sin(angleRad) * radiusPx;
+						const yDropPx = radiusPx * (1 - Math.cos(angleRad)) * yDropFactor;
+						const scale = 1 - Math.min(distance * scaleDecay, 0.25);
+						const opacity = 1 - Math.min(distance * opacityDecay, 0.45);
+						const brightness = 1 - Math.min(distance * brightnessDecay, 0.15);
+						const zIndex = Math.round(100 - distance * 15);
 
 						return (
 							<div
@@ -346,13 +325,13 @@ export function ArcCarouselTemplate({
 								data-canvas-center={isCenter ? "" : undefined}
 								className={`absolute top-1/2 left-1/2 overflow-visible rounded-2xl will-change-transform ${isCenter ? "" : "pointer-events-none"}`}
 								style={{
-									width: cardWidthPx,
-									transform: `translate(-50%, -50%) translate(${xPx}px, ${yPx}px) rotate(${rotateDeg}deg) scale(${scale})`,
+									width: BASE_CARD_WIDTH * cardScale,
+									transform: `translate(-50%, -50%) translate(${xPx}px, ${yDropPx}px) rotate(${rotateDeg}deg) scale(${scale})`,
 									opacity,
 									zIndex,
-									boxShadow: isCenter
-										? "0 20px 45px rgba(0,0,0,0.18)"
-										: "0 10px 25px rgba(0,0,0,0.1)",
+									filter: isCenter
+										? "drop-shadow(0 20px 30px rgba(0,0,0,0.2))"
+										: `brightness(${Math.max(0.75, brightness)}) drop-shadow(0 10px 20px rgba(0,0,0,0.1))`,
 								}}
 							>
 								<ProductCardShell

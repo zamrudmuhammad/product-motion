@@ -2,14 +2,7 @@ import type { ComponentType, LazyExoticComponent } from "react";
 
 export type AspectRatioType = "16:9" | "9:16" | "1:1" | "4:5" | "21:9";
 
-export type TemplateCategory =
-	| "all"
-	| "ecommerce"
-	| "fashion"
-	| "social"
-	| "minimal"
-	| "cinematic"
-	| "cards";
+export type TemplateCategory = "all" | "ecommerce" | "cards";
 
 export type CanvasZone = "header" | "product_card" | "footer";
 

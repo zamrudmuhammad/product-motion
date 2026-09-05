@@ -9,6 +9,45 @@ A template = one visual composition (product-card layout + animation).
 Everything else (drag, zones, timing, styling, data) is shared
 infrastructure that templates consume, never reimplement.
 
+## Visual & responsive rules — "Gotcha penting" (applies to every template)
+Lessons confirmed with users across template iterations. Follow these
+unless the user explicitly asks otherwise — each one was paid for by real
+user feedback, so treat them as rules, not suggestions.
+
+1. **Never size cards with `transform: scale(...)`.** A CSS scale on the
+   card wrapper also scales its text, so fonts render bigger/smaller than
+   the same card in other templates (user caught this: Arc Carousel's
+   fonts looked bigger than Shuffle One's). Instead set the REAL width,
+   e.g. `width: BASE_CARD_WIDTH * factor`, and keep the transform for
+   translate/rotate only.
+2. **Keep the card architecture uniform across templates.** Render through
+   `ProductCardShell` with the standard copy items (`product_info`, `cta`,
+   ...). Do NOT hide copy items in a template's default layout to fake a
+   "clean" look — that changes the card and breaks the editing model.
+3. **Fan/arc/cover-flow layouts: all cards SAME size by default.**
+   Depth comes from opacity/brightness/z-index, not from shrinking side
+   cards (`scaleDecay = 0`). Shrinking side cards is a deliberate user
+   decision, not a default.
+4. **Prefer 2D transforms for curved layouts** — `translate(x, y) rotate(θ)`.
+   3D (`rotateY` / `translateZ` / `perspective`) was rejected on Arc
+   Carousel because it read as "forced"; only use 3D after user confirms.
+5. **Narrow ratios (e.g. 9:16) cannot fit 3+ same-size cards fully.**
+   Side cards will clip at the canvas edge. That is a layout consequence,
+   not a bug — do not "fix" it by silently shrinking cards.
+6. **Per-template geometry tuning** (radius, spread, `cardScale`,
+   `maxDiff`, ...) lives in `template-plans/<template-id>.md` and must
+   stay in sync with the template code whenever constants change.
+7. **Curved layouts must animate ALONG the curve.** For a circular/arc
+   carousel, interpolate the angle θ (position on the arc) every frame so
+   cards visibly travel along the arc: `progress → θ → (x, y, rotate)`.
+   Interpolating x/y linearly and only arcing the resting pose reads as
+   "forced" — the user's exact complaint on Arc Carousel ("masih bergerak
+   biasa tapi dipaksakan arc").
+8. **One source design + scaling for responsiveness.** Do not build a
+   separate card layout per aspect ratio. Keep one source card and apply
+   per-ratio scale/geometry constants (stored in the template plan).
+   Ratios change size, never the card architecture.
+
 ## Folder map (why each bucket exists)
 
 - `index.ts`, `types.ts`, `registry.ts`, `TemplateRenderer.tsx` — root only.
@@ -85,9 +124,8 @@ Do not solve these in advance. They are not problems yet.
   helper, sub-components), keep `index.tsx` as the entry.
 
 ## Current categories in use
-ecommerce, fashion, social, minimal, cinematic, cards — see `registry.ts`
-for the authoritative list. Categories are style/use-case buckets, not
-strictly business verticals (`minimal` and `cards` are style-based).
-Adding a new category is fine; just make sure the `catalog/` subfolder
-name matches the `category` value exactly, and update the union in
-`types.ts`.
+ecommerce, cards — see `registry.ts` for the authoritative list.
+Categories are style/use-case buckets, not strictly business verticals
+(`cards` is style-based). Adding a new category is fine; just make sure
+the `catalog/` subfolder name matches the `category` value exactly, and
+update the union in `types.ts`.

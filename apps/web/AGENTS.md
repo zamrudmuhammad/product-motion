@@ -151,6 +151,7 @@ A failing hook means one of the rules above was violated — fix it, don't skip 
 
 Before adding, moving, or restructuring anything under
 `src/routes/studio/-components/studio/editor/templates-engine/`, read
-`templates-engine/TEMPLATE_ENGINE.md` first — it documents the folder
-architecture, the 2-touchpoint recipe for registering a new template,
-and the explicit scaling triggers for that subsystem.
+`templates-engine/TEMPLATE_ENGINE.md` first (folder architecture,
+registration recipe, scaling triggers, visual/responsive rules).
+When editing a specific template, also read
+`templates-engine/template-plans/<template-id>.md`.
