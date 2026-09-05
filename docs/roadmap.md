@@ -31,6 +31,8 @@ Backlog berikutnya, belum terjadwal:
 - [ ] Shader background #3: Grain / Noise
 - [ ] Filters / LUT (Duotone, Halftone)
 - [ ] Particle effects (Confetti, Floating dust)
+- [ ] Background versi video (upload lokal + Pexels video; loop muted di canvas, menumpang kanal `backgroundImage` / `baseBackground` yang sama seperti image)
+- [ ] Preset CTA: blok ajakan siap pakai (headline + subtext + tombol) untuk canvas, gaya konsisten radix-nova
 - [ ] Motion template library & export video
 - [ ] Final brand name (pengganti placeholder "Product Show")
 
