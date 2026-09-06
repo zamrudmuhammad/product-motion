@@ -1,17 +1,9 @@
 import {
 	type MediaItemContext,
-	MediaZoneItem,
 	ProductCardShell,
+	TemplateCardChrome,
 } from "../../canvas-elements";
-import {
-	CanvasItem,
-	PlaceColumns,
-	PlaceLanes,
-	useCanvasLayoutDrag,
-	visibleZoneItems,
-	zoneScaleStyle,
-	zoneTone,
-} from "../../canvas-engine";
+import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import { shouldShowBrandLogo } from "../../layout/layout-items";
 import { easeInOutCubic } from "../../timeline/motion";
@@ -179,7 +171,6 @@ export function ArcCarouselTemplate({
 	const showBrandLogo = layoutConfig
 		? shouldShowBrandLogo(layoutConfig)
 		: false;
-	const zoneSpacing = layoutConfig?.zoneSpacing || "compact";
 	const headerItems = visibleZoneItems(layout, "header");
 	const footerItems = visibleZoneItems(layout, "footer");
 	const contentItems = visibleZoneItems(layout, "product_card");
@@ -208,199 +199,79 @@ export function ArcCarouselTemplate({
 	const spreadRad = (spreadDeg * Math.PI) / 180;
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: canvas backdrop click-to-deselect, not a semantic control
-		// biome-ignore lint/a11y/useKeyWithClickEvents: no keyboard-only equivalent needed — items themselves remain keyboard-selectable via CanvasItem's own role="button" handler
-		<div
-			ref={canvas.rootRef}
-			data-canvas-root=""
-			data-dragging={canvas.draggingId ? "" : undefined}
-			data-resizing={canvas.drag.resizing ? "" : undefined}
-			onPointerMove={canvas.onRootPointerMove}
-			onPointerUp={canvas.endDrag}
-			onPointerCancel={canvas.endDrag}
-			onPointerDown={(event) => {
-				// Checked here (not onClick) because item selection sets pointer
-				// capture on this same root, which retargets the later click event
-				// to the root itself — this pointerdown fires before that capture
-				// affects targeting, so event.target is still the real origin.
-				if (event.button !== 0) return;
-				if (
-					(event.target as HTMLElement).closest(
-						"[data-canvas-item], [data-canvas-hit]",
-					)
-				)
-					return;
-				onSelect?.(null);
-			}}
-			className={`relative flex size-full flex-col overflow-hidden p-6 select-none ${
-				zoneSpacing === "compact" ? "justify-center gap-4" : "justify-between"
-			}`}
+		<TemplateCardChrome
+			canvas={canvas}
+			layout={layout}
+			products={activeProducts}
+			mediaCtx={mediaCtx}
+			headerItemIds={headerItems.map((item) => item.id)}
+			footerItemIds={footerItems.map((item) => item.id)}
+			onUpdateLayout={onUpdateLayout}
+			onUpdateProduct={onUpdateProduct}
+			onSelect={onSelect}
+			highlightedCopyId={highlightedCopyId}
 		>
-			<style>{`
-        [data-canvas-root] [data-canvas-item],
-        [data-canvas-root] [data-canvas-item] * { cursor: grab !important; }
-        [data-canvas-root] [data-canvas-item] [data-resize] { cursor: ew-resize !important; }
-        [data-canvas-root][data-dragging],
-        [data-canvas-root][data-dragging] * { cursor: grabbing !important; }
-        [data-canvas-root][data-resizing],
-        [data-canvas-root][data-resizing] * { cursor: ew-resize !important; }
-      `}</style>
-			<div
-				data-canvas-zone="header"
-				style={zoneScaleStyle(layout.zoneScale?.header)}
-				className={`relative flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center gap-1 pt-2 transition-all ${
-					canvas.draggingId ? "min-h-20" : ""
-				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "header")}`}
-			>
-				<PlaceLanes
-					show={Boolean(canvas.draggingId)}
-					activeCols={canvas.drag.hotCols}
-					lit={canvas.drag.hotPlaceTarget === "header"}
-					tone="light"
-				/>
-				{canvas.draggingId && (
-					<span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
-						Header
-					</span>
-				)}
-				{headerItems.length > 0 || canvas.draggingId ? (
-					<PlaceColumns
-						ids={headerItems.map((item) => item.id)}
-						layout={layout}
-						render={(id) => (
-							<CanvasItem
-								key={id}
-								id={id}
-								drag={canvas.drag}
+			<div className="relative flex h-[380px] w-full items-center justify-center">
+				{activeProducts.map((item, idx) => {
+					let diff = (idx - smoothProgress) % total;
+					if (diff < -total / 2) diff += total;
+					if (diff > total / 2) diff -= total;
+
+					const distance = Math.abs(diff);
+					// Cull far cards (with a small hysteresis so the outgoing
+					// card can animate out instead of popping).
+					if (distance > maxDiff + 0.6) return null;
+
+					const isCenter = distance < 0.25;
+
+					// True photo fan: card center lies on one circle and the
+					// card is rotated exactly by the arc tangent angle.
+					const angleRad = diff * spreadRad;
+					const rotateDeg = angleRad * (180 / Math.PI);
+					const xPx = Math.sin(angleRad) * radiusPx;
+					const yDropPx = radiusPx * (1 - Math.cos(angleRad)) * yDropFactor;
+					const scale = 1 - Math.min(distance * scaleDecay, 0.25);
+					const opacity = 1 - Math.min(distance * opacityDecay, 0.45);
+					const brightness = 1 - Math.min(distance * brightnessDecay, 0.15);
+					const zIndex = Math.round(100 - distance * 15);
+
+					return (
+						<div
+							key={item.id}
+							data-canvas-center={isCenter ? "" : undefined}
+							className={`absolute top-1/2 left-1/2 overflow-visible rounded-2xl will-change-transform ${isCenter ? "" : "pointer-events-none"}`}
+							style={{
+								width: BASE_CARD_WIDTH * cardScale,
+								transform: `translate(-50%, -50%) translate(${xPx}px, ${yDropPx}px) rotate(${rotateDeg}deg) scale(${scale})`,
+								opacity,
+								zIndex,
+								filter: isCenter
+									? "drop-shadow(0 20px 30px rgba(0,0,0,0.2))"
+									: `brightness(${Math.max(0.75, brightness)}) drop-shadow(0 10px 20px rgba(0,0,0,0.1))`,
+							}}
+						>
+							<ProductCardShell
+								item={item}
+								itemIds={contentItems.map((entry) => entry.id)}
+								titleText={titleText}
+								brandLogoImage={brandLogoImage}
+								brandText={brandText}
+								ctaText={ctaText}
 								layout={layout}
+								highlightedCopyId={highlightedCopyId}
 								onUpdateLayout={onUpdateLayout}
 								onUpdateProduct={onUpdateProduct}
 								products={activeProducts}
-								highlightedCopyId={highlightedCopyId}
+								drag={
+									isCenter ? canvas.drag : { ...canvas.drag, enabled: false }
+								}
 								onSelect={onSelect}
-							>
-								<MediaZoneItem id={id} size="header" ctx={mediaCtx} />
-							</CanvasItem>
-						)}
-					/>
-				) : null}
+							/>
+						</div>
+					);
+				})}
 			</div>
-
-			<div
-				data-canvas-zone="product_card"
-				style={zoneScaleStyle(layout.zoneScale?.product_card)}
-				className={`relative flex w-full items-center justify-center overflow-visible py-2 ${
-					zoneSpacing === "compact" ? "my-0 shrink-0" : "my-auto"
-				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "product_card")}`}
-			>
-				{canvas.draggingId && (
-					<span className="pointer-events-none absolute left-2 top-1 z-40 text-[9px] font-semibold uppercase tracking-wider text-white/50">
-						Card
-					</span>
-				)}
-				<div className="relative flex h-[380px] w-full items-center justify-center">
-					{activeProducts.map((item, idx) => {
-						let diff = (idx - smoothProgress) % total;
-						if (diff < -total / 2) diff += total;
-						if (diff > total / 2) diff -= total;
-
-						const distance = Math.abs(diff);
-						// Cull far cards (with a small hysteresis so the outgoing
-						// card can animate out instead of popping).
-						if (distance > maxDiff + 0.6) return null;
-
-						const isCenter = distance < 0.25;
-
-						// True photo fan: card center lies on one circle and the
-						// card is rotated exactly by the arc tangent angle.
-						const angleRad = diff * spreadRad;
-						const rotateDeg = angleRad * (180 / Math.PI);
-						const xPx = Math.sin(angleRad) * radiusPx;
-						const yDropPx = radiusPx * (1 - Math.cos(angleRad)) * yDropFactor;
-						const scale = 1 - Math.min(distance * scaleDecay, 0.25);
-						const opacity = 1 - Math.min(distance * opacityDecay, 0.45);
-						const brightness = 1 - Math.min(distance * brightnessDecay, 0.15);
-						const zIndex = Math.round(100 - distance * 15);
-
-						return (
-							<div
-								key={item.id}
-								data-canvas-center={isCenter ? "" : undefined}
-								className={`absolute top-1/2 left-1/2 overflow-visible rounded-2xl will-change-transform ${isCenter ? "" : "pointer-events-none"}`}
-								style={{
-									width: BASE_CARD_WIDTH * cardScale,
-									transform: `translate(-50%, -50%) translate(${xPx}px, ${yDropPx}px) rotate(${rotateDeg}deg) scale(${scale})`,
-									opacity,
-									zIndex,
-									filter: isCenter
-										? "drop-shadow(0 20px 30px rgba(0,0,0,0.2))"
-										: `brightness(${Math.max(0.75, brightness)}) drop-shadow(0 10px 20px rgba(0,0,0,0.1))`,
-								}}
-							>
-								<ProductCardShell
-									item={item}
-									itemIds={contentItems.map((entry) => entry.id)}
-									titleText={titleText}
-									brandLogoImage={brandLogoImage}
-									brandText={brandText}
-									ctaText={ctaText}
-									layout={layout}
-									highlightedCopyId={highlightedCopyId}
-									onUpdateLayout={onUpdateLayout}
-									onUpdateProduct={onUpdateProduct}
-									products={activeProducts}
-									drag={
-										isCenter ? canvas.drag : { ...canvas.drag, enabled: false }
-									}
-									onSelect={onSelect}
-								/>
-							</div>
-						);
-					})}
-				</div>
-			</div>
-
-			<div
-				data-canvas-zone="footer"
-				style={zoneScaleStyle(layout.zoneScale?.footer)}
-				className={`relative flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center gap-1.5 pb-2 transition-all ${
-					canvas.draggingId ? "min-h-20" : ""
-				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "footer")}`}
-			>
-				<PlaceLanes
-					show={Boolean(canvas.draggingId)}
-					activeCols={canvas.drag.hotCols}
-					lit={canvas.drag.hotPlaceTarget === "footer"}
-					tone="light"
-				/>
-				{canvas.draggingId && (
-					<span className="pointer-events-none absolute left-2 top-1 text-[9px] font-semibold uppercase tracking-wider text-white/50">
-						Footer
-					</span>
-				)}
-				{footerItems.length > 0 || canvas.draggingId ? (
-					<PlaceColumns
-						ids={footerItems.map((item) => item.id)}
-						layout={layout}
-						render={(id) => (
-							<CanvasItem
-								key={id}
-								id={id}
-								drag={canvas.drag}
-								layout={layout}
-								onUpdateLayout={onUpdateLayout}
-								onUpdateProduct={onUpdateProduct}
-								products={activeProducts}
-								highlightedCopyId={highlightedCopyId}
-								onSelect={onSelect}
-							>
-								<MediaZoneItem id={id} size="footer" ctx={mediaCtx} />
-							</CanvasItem>
-						)}
-					/>
-				) : null}
-			</div>
-		</div>
+		</TemplateCardChrome>
 	);
 }
 

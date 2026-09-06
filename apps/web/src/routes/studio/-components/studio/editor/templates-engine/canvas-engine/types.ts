@@ -13,6 +13,13 @@ export type CanvasDrag = {
 	hotZone: CanvasZone | null;
 	hotCols: PlaceSide[];
 	hotPlaceTarget: PlaceTarget | null;
+	/**
+	 * Vertical-swap affordance: while dragging, the item the pointer hovers
+	 * in the SAME column. The target bumps away from the dragged item
+	 * (swapDir) and dropping swaps their order. Null = no candidate.
+	 */
+	swapTarget: string | null;
+	swapDir: "up" | "down" | null;
 	onItemPointerDown: (event: ReactPointerEvent, id: LayoutItemId) => void;
 };
 

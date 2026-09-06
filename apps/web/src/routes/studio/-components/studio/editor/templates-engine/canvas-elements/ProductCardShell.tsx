@@ -8,15 +8,13 @@ import {
 } from "../canvas-engine";
 import {
 	getLayoutNode,
-	isCardFooterItem,
-	isCardPhotoOverlay,
 	resolveCardTopCount,
 	shouldShowBrandLogo,
 } from "../layout/layout-items";
 import {
+	autoButtonFill,
 	copyStyleToCss,
 	formatCopyText,
-	resolveButtonFill,
 	resolveCopyStyle,
 } from "../styling/copy-style";
 import type {
@@ -27,6 +25,7 @@ import type {
 	TemplateProps,
 } from "../types";
 import { DEFAULT_CARD_RADIUS_PX } from "../types";
+import { BackgroundToneProvider, useAdaptedColor } from "./BackgroundTone";
 import { BrandMark } from "./BrandMark";
 import { ClipartBadgeSlot } from "./ClipartBadge";
 import { CtaChip } from "./CtaChip";
@@ -35,7 +34,13 @@ import { CustomTextNode } from "./CustomTextNode";
 import { ProductInfoBlock } from "./ProductInfoBlock";
 import type { MediaItemContext } from "./types";
 
-/** `top` overlays the photo; `bottom` is the card footer. See isCardPhotoOverlay. */
+/**
+ * Splits card items into overlay (top) vs footer (bottom) purely by
+ * `cardTopCount` — the user's manual moves are honored for EVERY item kind.
+ * Defaults come from `defaultCardTopCount` (first product_info/cta index),
+ * which keeps badge/logo above the photo and info/cta below it until the
+ * user drags them elsewhere.
+ */
 export function splitCardItems(
 	ids: LayoutItemId[],
 	layout?: TemplateElementLayout,
@@ -44,10 +49,7 @@ export function splitCardItems(
 	const top: LayoutItemId[] = [];
 	const bottom: LayoutItemId[] = [];
 	ids.forEach((id, index) => {
-		if (isCardPhotoOverlay(id, layout)) top.push(id);
-		else if (isCardFooterItem(id, layout)) bottom.push(id);
-		else if (index < cut) top.push(id);
-		else bottom.push(id);
+		(index < cut ? top : bottom).push(id);
 	});
 	return { top, bottom };
 }
@@ -102,6 +104,8 @@ export function ProductCardShell({
 		hotZone: null,
 		hotCols: [],
 		hotPlaceTarget: null,
+		swapTarget: null,
+		swapDir: null,
 		onItemPointerDown: () => {},
 	};
 	const { top, bottom } = splitCardItems(itemIds, layout);
@@ -127,7 +131,40 @@ export function ProductCardShell({
 				? `${cardRadius}px ${cardRadius}px 0 0`
 				: cardRadius;
 	const photoInset = bare ? 0 : PHOTO_INSET_PX;
+
+	/**
+	 * Everything the photo well needs, derived once from the preset flags
+	 * above (the JSX below only reads this object). Presets change cropping/
+	 * clipping only — never the card stack order or the overlay/footer split.
+	 */
+	const photoWell = cover
+		? insetPhoto
+			? {
+					well: "relative isolate min-h-0 flex-1 overflow-visible",
+					clip: "absolute z-0 overflow-hidden",
+					clipStyle: { inset: photoInset, borderRadius: photoClipRadius },
+					img: "size-full object-cover",
+				}
+			: {
+					well: "relative isolate min-h-0 flex-1 overflow-visible rounded-t-2xl bg-neutral-100",
+					clip: "absolute inset-0 z-0 overflow-hidden",
+					clipStyle: { borderRadius: photoClipRadius },
+					img: "size-full object-cover",
+				}
+		: {
+				well: "relative isolate flex min-h-0 flex-1 items-center justify-center overflow-visible p-1",
+				clip: "absolute inset-0 z-0 overflow-hidden",
+				clipStyle: undefined,
+				img: "size-full object-contain p-1",
+			};
 	const dragging = Boolean(canvasDrag.draggingId);
+	// Card copy colors adapt to the effective backdrop: the white bar / white
+	// card (luminance 1) when the card has a background, otherwise the canvas
+	// (inherited from the page-level provider). Overlay items sit on the
+	// PHOTO — unknown — so the overlay container overrides with null.
+	const titleAdaptedColor = useAdaptedColor(
+		resolveCopyStyle("title", layout).color,
+	);
 	const ctx: MediaItemContext = {
 		titleText,
 		brandText: brandText || "Logo",
@@ -146,17 +183,19 @@ export function ProductCardShell({
 		}
 		if (id === "title") {
 			const copy = resolveCopyStyle("title", layout);
-			const css = copyStyleToCss(
-				copy.display === "button" || copy.color !== "#FFFFFF"
-					? copy
-					: { ...copy, color: "#111111" },
-			);
+			// Adaptation replaces the old #FFFFFF→#111111 hack: on the white bar
+			// the provider supplies luminance 1, on a bare card the canvas does.
+			const css = copyStyleToCss({ ...copy, color: titleAdaptedColor });
 			const label = formatCopyText(titleText, copy.textCase);
 			if (copy.display === "button") {
 				return (
 					<span
 						className="inline-flex rounded-full px-2 py-0.5"
-						style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
+						style={{
+							...css,
+							backgroundColor:
+								copy.backgroundColor || autoButtonFill(titleAdaptedColor),
+						}}
 					>
 						{label}
 					</span>
@@ -222,7 +261,7 @@ export function ProductCardShell({
 			? "overflow-visible bg-white px-3 py-2.5 text-left"
 			: "mt-2 border-t border-neutral-100 pt-2 text-left";
 
-	return (
+	const cardRoot = (
 		<div
 			className={`relative flex aspect-[3/4] w-full flex-col overflow-visible ${
 				bare ? "" : "bg-white"
@@ -238,43 +277,15 @@ export function ProductCardShell({
         background — not this order.
         Card overflow stays visible so edit chrome can sit above an item at the card edge.
       */}
-			<div
-				data-canvas-photo=""
-				className={
-					cover
-						? insetPhoto
-							? "relative isolate min-h-0 flex-1 overflow-visible"
-							: "relative isolate min-h-0 flex-1 overflow-visible rounded-t-2xl bg-neutral-100"
-						: "relative isolate flex min-h-0 flex-1 items-center justify-center overflow-visible p-1"
-				}
-			>
-				<div
-					className={
-						cover
-							? insetPhoto
-								? "absolute z-0 overflow-hidden"
-								: "absolute inset-0 z-0 overflow-hidden"
-							: "absolute inset-0 z-0 overflow-hidden"
-					}
-					style={
-						cover
-							? insetPhoto
-								? { inset: photoInset, borderRadius: photoClipRadius }
-								: { borderRadius: photoClipRadius }
-							: undefined
-					}
-				>
+			<div data-canvas-photo="" className={photoWell.well}>
+				<div className={photoWell.clip} style={photoWell.clipStyle}>
 					{renderPhoto ? (
 						renderPhoto(item)
 					) : item.image ? (
 						<img
 							src={item.image}
 							alt={item.description}
-							className={
-								cover
-									? "size-full object-cover"
-									: "size-full object-contain p-1"
-							}
+							className={photoWell.img}
 						/>
 					) : (
 						<div className="flex size-full items-center justify-center rounded-lg bg-neutral-100 text-neutral-400">
@@ -288,32 +299,34 @@ export function ProductCardShell({
 							dragging ? "inset-0 p-2" : "inset-x-2 top-2"
 						}`}
 					>
-						<PlaceLanes
-							show={dragging}
-							activeCols={canvasDrag.hotCols}
-							lit={canvasDrag.hotPlaceTarget === "card_photo"}
-							tone="light"
-						/>
-						<PlaceColumns
-							ids={top}
-							className="pointer-events-auto"
-							layout={layout}
-							render={(id) => (
-								<CanvasItem
-									key={id}
-									id={id}
-									drag={canvasDrag}
-									layout={layout}
-									onUpdateLayout={onUpdateLayout}
-									onUpdateProduct={onUpdateProduct}
-									products={products}
-									highlightedCopyId={highlightedCopyId}
-									onSelect={onSelect}
-								>
-									{renderCardItem(id)}
-								</CanvasItem>
-							)}
-						/>
+						<BackgroundToneProvider luminance={null}>
+							<PlaceLanes
+								show={dragging}
+								activeCols={canvasDrag.hotCols}
+								lit={canvasDrag.hotPlaceTarget === "card_photo"}
+								tone="light"
+							/>
+							<PlaceColumns
+								ids={top}
+								className="pointer-events-auto"
+								layout={layout}
+								render={(id) => (
+									<CanvasItem
+										key={id}
+										id={id}
+										drag={canvasDrag}
+										layout={layout}
+										onUpdateLayout={onUpdateLayout}
+										onUpdateProduct={onUpdateProduct}
+										products={products}
+										highlightedCopyId={highlightedCopyId}
+										onSelect={onSelect}
+									>
+										{renderCardItem(id)}
+									</CanvasItem>
+								)}
+							/>
+						</BackgroundToneProvider>
 					</div>
 				)}
 			</div>
@@ -347,5 +360,11 @@ export function ProductCardShell({
 				!cover && <div className="h-1" />
 			)}
 		</div>
+	);
+	// Bare cards float on the canvas — inherit the page luminance. Any other
+	// preset puts card copy on a known white surface (bar or padded card).
+	if (bare) return cardRoot;
+	return (
+		<BackgroundToneProvider luminance={1}>{cardRoot}</BackgroundToneProvider>
 	);
 }

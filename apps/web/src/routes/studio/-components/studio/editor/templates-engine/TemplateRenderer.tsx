@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import type { BaseBackground } from "../features/shaders/types";
+import { BackgroundToneProvider } from "./canvas-elements";
 import { TEMPLATE_REGISTRY } from "./registry";
 import type { TemplateProps } from "./types";
 
@@ -7,6 +9,7 @@ export function TemplateRenderer({
 	aspectRatio,
 	products,
 	layoutConfig,
+	baseBackground,
 	backgroundStyle,
 	currentTimeSec,
 	durationSec,
@@ -15,7 +18,10 @@ export function TemplateRenderer({
 	onUpdateLayout,
 	onUpdateProduct,
 	onSelect,
-}: TemplateProps & { templateId: string }) {
+}: TemplateProps & {
+	templateId: string;
+	baseBackground?: BaseBackground | null;
+}) {
 	const shared = {
 		aspectRatio,
 		products,
@@ -42,7 +48,12 @@ export function TemplateRenderer({
 			}
 		>
 			<div className="size-full">
-				<Component {...shared} />
+				<BackgroundToneProvider
+					baseBackground={baseBackground}
+					backgroundStyle={backgroundStyle}
+				>
+					<Component {...shared} />
+				</BackgroundToneProvider>
 			</div>
 		</Suspense>
 	);

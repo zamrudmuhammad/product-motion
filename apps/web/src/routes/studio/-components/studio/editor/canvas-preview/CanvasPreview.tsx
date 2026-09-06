@@ -143,6 +143,7 @@ export function CanvasPreview({
 						aspectRatio={aspectRatio}
 						products={products}
 						layoutConfig={layoutConfig}
+						baseBackground={baseBackground}
 						backgroundStyle={backgroundStyle}
 						currentTimeSec={currentTimeSec}
 						durationSec={durationSec}

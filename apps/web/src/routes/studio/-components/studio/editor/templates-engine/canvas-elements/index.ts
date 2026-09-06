@@ -1,3 +1,4 @@
+export * from "./BackgroundTone";
 export * from "./BrandMark";
 export * from "./ClipartBadge";
 export * from "./CtaChip";
@@ -6,4 +7,5 @@ export * from "./CustomTextNode";
 export * from "./MediaZoneItem";
 export * from "./ProductCardShell";
 export * from "./ProductInfoBlock";
+export * from "./TemplateCardChrome";
 export * from "./types";

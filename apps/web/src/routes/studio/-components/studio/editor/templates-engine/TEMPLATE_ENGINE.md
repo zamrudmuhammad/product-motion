@@ -19,7 +19,9 @@ user feedback, so treat them as rules, not suggestions.
    the same card in other templates (user caught this: Arc Carousel's
    fonts looked bigger than Shuffle One's). Instead set the REAL width,
    e.g. `width: BASE_CARD_WIDTH * factor`, and keep the transform for
-   translate/rotate only.
+   translate/rotate only. This only bans `scale()` for cross-template/
+   cross-ratio card sizing — `zoneScaleStyle` (`canvas-engine/`) is a
+   deliberate user-facing zone scale control and is exempt.
 2. **Keep the card architecture uniform across templates.** Render through
    `ProductCardShell` with the standard copy items (`product_info`, `cta`,
    ...). Do NOT hide copy items in a template's default layout to fake a
@@ -47,6 +49,36 @@ user feedback, so treat them as rules, not suggestions.
    separate card layout per aspect ratio. Keep one source card and apply
    per-ratio scale/geometry constants (stored in the template plan).
    Ratios change size, never the card architecture.
+9. **Canvas-engine hit-testing is per-CARD, not per-template.** Multi-card
+   templates (Shuffle One, Arc Carousel) render one `[data-canvas-center]` /
+   `[data-canvas-photo]` / `[data-card-footer]` / `[data-canvas-item]` set
+   PER PRODUCT, all transformed (translate/rotate/scale), all matching the
+   same attribute selectors. A bare `querySelector` on one of those
+   attributes silently returns the FIRST DOM match — often a transformed
+   side card, not the one under the pointer — and still returns a valid,
+   plausible-looking `DOMRect`: no error, no crash, just quietly wrong
+   placement/stretch math (the Shuffle/Arc regression that Filmstrip never
+   showed, because a single-card template can't trigger a ">1 card" bug).
+   Any engine code that reads card geometry MUST resolve the card under the
+   pointer first (`resolveCard(x, y)` in `useCanvasLayoutDrag.ts`) before
+   querying inside it, and frozen rects must be keyed per card index + item
+   id (`frozenRef.current.cards[i]`, `` `${cardIdx}:${id}` ``) — never a
+   flat single rect or a flat id-only map. A `querySelector`-first read of
+   a card-scoped attribute is a review red flag.
+10. **Card-index resolution has exactly ONE implementation each direction —
+    reuse it, never re-derive it.** `useCanvasLayoutDrag.ts` exposes
+    `resolveCard(x, y): { el, index } | null` (pointer → card+index) and
+    `cardIndexOf(el, cardEls?)` (element → card index). Every hit-test,
+    drop-index, vertical-slot, swap-candidate, and frozen-rect lookup must
+    call one of these two — never re-query
+    `querySelectorAll("[data-canvas-center]")` + `indexOf`/`findIndex`
+    locally. This was found duplicated across 5 call sites in one PR
+    (`placeHitAtPoint`, `dropIndex`, `verticalSlotAt`, `swapCandidateAt`,
+    `frozenRect`) — all agreed by luck, not by contract, so a future edit
+    to one copy's fallback behavior (e.g. what happens when no card is
+    under the pointer) could silently desync it from the other four. If a
+    new engine feature needs "which card is this," add a call to
+    `resolveCard`/`cardIndexOf`, don't write a 6th copy.
 
 ## Folder map (why each bucket exists)
 
@@ -86,6 +118,12 @@ user feedback, so treat them as rules, not suggestions.
   Keep it after the template ships — it's the record of *why* the
   template looks/animates the way it does, not scratch notes to delete.
 
+- `backlog/` — finalized feature specs awaiting execution (one file per
+  feature, user-approved). A file here is a CONTRACT, not a scratch
+  idea: execute it as written or update it with the user first. Delete
+  the file once the feature ships (the code + plan docs become the
+  record).
+
 ## Adding a new template
 1. Write `template-plans/<template-id>.md` first — concept, what's
    reused vs. template-specific, YAGNI cuts, folder placement, open
@@ -94,13 +132,44 @@ user feedback, so treat them as rules, not suggestions.
    `timeline/`, `styling/`, `layout/`, `canvas-engine/`, `canvas-elements/`
    for everything generic. Only write what's genuinely unique to this
    template's visual composition/animation.
-3. `registry.ts` — add one entry with `lazy(() => import(...))`.
-4. New category only: add the value to `TemplateCategory` in `types.ts`
+3. **Card templates use `TemplateCardChrome`** (`canvas-elements/`) for
+   the shared scaffold: root pointer handlers (click-to-deselect + drag
+   plumbing), cursor-style injection, and the header/footer zones. Do
+   NOT copy-paste that JSX into a new template — it was duplicated
+   3× across ShuffleOne/ArcCarousel/Filmstrip before being extracted,
+   and every engine feature (e.g. per-zone scale) had to be re-applied
+   in every copy. A template renders its product_card body as the
+   chrome's `children` (plus `cardZoneClassName` if its vertical
+   padding differs from the default py-2). Only bypass the chrome if a
+   template genuinely has no header/footer card layout at all.
+4. `registry.ts` — add one entry with `lazy(() => import(...))`.
+5. New category only: add the value to `TemplateCategory` in `types.ts`
    first, matching the `catalog/` subfolder name exactly.
+6. New MULTI-CARD template (renders more than one `[data-canvas-center]`
+   at once, like Shuffle One / Arc Carousel) → re-verify drag placement
+   per Gotcha #9 above. Do not assume a single-card template's passing
+   test covers it — structurally it can't.
 
 Never touch `TemplateRenderer.tsx`, `TemplateGrid`, or `useEditorState`
 to register a template — if you find yourself needing to, something is
 structured wrong.
+
+## Verifying a canvas-engine change
+`useCanvasLayoutDrag.ts` has zero automated test coverage — it is pure
+pointer-driven DOM hit-testing, and no jsdom/pointer-capture harness exists
+for it yet. `tsc`/Biome passing proves the change compiles and lints
+clean; it proves nothing about hit-test correctness.
+
+Before considering a `canvas-engine/` change done:
+- Verify manually in the browser on at least ONE single-card template
+  (e.g. Filmstrip) AND ONE multi-card template (Shuffle One or Arc
+  Carousel).
+- Every earlier per-card regression (Gotcha #9) shipped because it was
+  verified only against whichever template was being worked on that
+  session. A fix that only handles one frozen rect / one card scope is a
+  template-shaped shortcut, not a generic engine fix — it will regress
+  the untested template again. Multi-card verification is not optional
+  even when the change "obviously" shouldn't affect card count.
 
 ## YAGNI discipline — do not build these preemptively
 - Don't extract a helper into a shared bucket until it has 2+ real

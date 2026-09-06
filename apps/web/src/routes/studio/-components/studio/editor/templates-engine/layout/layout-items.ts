@@ -1,3 +1,4 @@
+import { placementStyleId } from "../canvas-engine/grid-pack";
 import type {
 	BadgeKind,
 	BrandMarkMode,
@@ -192,28 +193,11 @@ export function defaultLayoutPlacement(): Pick<
 }
 
 /**
- * CARD OVERLAY GUARDRAIL
- * Logo, badge, and custom images in `product_card` ALWAYS paint ON the product photo.
- * Produk Info / CTA ALWAYS stay in the footer below the photo.
- * `cardTopCount` only splits the remaining items (custom text, title).
- * Never park logo in the footer chips — drop index in the Layout list must not hide it.
+ * Card overlay/footer defaults: the first product_info/cta in the zone
+ * order marks the footer start, so badge/logo/custom nodes default ABOVE
+ * the photo and info/cta below it. `cardTopCount` (user's manual moves)
+ * overrides this — splitCardItems is purely index-based.
  */
-export function isCardPhotoOverlay(
-	id: LayoutItemId,
-	layout?: TemplateElementLayout,
-): boolean {
-	const kind = getLayoutNode(layout, id)?.kind ?? id;
-	return kind === "clipart_badge" || kind === "logo" || kind === "image";
-}
-
-export function isCardFooterItem(
-	id: LayoutItemId,
-	layout?: TemplateElementLayout,
-): boolean {
-	const kind = getLayoutNode(layout, id)?.kind ?? id;
-	return kind === "product_info" || kind === "cta";
-}
-
 export function defaultCardTopCount(
 	ids: LayoutItemId[],
 	layout?: TemplateElementLayout,
@@ -293,6 +277,52 @@ export function moveLayoutItem(
 		next.push(...group);
 	}
 	return syncFromNodes(next);
+}
+
+/**
+ * Exchanges two items' positions in the zone order AND their explicit
+ * `stackRow` values (which drive the vertical packing in grid-pack), so
+ * the two swap visually even when one/both carry a preferred row. Each
+ * item keeps its own placement/colSpan — only position is exchanged.
+ */
+export function swapLayoutItems(
+	layout: TemplateElementLayout,
+	idA: LayoutItemId,
+	idB: LayoutItemId,
+): Partial<TemplateElementLayout> {
+	const nodes = resolveNodes(layout);
+	const indexA = nodes.findIndex((node) => node.id === idA);
+	const indexB = nodes.findIndex((node) => node.id === idB);
+	if (indexA === -1 || indexB === -1) return {};
+	const next = [...nodes];
+	[next[indexA], next[indexB]] = [next[indexB], next[indexA]];
+	const synced = syncFromNodes(next);
+	const rows: { id: LayoutItemId; row: number }[] = [];
+	for (const id of [idA, idB]) {
+		const style = layout.copyStyles?.[placementStyleId(id)];
+		rows.push({
+			id,
+			row: typeof style?.stackRow === "number" ? style.stackRow : 0,
+		});
+	}
+	const [rowA, rowB] = rows;
+	const copyStyles = { ...layout.copyStyles };
+	for (const [from, to] of [
+		[rowA, rowB],
+		[rowB, rowA],
+	] as const) {
+		const styleId = placementStyleId(from.id);
+		const style = copyStyles[styleId];
+		copyStyles[styleId] = {
+			...style,
+			...(to.row > 0 ? { stackRow: to.row } : { stackRow: undefined }),
+		};
+		if (to.row === 0) {
+			const { stackRow: _dropped, ...rest } = copyStyles[styleId];
+			copyStyles[styleId] = rest;
+		}
+	}
+	return { ...synced, copyStyles };
 }
 
 export function toggleLayoutItemHidden(

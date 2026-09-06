@@ -3,6 +3,7 @@ import {
 	formatCopyText,
 	resolveCopyStyle,
 } from "../styling/copy-style";
+import { useAdaptedColor } from "./BackgroundTone";
 import type { MediaItemContext } from "./types";
 
 export function BrandMark({
@@ -14,6 +15,11 @@ export function BrandMark({
 }) {
 	const copy = resolveCopyStyle("logo", ctx.layout);
 	const css = copyStyleToCss(copy);
+	// The footer chip is translucent over the canvas — its text adapts to the
+	// background. The card/header variants sit on solid white chips, so raw
+	// colors stay correct there.
+	const adaptedText = useAdaptedColor(copy.color);
+	const cssAdapted = copyStyleToCss({ ...copy, color: adaptedText });
 	const label = formatCopyText(ctx.brandText?.trim() || "Logo", copy.textCase);
 	const src = ctx.showBrandLogo ? ctx.brandLogoImage : undefined;
 	if (size === "card") {
@@ -49,7 +55,7 @@ export function BrandMark({
 	}
 	return (
 		<div className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-4 py-1.5 shadow-sm backdrop-blur-xs">
-			<span style={css}>{label}</span>
+			<span style={cssAdapted}>{label}</span>
 		</div>
 	);
 }

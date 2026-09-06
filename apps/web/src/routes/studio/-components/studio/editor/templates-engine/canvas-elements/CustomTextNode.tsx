@@ -1,10 +1,11 @@
 import {
+	autoButtonFill,
 	copyStyleToCss,
 	formatCopyText,
-	resolveButtonFill,
 	resolveCopyStyle,
 } from "../styling/copy-style";
 import type { LayoutItemId, TemplateElementLayout } from "../types";
+import { useAdaptedColor } from "./BackgroundTone";
 
 export function CustomTextNode({
 	id,
@@ -20,13 +21,18 @@ export function CustomTextNode({
 	size?: "header" | "footer";
 }) {
 	const copy = resolveCopyStyle(id, layout);
-	const css = copyStyleToCss(copy);
+	const adaptedText = useAdaptedColor(copy.color);
+	const adaptedFill = useAdaptedColor(copy.backgroundColor);
+	const css = copyStyleToCss({ ...copy, color: adaptedText });
 	const label = formatCopyText(text, copy.textCase);
 	if (copy.display === "button") {
 		return (
 			<span
 				className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm"
-				style={{ ...css, backgroundColor: resolveButtonFill(copy) }}
+				style={{
+					...css,
+					backgroundColor: adaptedFill || autoButtonFill(adaptedText),
+				}}
 			>
 				{label}
 			</span>

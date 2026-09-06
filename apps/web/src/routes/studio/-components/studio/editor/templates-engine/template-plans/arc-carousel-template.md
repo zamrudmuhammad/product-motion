@@ -18,6 +18,10 @@ Ya. Dari 2 referensi gambar:
 Saya pakai **`arc-carousel`** sebagai id kerja di plan ini — ganti kalau kamu mau nama lain.
 
 ## Yang di-reuse dari engine (tidak ditulis ulang)
+- **`TemplateCardChrome`** — scaffold bersama semua template kartu (root
+  pointer handlers, cursor injection, zona header/footer + `zoneScale`).
+  Diekstrak setelah template ke-3; Arc hanya mengisi body zona
+  `product_card` (busur kartu) sebagai `children`.
 - **Zone system** (`header` / `product_card` / `footer`) dari `types.ts` + `layout-items.ts` — header judul & footer CTA tetap pakai zone biasa, drag/resize via `useCanvasLayoutDrag()` sama seperti template lain.
 - **Timeline produk**: `product-timing.ts` → `productSlotAt()` untuk tahu index produk aktif + progress transisi tiap frame. Tidak bikin timer sendiri.
 - **Copy styling** per item: `copy-style.ts` (dipakai kalau ada teks per-kartu).

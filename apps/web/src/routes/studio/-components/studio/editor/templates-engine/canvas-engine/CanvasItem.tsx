@@ -37,6 +37,7 @@ export function CanvasItem({
 	const style = resolveCopyStyle(placementStyleId(id), layout);
 	const justify = copyFlexJustify(style.align);
 	const fill = style.colSpan === 3;
+	const swapping = drag.swapTarget === id;
 	const active =
 		highlightedCopyId === id ||
 		(id === "product_info" &&
@@ -50,13 +51,23 @@ export function CanvasItem({
 				drag.enabled ? (event) => drag.onItemPointerDown(event, id) : undefined
 			}
 			className={`relative z-[11] flex w-full min-w-0 max-w-full touch-none ${justify} ${className}`}
+			style={
+				swapping
+					? {
+							transform: `translateY(${drag.swapDir === "up" ? -4 : 4}px)`,
+							transition: "transform 120ms ease-out",
+						}
+					: undefined
+			}
 		>
 			{/* biome-ignore lint/a11y/useSemanticElements: canvas selection target must be a div because it contains nested edit buttons */}
 			<div
 				data-canvas-hit=""
 				role="button"
 				tabIndex={0}
-				className={`group/hit relative ${fill ? "w-full min-w-0" : "max-w-full"}`}
+				className={`group/hit relative ${fill ? "w-full min-w-0" : "max-w-full"} ${
+					swapping ? "ring-2 ring-sky-400/70 rounded-md" : ""
+				}`}
 				onClick={() => onSelect?.(id)}
 				onKeyDown={(e) => {
 					if (e.key === "Enter" || e.key === " ") {
