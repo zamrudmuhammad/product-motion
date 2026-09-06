@@ -6,7 +6,7 @@ import {
 import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import { shouldShowBrandLogo } from "../../layout/layout-items";
-import { easeInOutCubic } from "../../timeline/motion";
+import { resolveEasing } from "../../timeline/motion";
 import { productSlotAt } from "../../timeline/product-timing";
 import type { TemplateElementLayout, TemplateProps } from "../../types";
 
@@ -45,9 +45,12 @@ export function ShuffleOneTemplate({
 	const canvas = useCanvasLayoutDrag(committed, onUpdateLayout, onSelect);
 	const layout = canvas.liveLayout ?? committed;
 
-	const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec);
+	const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec, {
+		defaultXfadeSecs: layoutConfig?.cardTransition?.xfadeSecs,
+	});
 	const currentStep = slot.index;
-	const stepOffset = slot.phase === "xfade" ? easeInOutCubic(slot.localT) : 0;
+	const easing = resolveEasing(layoutConfig?.cardTransition?.easing);
+	const stepOffset = slot.phase === "xfade" ? easing(slot.localT) : 0;
 	const smoothProgress = (currentStep + stepOffset) % total;
 
 	const titleText = layoutConfig?.customTitleText || "Headline";

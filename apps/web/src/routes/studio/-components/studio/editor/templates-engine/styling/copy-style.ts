@@ -353,6 +353,24 @@ export function resolveButtonFill(style: CopyStyle) {
 	return style.backgroundColor || autoButtonFill(style.color);
 }
 
+/**
+ * Button/chip fill for ADAPTED copy: an explicit user fill uses its
+ * adapted color; an unknown backdrop falls back to the raw fill; with no
+ * explicit fill the chip derives from the ADAPTED text color so it stays
+ * visible on any backdrop. (Single source for all copy components.)
+ */
+export function adaptiveButtonFill(
+	explicitFillColor: string | undefined,
+	adaptedExplicitFillColor: string | undefined,
+	adaptedTextColor: string | undefined,
+): string | undefined {
+	return (
+		adaptedExplicitFillColor ||
+		explicitFillColor ||
+		autoButtonFill(adaptedTextColor)
+	);
+}
+
 export function copyStyleToCss(style: CopyStyle): CSSProperties {
 	const transform =
 		style.textCase === "uppercase" ||

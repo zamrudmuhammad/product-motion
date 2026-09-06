@@ -1,6 +1,6 @@
 import { getLayoutNode } from "../layout/layout-items";
 import {
-	autoButtonFill,
+	adaptiveButtonFill,
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
@@ -41,7 +41,11 @@ export function MediaZoneItem({
 					className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm"
 					style={{
 						...css,
-						backgroundColor: adaptedTitleFill || autoButtonFill(adaptedTitle),
+						backgroundColor: adaptiveButtonFill(
+							copy.backgroundColor,
+							adaptedTitleFill,
+							adaptedTitle,
+						),
 					}}
 				>
 					{label}

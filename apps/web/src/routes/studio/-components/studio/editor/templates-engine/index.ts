@@ -49,5 +49,6 @@ export * from "./styling/badge-shapes";
 export * from "./styling/copy-style";
 export * from "./styling/currency";
 export { TemplateRenderer } from "./TemplateRenderer";
+export * from "./timeline/motion";
 export * from "./timeline/product-timing";
 export * from "./types";

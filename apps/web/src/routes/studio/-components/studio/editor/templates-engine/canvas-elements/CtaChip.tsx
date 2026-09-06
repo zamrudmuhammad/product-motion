@@ -1,5 +1,5 @@
 import {
-	autoButtonFill,
+	adaptiveButtonFill,
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
@@ -32,16 +32,19 @@ export function CtaChip({
 			</span>
 		);
 	}
-	// A user-picked chip fill adapts too; an auto fill derives from the
-	// ADAPTED text color so the chip stays visible on any backdrop.
-	const backgroundColor =
-		copy.backgroundColor || autoButtonFill(adaptedText || copy.color);
 	return (
 		<span
 			className={`inline-flex max-w-full items-center justify-center rounded-full px-2 py-0.5 text-center shadow-sm ${
 				copy.colSpan === 3 ? "w-full" : ""
 			}`}
-			style={{ ...css, backgroundColor: adaptedFill || backgroundColor }}
+			style={{
+				...css,
+				backgroundColor: adaptiveButtonFill(
+					copy.backgroundColor,
+					adaptedFill,
+					adaptedText,
+				),
+			}}
 		>
 			<span className="whitespace-normal break-words">{label}</span>
 		</span>

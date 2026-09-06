@@ -6,7 +6,7 @@ import {
 import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import { shouldShowBrandLogo } from "../../layout/layout-items";
-import { easeInOutCubic } from "../../timeline/motion";
+import { resolveEasing } from "../../timeline/motion";
 import { productSlotAt } from "../../timeline/product-timing";
 import type {
 	AspectRatioType,
@@ -135,9 +135,12 @@ export function FilmstripTemplate({
 	const canvas = useCanvasLayoutDrag(merged, onUpdateLayout, onSelect);
 	const layout = canvas.liveLayout ?? merged;
 
-	const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec);
+	const slot = productSlotAt(activeProducts, durationSec || 6, currentTimeSec, {
+		defaultXfadeSecs: layoutConfig?.cardTransition?.xfadeSecs,
+	});
 	const currentStep = slot.index;
-	const stepOffset = slot.phase === "xfade" ? easeInOutCubic(slot.localT) : 0;
+	const easing = resolveEasing(layoutConfig?.cardTransition?.easing);
+	const stepOffset = slot.phase === "xfade" ? easing(slot.localT) : 0;
 	const smoothProgress = (currentStep + stepOffset) % total;
 
 	const titleText = layoutConfig?.customTitleText || "Headline";
@@ -182,7 +185,9 @@ export function FilmstripTemplate({
 			{slides.map(({ product, index }) => {
 				const offsetPct = (smoothProgress - index) * 100;
 				// Only the two slides around the current progress are on-frame.
-				if (Math.abs(offsetPct) > 101) return null;
+				// 112 (not 101): the `back` easing overshoots progress ~10%, and
+				// culling at 101 would pop the outgoing card mid-bounce.
+				if (Math.abs(offsetPct) > 112) return null;
 				return (
 					<div
 						key={`${product.id}-${index}`}

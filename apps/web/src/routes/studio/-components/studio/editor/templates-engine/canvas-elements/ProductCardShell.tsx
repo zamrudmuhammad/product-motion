@@ -12,7 +12,7 @@ import {
 	shouldShowBrandLogo,
 } from "../layout/layout-items";
 import {
-	autoButtonFill,
+	adaptiveButtonFill,
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
@@ -52,6 +52,51 @@ export function splitCardItems(
 		(index < cut ? top : bottom).push(id);
 	});
 	return { top, bottom };
+}
+
+/**
+ * Its own component (not inlined in ProductCardShell) so `useAdaptedColor`
+ * reads context from wherever THIS renders — overlay (luminance null) or
+ * footer bar (luminance 1) — instead of ProductCardShell's own position in
+ * the tree, which is always the page-level provider regardless of where
+ * title ends up after a drag.
+ */
+function CardTitle({
+	titleText,
+	layout,
+}: {
+	titleText: string;
+	layout?: TemplateElementLayout;
+}) {
+	const copy = resolveCopyStyle("title", layout);
+	const adaptedColor = useAdaptedColor(copy.color);
+	const css = copyStyleToCss({ ...copy, color: adaptedColor });
+	const label = formatCopyText(titleText, copy.textCase);
+	if (copy.display === "button") {
+		return (
+			<span
+				className="inline-flex rounded-full px-2 py-0.5"
+				style={{
+					...css,
+					backgroundColor: adaptiveButtonFill(
+						copy.backgroundColor,
+						undefined,
+						adaptedColor,
+					),
+				}}
+			>
+				{label}
+			</span>
+		);
+	}
+	return (
+		<span
+			className="max-w-full min-w-0 whitespace-normal break-words"
+			style={css}
+		>
+			{label}
+		</span>
+	);
 }
 
 /**
@@ -158,13 +203,6 @@ export function ProductCardShell({
 				img: "size-full object-contain p-1",
 			};
 	const dragging = Boolean(canvasDrag.draggingId);
-	// Card copy colors adapt to the effective backdrop: the white bar / white
-	// card (luminance 1) when the card has a background, otherwise the canvas
-	// (inherited from the page-level provider). Overlay items sit on the
-	// PHOTO — unknown — so the overlay container overrides with null.
-	const titleAdaptedColor = useAdaptedColor(
-		resolveCopyStyle("title", layout).color,
-	);
 	const ctx: MediaItemContext = {
 		titleText,
 		brandText: brandText || "Logo",
@@ -182,33 +220,7 @@ export function ProductCardShell({
 			return <ClipartBadgeSlot product={item} layout={layout} />;
 		}
 		if (id === "title") {
-			const copy = resolveCopyStyle("title", layout);
-			// Adaptation replaces the old #FFFFFF→#111111 hack: on the white bar
-			// the provider supplies luminance 1, on a bare card the canvas does.
-			const css = copyStyleToCss({ ...copy, color: titleAdaptedColor });
-			const label = formatCopyText(titleText, copy.textCase);
-			if (copy.display === "button") {
-				return (
-					<span
-						className="inline-flex rounded-full px-2 py-0.5"
-						style={{
-							...css,
-							backgroundColor:
-								copy.backgroundColor || autoButtonFill(titleAdaptedColor),
-						}}
-					>
-						{label}
-					</span>
-				);
-			}
-			return (
-				<span
-					className="max-w-full min-w-0 whitespace-normal break-words"
-					style={css}
-				>
-					{label}
-				</span>
-			);
+			return <CardTitle titleText={titleText} layout={layout} />;
 		}
 		if (id === "logo") return <BrandMark ctx={ctx} size="card" />;
 		if (id === "product_info") {

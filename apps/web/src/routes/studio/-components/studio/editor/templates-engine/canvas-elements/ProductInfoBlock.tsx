@@ -1,4 +1,8 @@
-import { copyTypeOverrideCss, resolveCopyStyle } from "../styling/copy-style";
+import {
+	copyTypeOverrideCss,
+	productTypeInherit,
+	resolveCopyStyle,
+} from "../styling/copy-style";
 import { formatPrice } from "../styling/currency";
 import type { ProductItemData, TemplateElementLayout } from "../types";
 import { useAdaptedColor } from "./BackgroundTone";
@@ -12,12 +16,23 @@ export function ProductInfoBlock({
 	tone: "media" | "card";
 	layout?: TemplateElementLayout;
 }) {
+	const inherit = productTypeInherit(
+		tone === "card" ? "product_card" : "header",
+	);
 	const headlineCss = copyTypeOverrideCss("product_headline", layout);
 	const descCss = copyTypeOverrideCss("product_desc", layout);
 	const priceCss = copyTypeOverrideCss("product_price", layout);
-	const adaptedHeadline = useAdaptedColor(headlineCss?.color);
-	const adaptedDesc = useAdaptedColor(descCss?.color);
-	const adaptedPrice = useAdaptedColor(priceCss?.color);
+	// No user patch = the tone's DEFAULT color still adapts (a black default
+	// must turn readable on a dark canvas, keeping the identity tone).
+	const adaptedHeadline = useAdaptedColor(
+		headlineCss?.color ?? inherit.product_headline.color,
+	);
+	const adaptedDesc = useAdaptedColor(
+		descCss?.color ?? inherit.product_desc.color,
+	);
+	const adaptedPrice = useAdaptedColor(
+		priceCss?.color ?? inherit.product_price.color,
+	);
 	const align = resolveCopyStyle("product_headline", layout).align;
 	const price = formatPrice(product?.price, layout?.currency);
 	const fieldHidden = layout?.productInfoHidden ?? {};
@@ -25,13 +40,9 @@ export function ProductInfoBlock({
 	const showDesc = !fieldHidden.description;
 	const showPrice = !fieldHidden.price && Boolean(price);
 	if (tone === "card") {
-		const headline = adaptedHeadline
-			? { ...headlineCss, color: adaptedHeadline }
-			: headlineCss;
-		const desc = adaptedDesc ? { ...descCss, color: adaptedDesc } : descCss;
-		const priceStyle = adaptedPrice
-			? { ...priceCss, color: adaptedPrice }
-			: priceCss;
+		const headline = { ...headlineCss, color: adaptedHeadline };
+		const desc = { ...descCss, color: adaptedDesc };
+		const priceStyle = { ...priceCss, color: adaptedPrice };
 		return (
 			<div
 				className="max-w-full min-w-0 pr-1"
@@ -72,11 +83,7 @@ export function ProductInfoBlock({
 			{showHeadline && (
 				<p
 					className="text-[16px] font-bold uppercase tracking-wider text-white drop-shadow-sm"
-					style={
-						adaptedHeadline
-							? { ...headlineCss, color: adaptedHeadline }
-							: headlineCss
-					}
+					style={{ ...headlineCss, color: adaptedHeadline }}
 				>
 					{product?.headline}
 				</p>
@@ -84,7 +91,7 @@ export function ProductInfoBlock({
 			{showDesc && product?.description && (
 				<p
 					className="text-[14px] font-medium text-white/80"
-					style={adaptedDesc ? { ...descCss, color: adaptedDesc } : descCss}
+					style={{ ...descCss, color: adaptedDesc }}
 				>
 					{product.description}
 				</p>
@@ -92,7 +99,7 @@ export function ProductInfoBlock({
 			{showPrice && (
 				<p
 					className="text-[14px] font-bold text-white"
-					style={adaptedPrice ? { ...priceCss, color: adaptedPrice } : priceCss}
+					style={{ ...priceCss, color: adaptedPrice }}
 				>
 					{price}
 				</p>

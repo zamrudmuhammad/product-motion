@@ -14,6 +14,8 @@ import {
 export interface TimelineProductTrackProps {
 	products: ProductItemData[];
 	durationSec: number;
+	/** Project default from cardTransition — keeps the timeline WYSIWYG. */
+	defaultXfadeSecs?: number;
 	xfadeMenuIndex: number | null;
 	onXfadeMenuChange: (index: number | null) => void;
 	handleHoldPointerDown: (
@@ -22,17 +24,22 @@ export interface TimelineProductTrackProps {
 		mode: "start" | "end",
 	) => void;
 	applyXfadeSec: (index: number, seconds: number) => void;
+	applyGlobalXfade: (index: number) => void;
 }
 
 export function TimelineProductTrack({
 	products,
 	durationSec,
+	defaultXfadeSecs,
 	xfadeMenuIndex,
 	onXfadeMenuChange,
 	handleHoldPointerDown,
 	applyXfadeSec,
+	applyGlobalXfade,
 }: TimelineProductTrackProps) {
-	const { holdRanges, xfadeRanges } = timelineTrack(products, durationSec);
+	const { holdRanges, xfadeRanges } = timelineTrack(products, durationSec, {
+		defaultXfadeSecs,
+	});
 
 	return (
 		<>
@@ -136,6 +143,17 @@ export function TimelineProductTrack({
 									<p className="mb-1 px-1 text-[10px] font-medium text-muted-foreground">
 										Transisi
 									</p>
+									<button
+										type="button"
+										onClick={() => applyGlobalXfade(range.index)}
+										className={`w-full rounded-md px-2 py-1 text-[11px] font-medium tabular-nums ${
+											products[range.index]?.transitionSec == null
+												? "bg-primary text-primary-foreground"
+												: "text-foreground hover:bg-muted"
+										}`}
+									>
+										Global
+									</button>
 									{XFADE_PRESETS_SEC.map((sec) => {
 										const current =
 											products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC;

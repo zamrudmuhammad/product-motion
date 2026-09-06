@@ -1,0 +1,50 @@
+import { DEFAULT_XFADE_SEC } from "../product-timing";
+import type { EasingId } from "./easings";
+import { resolveEasing } from "./easings";
+
+/**
+ * Card transition presets (Fase 1) — curated xfadeSecs + easing pairs used
+ * as starting points in the Motion panel. Plain data: adding a preset =
+ * adding one object; the UI chip list and the resolver read this array.
+ */
+export const CARD_TRANSITION_PRESETS = [
+	{ id: "smooth", label: "Smooth", xfadeSecs: 0.6, easing: "ease-in-out" },
+	{ id: "snappy", label: "Snappy", xfadeSecs: 0.3, easing: "ease-out" },
+	{ id: "slow-fade", label: "Slow Fade", xfadeSecs: 1.0, easing: "linear" },
+	{ id: "bouncy", label: "Bouncy", xfadeSecs: 0.5, easing: "back" },
+	{ id: "quick-cut", label: "Quick Cut", xfadeSecs: 0.2, easing: "ease-out" },
+	{
+		id: "cinematic",
+		label: "Cinematic",
+		xfadeSecs: 1.2,
+		easing: "ease-in-out-quint",
+	},
+] as const satisfies readonly {
+	id: string;
+	label: string;
+	xfadeSecs: number;
+	easing: EasingId;
+}[];
+
+export type CardTransitionPreset = (typeof CARD_TRANSITION_PRESETS)[number];
+
+/**
+ * Resolves the effective (xfadeSecs, easing fn) from a persisted
+ * cardTransition config. Explicit values win; otherwise the preset's; else
+ * the app's real default (DEFAULT_XFADE_SEC = 0.4s, ease-in-out) — old
+ * documents unchanged. NEVER hardcode a different default here: the UI
+ * "active preset" highlight and the engine fallback must agree.
+ */
+export function resolveCardTransition(config?: {
+	preset?: string;
+	xfadeSecs?: number;
+	easing?: string;
+}): { xfadeSecs: number; easing: (t: number) => number } {
+	const preset = CARD_TRANSITION_PRESETS.find(
+		(candidate) => candidate.id === config?.preset,
+	);
+	return {
+		xfadeSecs: config?.xfadeSecs ?? preset?.xfadeSecs ?? DEFAULT_XFADE_SEC,
+		easing: resolveEasing(config?.easing ?? preset?.easing),
+	};
+}

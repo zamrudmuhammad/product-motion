@@ -1,6 +1,7 @@
 import {
 	Gear,
 	PaintBucket,
+	Pulse,
 	Scales,
 	SlidersHorizontal,
 	SquaresFour,
@@ -20,6 +21,7 @@ import type {
 } from "../templates-engine";
 import { LAYOUT_ITEM_BY_ID } from "../templates-engine";
 import { BackgroundTabs } from "./BackgroundTabs";
+import { MotionPanel } from "./motion";
 import { PropertiesPanel } from "./properties";
 
 export interface RightPanelProps {
@@ -90,7 +92,7 @@ export function RightPanel({
 		};
 	}, []);
 
-	const [activeTab, setActiveTab] = useState<"properties" | "style">(
+	const [activeTab, setActiveTab] = useState<"properties" | "style" | "motion">(
 		selectedItemId ? "properties" : "style",
 	);
 	useEffect(() => {
@@ -143,10 +145,25 @@ export function RightPanel({
 						>
 							Properties
 						</button>
+						<button
+							type="button"
+							role="tab"
+							aria-selected={activeTab === "motion"}
+							onClick={() => setActiveTab("motion")}
+							className={`text-[13px] font-medium transition-colors ${
+								activeTab === "motion"
+									? "font-semibold text-[#0A6CFF]"
+									: "text-[#0A6CFF]/70 hover:text-[#0A6CFF]"
+							}`}
+						>
+							Motion
+						</button>
 					</div>
 					<div className="text-[#0A6CFF]">
 						{activeTab === "properties" ? (
 							<Gear className="size-4" />
+						) : activeTab === "motion" ? (
+							<Pulse className="size-4" />
 						) : (
 							<SquaresFour className="size-4" />
 						)}
@@ -179,6 +196,17 @@ export function RightPanel({
 										Click a canvas or timeline element to edit its properties.
 									</p>
 								)}
+							</AccordionSection>
+						) : activeTab === "motion" ? (
+							<AccordionSection
+								title="Motion"
+								icon={<Pulse className="size-4" />}
+								defaultOpen
+							>
+								<MotionPanel
+									layoutConfig={layoutConfig}
+									onUpdateLayout={onUpdateLayout}
+								/>
 							</AccordionSection>
 						) : (
 							<AccordionSection

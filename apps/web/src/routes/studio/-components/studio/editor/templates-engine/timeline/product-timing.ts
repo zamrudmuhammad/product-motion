@@ -18,9 +18,15 @@ export function clampXfadeSec(value: number) {
 	);
 }
 
-function rawXfadeSec(product: ProductItemData) {
+function rawXfadeSec(product: ProductItemData, defaultXfadeSecs?: number) {
 	const v = product.transitionSec;
 	if (Number.isFinite(v) && v && v > 0) return clampXfadeSec(v);
+	if (
+		Number.isFinite(defaultXfadeSecs) &&
+		defaultXfadeSecs &&
+		defaultXfadeSecs > 0
+	)
+		return clampXfadeSec(defaultXfadeSecs);
 	return DEFAULT_XFADE_SEC;
 }
 
@@ -29,22 +35,35 @@ function minHoldSec(count: number, availableSec: number) {
 	return Math.max(0.08, availableSec / (count * 3));
 }
 
-export function xfadeSecs(products: ProductItemData[], durationSec: number) {
+/** Optional timing overrides threaded from the project-level cardTransition. */
+export type TimingOverrides = { defaultXfadeSecs?: number };
+
+export function xfadeSecs(
+	products: ProductItemData[],
+	durationSec: number,
+	overrides?: TimingOverrides,
+) {
 	const n = products.length;
 	const dur = durationSec > 0 ? durationSec : 1;
 	if (n <= 1) return products.map(() => 0);
 	const minH = minHoldSec(n, dur);
 	const maxTotal = Math.max(0, dur - minH * n);
-	const raw = products.map(rawXfadeSec);
+	const raw = products.map((product) =>
+		rawXfadeSec(product, overrides?.defaultXfadeSecs),
+	);
 	const sum = raw.reduce((a, b) => a + b, 0);
 	if (sum <= maxTotal) return raw;
 	const scale = sum > 0 ? maxTotal / sum : 0;
 	return raw.map((x) => x * scale);
 }
 
-export function holdSecs(products: ProductItemData[], durationSec: number) {
+export function holdSecs(
+	products: ProductItemData[],
+	durationSec: number,
+	overrides?: TimingOverrides,
+) {
 	const dur = durationSec > 0 ? durationSec : 1;
-	const xfades = xfadeSecs(products, dur);
+	const xfades = xfadeSecs(products, dur, overrides);
 	const pool = Math.max(0, dur - xfades.reduce((a, b) => a + b, 0));
 	const weights = products.map(holdWeight);
 	const sum = weights.reduce((a, b) => a + b, 0) || 1;
@@ -54,9 +73,10 @@ export function holdSecs(products: ProductItemData[], durationSec: number) {
 export function timelineTrack(
 	products: ProductItemData[],
 	durationSec: number,
+	overrides?: TimingOverrides,
 ) {
-	const holds = holdSecs(products, durationSec);
-	const xfades = xfadeSecs(products, durationSec);
+	const holds = holdSecs(products, durationSec, overrides);
+	const xfades = xfadeSecs(products, durationSec, overrides);
 	const holdRanges = [] as {
 		index: number;
 		startSec: number;
@@ -91,6 +111,7 @@ export function timelineTrack(
 	return { holdRanges, xfadeRanges };
 }
 
+// Kept as engine API — no consumer yet; see gotcha #12 before removing.
 export function productRanges(
 	products: ProductItemData[],
 	durationSec: number,
@@ -102,6 +123,7 @@ export function productSlotAt(
 	products: ProductItemData[],
 	durationSec: number,
 	timeSec: number,
+	overrides?: TimingOverrides,
 ) {
 	const n = products.length;
 	const dur = durationSec > 0 ? durationSec : 1;
@@ -114,7 +136,7 @@ export function productSlotAt(
 			endSec: dur,
 		};
 	const t = ((timeSec % dur) + dur) % dur;
-	const { holdRanges, xfadeRanges } = timelineTrack(products, dur);
+	const { holdRanges, xfadeRanges } = timelineTrack(products, dur, overrides);
 	for (let i = 0; i < n; i++) {
 		const hold = holdRanges[i];
 		if (t < hold.startSec) {
@@ -160,10 +182,15 @@ export function moveHoldBoundary(
 	durationSec: number,
 	boundaryIndex: number,
 	timeSec: number,
-): ProductItemData[] {
+	overrides?: TimingOverrides,
+) {
 	const n = products.length;
 	if (n < 2 || boundaryIndex < 0 || boundaryIndex >= n - 1) return products;
-	const { holdRanges, xfadeRanges } = timelineTrack(products, durationSec);
+	const { holdRanges, xfadeRanges } = timelineTrack(
+		products,
+		durationSec,
+		overrides,
+	);
 	const left = holdRanges[boundaryIndex];
 	const right = holdRanges[boundaryIndex + 1];
 	const xSpan = xfadeRanges[boundaryIndex].spanSec;
@@ -178,7 +205,7 @@ export function moveHoldBoundary(
 		const maxLeft = total - min;
 		cut = Math.min(blockStart + maxLeft, Math.max(blockStart + min, timeSec));
 	}
-	const nextHolds = holdSecs(products, durationSec);
+	const nextHolds = holdSecs(products, durationSec, overrides);
 	nextHolds[boundaryIndex] = cut - blockStart;
 	nextHolds[boundaryIndex + 1] = blockEnd - cut - xSpan;
 	return products.map((product, i) => ({
@@ -196,5 +223,16 @@ export function setXfadeSec(
 	const next = clampXfadeSec(seconds);
 	return products.map((product, i) =>
 		i === index ? { ...product, transitionSec: next } : product,
+	);
+}
+
+/** Removes the per-product override — falls back to cardTransition → DEFAULT_XFADE_SEC. */
+export function clearXfadeSec(
+	products: ProductItemData[],
+	index: number,
+): ProductItemData[] {
+	if (index < 0 || index >= products.length) return products;
+	return products.map((product, i) =>
+		i === index ? { ...product, transitionSec: undefined } : product,
 	);
 }

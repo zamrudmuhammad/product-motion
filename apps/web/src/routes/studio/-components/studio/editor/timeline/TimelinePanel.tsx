@@ -155,10 +155,14 @@ export function TimelinePanel({
 												<TimelineProductTrack
 													products={products}
 													durationSec={durationSec}
+													defaultXfadeSecs={
+														layoutConfig?.cardTransition?.xfadeSecs
+													}
 													xfadeMenuIndex={timeline.xfadeMenuIndex}
 													onXfadeMenuChange={timeline.setXfadeMenuIndex}
 													handleHoldPointerDown={timeline.handleHoldPointerDown}
 													applyXfadeSec={timeline.applyXfadeSec}
+													applyGlobalXfade={timeline.applyGlobalXfade}
 												/>
 											</div>
 										</div>
@@ -193,10 +197,12 @@ export function TimelinePanel({
 										<TimelineProductTrack
 											products={products}
 											durationSec={durationSec}
+											defaultXfadeSecs={layoutConfig?.cardTransition?.xfadeSecs}
 											xfadeMenuIndex={timeline.xfadeMenuIndex}
 											onXfadeMenuChange={timeline.setXfadeMenuIndex}
 											handleHoldPointerDown={timeline.handleHoldPointerDown}
 											applyXfadeSec={timeline.applyXfadeSec}
+											applyGlobalXfade={timeline.applyGlobalXfade}
 										/>
 									</div>
 								)}

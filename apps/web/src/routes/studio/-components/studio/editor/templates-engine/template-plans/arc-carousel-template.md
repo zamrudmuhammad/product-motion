@@ -102,13 +102,16 @@ dengan:
 
 Konstanta per ratio (state saat dokumen ini ditulis — kalau diubah di kode, sinkronkan di sini):
 
-| Ratio | `spreadDeg` | `radiusPx` | `maxDiff` | `cardScale` |
-|---|---|---|---|---|
-| 9:16 | 30 | 550 | 1 | 1.2 |
-| 4:5 | 28 | 610 | 1 | 1.25 |
-| 1:1 | 26 | 640 | 1 | 1.25 |
-| 16:9 | 14 | 1000 | 2 | 1.0 |
-| 21:9 | 14 | 1100 | 2 | 1.05 |
+| Ratio | `spreadDeg` | `radiusPx` | `maxDiff` | `cardScale` | `opacityDecay` | `brightnessDecay` |
+|---|---|---|---|---|---|---|
+| 9:16 | 30 | 550 | 1 | 1.2 | 0.10 | 0.04 |
+| 4:5 | 28 | 610 | 1 | 1.25 | 0.08 | 0.03 |
+| 1:1 | 26 | 640 | 1 | 1.25 | 0.08 | 0.03 |
+| 16:9 | 14 | 1000 | 2 | 1.0 | 0.12 | 0.04 |
+| 21:9 | 14 | 1100 | 2 | 1.05 | 0.08 | 0.03 |
+
+(Catatan implementasi: 16:9 jatuh ke cabang `default` di `arcGeometryFor`.)
+`yDropFactor = 1` untuk semua ratio.
 
 Catatan: nilai-nilai ini sudah dituning bersama user lewat beberapa iterasi (overlap, ukuran,
 font). Jangan ubah tanpa konfirmasi visual ke user.

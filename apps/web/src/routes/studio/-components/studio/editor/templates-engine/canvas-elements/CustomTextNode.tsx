@@ -1,5 +1,5 @@
 import {
-	autoButtonFill,
+	adaptiveButtonFill,
 	copyStyleToCss,
 	formatCopyText,
 	resolveCopyStyle,
@@ -31,7 +31,11 @@ export function CustomTextNode({
 				className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm"
 				style={{
 					...css,
-					backgroundColor: adaptedFill || autoButtonFill(adaptedText),
+					backgroundColor: adaptiveButtonFill(
+						copy.backgroundColor,
+						adaptedFill,
+						adaptedText,
+					),
 				}}
 			>
 				{label}

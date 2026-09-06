@@ -22,6 +22,7 @@ import type {
 import {
 	addLayoutNode,
 	cardTopCountAfterMove,
+	clearXfadeSec,
 	defaultLayoutPlacement,
 	getItemZone,
 	itemsInZone,
@@ -245,7 +246,9 @@ export function useTimelinePanel({
 			const time = timeFromClientX(event.clientX);
 			if (time == null) return;
 			const n = productsRef.current.length;
-			const track = timelineTrack(productsRef.current, durationSecRef.current);
+			const track = timelineTrack(productsRef.current, durationSecRef.current, {
+				defaultXfadeSecs: layoutConfigRef.current?.cardTransition?.xfadeSecs,
+			});
 			const xSpan =
 				drag.mode === "start" && drag.boundary > 0
 					? track.xfadeRanges[drag.boundary - 1].spanSec
@@ -259,6 +262,10 @@ export function useTimelinePanel({
 					durationSecRef.current,
 					targetBoundary,
 					time - xSpan,
+					{
+						defaultXfadeSecs:
+							layoutConfigRef.current?.cardTransition?.xfadeSecs,
+					},
 				),
 			);
 		};
@@ -512,6 +519,12 @@ export function useTimelinePanel({
 		resizeDragRef.current = { bottom: footer.getBoundingClientRect().bottom };
 	};
 
+	const applyGlobalXfade = (index: number) => {
+		onHoldDragStart?.();
+		onReplaceProducts(clearXfadeSec(products, index));
+		setXfadeMenuIndex(null);
+	};
+
 	const applyXfadeSec = (index: number, seconds: number) => {
 		onHoldDragStart?.();
 		onReplaceProducts(setXfadeSec(products, index, seconds));
@@ -558,6 +571,7 @@ export function useTimelinePanel({
 		handleHoldPointerDown,
 		handleResizePointerDown,
 		applyXfadeSec,
+		applyGlobalXfade,
 		handleResetLayout,
 	};
 }

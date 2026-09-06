@@ -142,6 +142,7 @@ function syncFromNodes(
 	};
 }
 
+// Kept as engine API — no consumer yet; see gotcha #12 before removing.
 export function resolveLayoutOrder(
 	layout: TemplateElementLayout,
 ): LayoutItemId[] {

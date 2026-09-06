@@ -79,6 +79,38 @@ user feedback, so treat them as rules, not suggestions.
     under the pointer) could silently desync it from the other four. If a
     new engine feature needs "which card is this," add a call to
     `resolveCard`/`cardIndexOf`, don't write a 6th copy.
+11. **A context-reading hook must be called from the component that actually
+    renders at the target position — never hoisted into a wrapper's own
+    render scope.** `useAdaptedColor`/`useBackgroundLuminance`
+    (`BackgroundTone.tsx`) resolve to whichever `BackgroundToneProvider` is
+    the nearest ANCESTOR of the calling component — that is fixed by where
+    the component itself sits in the tree, not by what JSX it returns below.
+    `ProductCardShell` used to compute `title`'s adapted color once in its
+    own render body, then reuse that value inside both the overlay
+    (`luminance={null}`) and footer (`luminance={1}`) branches it renders —
+    so `title` always read the PAGE-level provider (its own parent),
+    never the nested one it was supposedly inside. Every other card item
+    (`ProductInfoBlock`, `BrandMark`, `CtaChip`, `CustomTextNode`) got this
+    right by calling the hook inside their own component. Fix: extract a
+    small subcomponent (`CardTitle`) that calls the hook itself, rendered at
+    the actual JSX position — never precompute a context-derived value in a
+    parent and pass it down across a provider boundary the parent itself
+    introduces.
+12. **Before renaming, removing, or "consolidating away" any function
+    exported from `index.ts`, grep the WHOLE repo for its name — not just
+    inside this folder.** The barrel-export contract (see Folder map below)
+    means external consumers are invisible if you only look at internal
+    call sites: every internal caller can have already migrated to a new
+    helper while an outside file still depends on the old one for a
+    different purpose. Near-miss: `resolveButtonFill` (raw, non-adaptive)
+    looked fully superseded by the new `adaptiveButtonFill` once all 4
+    internal callers moved over — but `copy/CopyStyleToggles.tsx` (outside
+    `templates-engine/`) still calls `resolveButtonFill` via the barrel, for
+    a genuinely different job (previewing the raw auto-fill value in the
+    style-editing UI, not the backdrop-adaptive color used in final
+    render). `tsc` would have caught a deletion as a broken import, but
+    only after the fact — grep first so a repo-wide consumer check happens
+    before you touch the export, not as damage control after.
 
 ## Folder map (why each bucket exists)
 
@@ -93,14 +125,20 @@ user feedback, so treat them as rules, not suggestions.
 
 - `canvas-elements/` — ready-made visual pieces (ProductCardShell, media
   items, etc.) templates can compose with. Visual building blocks, no
-  interaction logic, no timing logic.
+  interaction logic, no timing logic. Includes `BackgroundTone.tsx`
+  (`BackgroundToneProvider` context + `useAdaptedColor` hook) — any card
+  copy color that should stay readable on its actual backdrop reads through
+  this hook, never a hand-rolled light/dark check. See Gotcha #11 for the
+  one way to get this wrong.
 
 - `timeline/` — pure time/motion math: `product-timing.ts`
   (`productSlotAt`, `holdSecs`, `xfadeSecs`) and `motion.ts` (easing
   functions). No visual output, no DOM.
 
 - `styling/` — pure visual formatting: `copy-style.ts`, `currency.ts`,
-  `badge*.ts/tsx`. No timing, no interaction.
+  `badge*.ts/tsx`, `tone.ts` (deterministic OKLab-based copy-contrast
+  adaptation math powering `useAdaptedColor` — pure, no DOM, no state).
+  No timing, no interaction.
 
 - `layout/` — zone/item structural data: `layout-items.ts`. Consumed by
   both `canvas-engine/` and `catalog/`.
@@ -184,6 +222,15 @@ Before considering a `canvas-engine/` change done:
 ## Scaling triggers — revisit ONLY when these are actually hit
 Do not solve these in advance. They are not problems yet.
 
+- A SECOND gotcha-12 near-miss (an exported helper almost renamed/removed
+  because its only visible callers were internal, while an outside file
+  depended on it via the barrel) → only then narrow `index.ts` to
+  export just the real public API (types, `registry.ts`, `TemplateRenderer`,
+  render components, style options) and keep internal geometry/grid helpers
+  out of the barrel. The first near-miss (`resolveButtonFill`) was caught by
+  grep + `tsc` before shipping — a full barrel-narrowing migration (~31
+  external consumer files) is itself a risky refactor, so it stays not-worth-it
+  until the cheap discipline (gotcha #12) actually fails a second time.
 - `registry.ts` exceeds ~50 entries → stop hand-writing entries; switch to
   `import.meta.glob`-based auto-discovery per category folder.
 - A single `catalog/<category>/` folder exceeds ~20 files → split that

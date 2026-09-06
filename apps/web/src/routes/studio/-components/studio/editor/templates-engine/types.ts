@@ -168,6 +168,21 @@ export interface TemplateElementLayout {
 	zoneScale?: ZoneScale;
 	/** ISO 4217 code applied to every product price. Unset = DEFAULT_CURRENCY (see currency.ts). */
 	currency?: string;
+	/**
+	 * Card transition timing/easing (project-level default, Fase 1 Motion
+	 * panel). Values are STABLE IDS, never functions (serialization-safe).
+	 * Per-product `transitionSec` overrides `xfadeSecs` (timeline stays king);
+	 * `easing` has no per-product counterpart. Unset = current behavior
+	 * (0.4s = DEFAULT_XFADE_SEC, ease-in-out).
+	 */
+	cardTransition?: {
+		/** Preset id for UI selection state; engine reads xfadeSecs/easing. */
+		preset?: string;
+		/** Transition seconds (clamped MIN_XFADE_SEC–MAX_XFADE_SEC, step 0.05). */
+		xfadeSecs?: number;
+		/** One of EASING_IDS ("linear" | "ease-in-out" | "ease-out" | "back"). */
+		easing?: string;
+	};
 	/** Per-field visibility inside the Produk Info block. Unset/false = shown. */
 	productInfoHidden?: {
 		headline?: boolean;

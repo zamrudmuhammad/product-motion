@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { BaseBackground } from "../../features/shaders/types";
 
 /**
- * Deterministic copy-contrast adaptation (backlog/adaptive-copy-contrast.md).
+ * Deterministic copy-contrast adaptation.
  * Pure math, no DOM, no state — safe for SSR. The USER's color is never
  * mutated/persisted; `adaptColorToContrast` derives an effective color at
  * render time and the clamp is idempotent (reversible for free).
