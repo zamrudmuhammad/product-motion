@@ -7,6 +7,8 @@ export function AccordionSection({
 	children,
 	footer,
 	defaultOpen = false,
+	open,
+	onOpenChange,
 	wrapperClassName = "rounded-lg",
 	contentClassName,
 	headerClassName,
@@ -18,14 +20,25 @@ export function AccordionSection({
 	children: React.ReactNode;
 	footer?: React.ReactNode;
 	defaultOpen?: boolean;
+	/** Controlled open state — when provided, `onOpenChange` is required. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 	wrapperClassName?: string;
 	contentClassName?: string;
 	headerClassName?: string;
 	collapsible?: boolean;
 	rightElement?: React.ReactNode;
 }) {
-	const [open, setOpen] = useState(defaultOpen);
-	const isOpen = !collapsible || open;
+	const [internalOpen, setInternalOpen] = useState(defaultOpen);
+	const controlled = open !== undefined;
+	const openState = controlled ? open : internalOpen;
+	const isOpen = !collapsible || openState;
+
+	const toggle = () => {
+		const next = !openState;
+		if (!controlled) setInternalOpen(next);
+		onOpenChange?.(next);
+	};
 
 	const headerContent = (
 		<>
@@ -56,7 +69,7 @@ export function AccordionSection({
 				{collapsible ? (
 					<button
 						type="button"
-						onClick={() => setOpen((prev) => !prev)}
+						onClick={toggle}
 						className={`${headerClass} transition-colors hover:text-foreground`}
 					>
 						{headerContent}

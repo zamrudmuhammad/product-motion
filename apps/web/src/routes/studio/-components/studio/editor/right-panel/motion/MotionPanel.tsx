@@ -1,4 +1,7 @@
-import type { TemplateElementLayout } from "../../templates-engine";
+import type {
+	ProductItemData,
+	TemplateElementLayout,
+} from "../../templates-engine";
 import { CardTransitionSection } from "./CardTransitionSection";
 
 /**
@@ -7,15 +10,21 @@ import { CardTransitionSection } from "./CardTransitionSection";
  */
 export function MotionPanel({
 	layoutConfig,
+	products,
+	durationSec,
 	onUpdateLayout,
 }: {
 	layoutConfig?: TemplateElementLayout;
+	products?: ProductItemData[];
+	durationSec?: number;
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 }) {
 	return (
 		<div className="space-y-3">
 			<CardTransitionSection
 				layoutConfig={layoutConfig}
+				products={products}
+				durationSec={durationSec}
 				onUpdateLayout={onUpdateLayout}
 			/>
 		</div>

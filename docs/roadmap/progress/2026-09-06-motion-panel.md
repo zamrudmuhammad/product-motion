@@ -360,6 +360,12 @@ beda dari preset `blur` di atas), dan preset `blur` (lihat keputusan di atas).
   boundary WYSIWYG terhadap video; (2) comment `types.ts` 0.6s → 0.4s;
   (3) preset ke-6 `Cinematic` (1.2s, ease-in-out-quint) ditambahkan atas
   persetujuan user (plan doc: 6 preset final).
+- 2026-09-06 (semantik preset, keputusan user): preset = KARAKTER gerak
+  (easing) saja. Slider Fade = knob durasi independen (tidak keluar preset);
+  klik preset TIDAK me-reset durasi user — durasi preset diadopsi hanya
+  sebagai first pick (sebelum ada nilai). Chip Custom dihapus (tak reachable;
+  semua easing chip punya preset). Snappy/Quick Cut: highlight prefer durasi
+  cocok, fallback first.
 - 2026-09-06 (review Claude, setelah eksekusi di atas): 2 bug ditemukan &
   sudah diperbaiki agen eksekusi — (a) `resolveCardTransition` fallback
   hardcode 0.6 → sekarang pakai `DEFAULT_XFADE_SEC` (0.4) yang di-import;
@@ -382,5 +388,28 @@ beda dari preset `blur` di atas), dan preset `blur` (lihat keputusan di atas).
      `TimelineProductTrackProps` juga karena saat ini tidak menerima
      `layoutConfig`/`cardTransition` sama sekali.
   2. **Comment usang** — `types.ts:176` masih menulis "Unset = current
-     behavior (0.6s, ease-in-out)", padahal sejak fix (a) di atas nilainya
-     0.4s. Ganti jadi "(0.4s, ease-in-out)".
+      behavior (0.6s, ease-in-out)", padahal sejak fix (a) di atas nilainya
+      0.4s. Ganti jadi "(0.4s, ease-in-out)".
+
+> **Status 2 temuan di atas: SUDAH diperbaiki** (verifikasi 2026-09-06 —
+> `TimelineProductTrack.tsx` menerima `defaultXfadeSecs`, `useTimelinePanel`
+> thread `overrides` di onMove + moveHoldBoundary, `types.ts` sudah 0.4s).
+
+- 2026-09-06 (sync durasi, keputusan user "preset-only"): slider Fade di
+  panel Motion DIHAPUS (beserta bagian Easing manual) — kontrol kini 6 chip
+  preset saja, durasinya dipetakan ke skala menu Transisi timeline
+  (XFADE_PRESETS_SEC, max 2s): Quick Cut 0.2/ease-out, Snappy 0.4/ease-out,
+  Smooth 0.6/ease-in-out, Bouncy 1.0/back, Slow Fade 1.5/linear, Cinematic
+  2.0/ease-in-out-quint. Klik preset menulis easing + durasi (di-clamp ke
+  `maxEffectiveXfadeSec` — kapasitas riil timeline (durasi − total min hold)
+  ÷ jumlah produk, mis. 3 produk @6s = 1.33s — supaya nilai panel == nilai
+  render, WYSIWYG). Menu timeline diperluas 0.2–2s + nilai override
+  non-list disisipkan otomatis sebagai chip menyala; opsi "Auto" menghapus
+  override per-produk (`clearXfadeSec`). Badge "Default" tetap untuk
+  proyek yang belum disentuh. Semantik lama "preset = karakter saja,
+  durasi independen" DIGANTIKAN oleh model ini. Revisi final (jam yang
+  sama, atas feedback user): panel jadi DUA baris chip — (1) preset
+  (label + durasinya, klik = easing + durasi sekaligus, clamp kapasitas),
+  (2) baris **Duration** 0.2–2s (skala XFADE_PRESETS_SEC yang sama dengan
+  menu clip, chip > kapasitas disembunyikan, nilai non-list disisipkan)
+  yang menulis `xfadeSecs` saja tanpa keluar preset — pengganti slider.

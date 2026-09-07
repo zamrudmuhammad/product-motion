@@ -44,9 +44,15 @@ record di `done/` setelah selesai.
 ## Sedang berjalan
 
 - [ ] 2026-09-06 — **Motion Panel Fase 1 (Card Transition)** — plan:
-  `progress/2026-09-06-motion-panel.md` (APPROVED). Eksekusi: opencode.
-  Langkah 1–5 (engine + UI); langkah 6–7 (verifikasi visual & export)
-  menunggu uji user.
+  `progress/2026-09-06-motion-panel.md` (APPROVED). Tereksekusi penuh
+  + 4 revisi lanjutan (menu Transisi 0.2–2s + Auto, kapasitas dinamis
+  `maxEffectiveXfadeSec`, preset-only 6 chip + baris Duration, grid 3×3
+  icon). Verifikasi visual & export menunggu uji user; Fase 2 (Item
+  Motion) belum mulai.
+- [ ] 2026-09-06 — **Layers → Properties (tombol Layer mode productClipOnly)**
+  — plan: `progress/2026-09-06-layers-to-properties.md` (APPROVED v3).
+  Tereksekusi penuh (`properties/layers/` + tombol Layer + tab lift).
+  Verifikasi visual menunggu uji user.
 
 ## Baru selesai (ringkasan)
 

@@ -98,6 +98,16 @@ export function useTimelinePanel({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: heightKey drives re-measurement when zone content changes
 	useLayoutEffect(() => {
 		if (!footerRef.current) return;
+		if (productClipOnly) {
+			// No zone rows are mounted in this mode — the floating clip
+			// strip (h-10 = 40px) is the only track, so fit the panel to it
+			// instead of inheriting the normal-mode height (dead space).
+			// Panel floor is TIMELINE_H_MIN (140): toolbar 32 + ruler 28 +
+			// scroll 80, so the 48px strip sits at top 16 (16px air each).
+			setProductClipRect({ top: 16, height: 48 });
+			setPanelHeight(clampTimelineHeight(32 + 28 + 48));
+			return;
+		}
 		const footerZone = footerRef.current.querySelector(
 			'[data-layout-zone="footer"]',
 		) as HTMLElement | null;

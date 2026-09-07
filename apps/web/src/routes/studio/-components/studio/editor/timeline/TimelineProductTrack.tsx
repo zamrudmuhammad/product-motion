@@ -1,3 +1,4 @@
+import { WaveSine } from "@phosphor-icons/react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -5,11 +6,7 @@ import {
 } from "@product-show/ui/components/dropdown-menu";
 import type { PointerEvent } from "react";
 import type { ProductItemData } from "../templates-engine";
-import {
-	DEFAULT_XFADE_SEC,
-	timelineTrack,
-	XFADE_PRESETS_SEC,
-} from "../templates-engine";
+import { timelineTrack, XFADE_PRESETS_SEC } from "../templates-engine";
 
 export interface TimelineProductTrackProps {
 	products: ProductItemData[];
@@ -56,25 +53,27 @@ export function TimelineProductTrack({
 				return (
 					<div
 						key={product.id}
-						className={`pointer-events-none absolute top-0.5 bottom-0.5 flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-muted pr-6 ${range.index === 0 ? "pl-0" : "pl-4"}`}
+						className={`pointer-events-none absolute top-0.5 bottom-0.5 flex min-w-0 flex-col justify-center gap-0.5 overflow-hidden rounded-md border border-border/60 bg-white py-1 shadow-xs pr-6 ${range.index === 0 ? "pl-2" : "pl-4"}`}
 						style={{
 							left: `calc(${left}% + 1px)`,
 							width: `calc(${width}% - 2px)`,
 						}}
 					>
-						{product.image ? (
-							<img
-								src={product.image}
-								alt=""
-								className="pointer-events-none size-6 shrink-0 rounded object-cover"
-							/>
-						) : (
-							<span className="pointer-events-none size-6 shrink-0 rounded bg-border" />
-						)}
-						<span className="pointer-events-none min-w-0 truncate text-[11px] font-medium leading-none text-foreground/80">
-							{name}
-						</span>
-						<span className="pointer-events-none ml-auto shrink-0 rounded bg-background/70 px-1 text-[10px] font-semibold tabular-nums leading-none text-muted-foreground">
+						<div className="pointer-events-none flex min-w-0 items-center gap-1.5">
+							{product.image ? (
+								<img
+									src={product.image}
+									alt=""
+									className="pointer-events-none size-4 shrink-0 rounded-sm object-cover"
+								/>
+							) : (
+								<span className="pointer-events-none size-4 shrink-0 rounded-sm bg-border" />
+							)}
+							<span className="pointer-events-none min-w-0 truncate text-[10px] font-medium leading-none text-foreground/90">
+								{name}
+							</span>
+						</div>
+						<span className="pointer-events-none truncate pl-0.5 text-[9px] font-semibold tabular-nums leading-none text-muted-foreground">
 							{range.spanSec.toFixed(1)}s
 						</span>
 						{range.index > 0 && (
@@ -128,11 +127,19 @@ export function TimelineProductTrack({
 								}
 							>
 								<DropdownMenuTrigger
-									className="pointer-events-auto flex size-full items-center justify-center rounded-md border-0 px-0.5 text-[10px] font-semibold tabular-nums outline-none bg-sky-500/30 text-sky-800 hover:bg-sky-500/40"
+									className="pointer-events-auto flex size-full flex-col items-center justify-center gap-0.5 rounded-md border border-border/60 bg-white px-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground outline-none hover:bg-muted"
 									aria-label={`Durasi transisi ${label}`}
 									onPointerDown={(event) => event.stopPropagation()}
 								>
-									<span className={wide ? "" : "sr-only"}>{label}</span>
+									<WaveSine
+										className="size-2.5 shrink-0 text-muted-foreground/70"
+										aria-hidden
+									/>
+									<span
+										className={`text-[9px] font-semibold leading-none tabular-nums ${wide ? "" : "sr-only"}`}
+									>
+										{label}
+									</span>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent
 									align="center"
@@ -152,12 +159,29 @@ export function TimelineProductTrack({
 												: "text-foreground hover:bg-muted"
 										}`}
 									>
-										Global
+										Auto
 									</button>
-									{XFADE_PRESETS_SEC.map((sec) => {
-										const current =
-											products[range.index]?.transitionSec ?? DEFAULT_XFADE_SEC;
-										const selected = Math.abs(current - sec) < 0.05;
+									{((): number[] => {
+										// Full slider range + the product's explicit override
+										// (slider values land on the 0.05 grid, which the menu
+										// list does not fully enumerate).
+										const override = products[range.index]?.transitionSec;
+										const options: number[] = [...XFADE_PRESETS_SEC];
+										if (
+											override != null &&
+											!options.some(
+												(option) => Math.abs(option - override) < 0.001,
+											)
+										)
+											options.push(override);
+										return options.sort((a, b) => a - b);
+									})().map((sec) => {
+										// Only highlight when the product has an explicit
+										// override — with Global selected no value chip may
+										// light up (the global setting owns the timing).
+										const override = products[range.index]?.transitionSec;
+										const selected =
+											override != null && Math.abs(override - sec) < 0.05;
 										return (
 											<button
 												key={sec}

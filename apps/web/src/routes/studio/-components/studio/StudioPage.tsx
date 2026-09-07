@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { StudioSidebar } from "./common/StudioSidebar";
 import {
 	CanvasPanel,
@@ -22,6 +23,10 @@ export function StudioPage() {
 	const { activeTab, displayTab, fadeState, handleSelectTab } =
 		useStudioShellTabs();
 	const playback = usePlayback(INITIAL_DURATION_SEC);
+	const [rightTab, setRightTab] = useState<"properties" | "style" | "motion">(
+		"style",
+	);
+	const [layersOpen, setLayersOpen] = useState(false);
 	const editor = useEditorState({ applyDuration: playback.applyDuration });
 	useStudioKeyboardShortcuts({
 		undo: editor.undo,
@@ -47,7 +52,7 @@ export function StudioPage() {
 				onChange={editor.handleAspectRatioChange}
 			/>
 			<StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
-			<div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3 pb-[1.375rem]">
+			<div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden pt-3">
 				<div
 					className={`flex min-h-0 flex-1 overflow-hidden transition-[opacity,transform] duration-150 ease-out ${
 						fadeState === "in"
@@ -56,7 +61,7 @@ export function StudioPage() {
 					}`}
 				>
 					{displayTab === "editor" ? (
-						<div className="flex min-h-0 flex-1 gap-2.5 overflow-hidden pl-2.5">
+						<div className="flex min-h-0 flex-1 gap-2.5 overflow-hidden pl-[1.375rem] pr-3">
 							<LeftPanel
 								products={editor.products}
 								onUpdateProduct={editor.handleUpdateProduct}
@@ -87,7 +92,12 @@ export function StudioPage() {
 							<RightPanel
 								layoutConfig={editor.layoutConfig}
 								onUpdateLayout={editor.handleUpdateLayout}
+								activeTab={rightTab}
+								onActiveTabChange={setRightTab}
+								layersOpen={layersOpen}
+								onLayersOpenChange={setLayersOpen}
 								products={editor.products}
+								durationSec={playback.durationSec}
 								onUpdateProduct={editor.handleUpdateProduct}
 								onHighlightCopy={editor.handleHighlightCopy}
 								onBackgroundChange={editor.handleBackgroundChange}
@@ -110,13 +120,17 @@ export function StudioPage() {
 
 				{displayTab === "editor" && (
 					<div
-						className={`shrink-0 px-2.5 ${
+						className={`shrink-0 ${
 							fadeState === "in"
 								? "opacity-100"
 								: "pointer-events-none opacity-0"
 						}`}
 					>
 						<TimelinePanel
+							onOpenLayers={() => {
+								setRightTab("properties");
+								setLayersOpen(true);
+							}}
 							currentTimeSec={playback.currentTimeSec}
 							durationSec={playback.durationSec}
 							previewFps={playback.previewFps}
@@ -130,6 +144,7 @@ export function StudioPage() {
 							onReplaceProducts={editor.handleReplaceProducts}
 							onHoldDragStart={editor.commitHistory}
 							onHighlightCopy={editor.handleHighlightCopy}
+							onReorderProducts={editor.handleReorderProducts}
 						/>
 					</div>
 				)}

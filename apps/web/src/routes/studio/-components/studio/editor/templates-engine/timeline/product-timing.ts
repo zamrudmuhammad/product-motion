@@ -3,7 +3,9 @@ import type { ProductItemData } from "../types";
 export const DEFAULT_XFADE_SEC = 0.4;
 export const MIN_XFADE_SEC = 0.15;
 export const MAX_XFADE_SEC = 2;
-export const XFADE_PRESETS_SEC = [0.2, 0.4, 0.6, 0.8, 1] as const;
+/** Menu options for the timeline Transisi picker — must cover the Motion
+ *  slider range (MIN–MAX_XFADE_SEC) so the two controls stay in sync. */
+export const XFADE_PRESETS_SEC = [0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.5, 2] as const;
 
 export function holdWeight(product: ProductItemData) {
 	const w = product.holdWeight;
@@ -37,6 +39,22 @@ function minHoldSec(count: number, availableSec: number) {
 
 /** Optional timing overrides threaded from the project-level cardTransition. */
 export type TimingOverrides = { defaultXfadeSecs?: number };
+
+/**
+ * The largest xfade span the current timeline can actually fit per product
+ * (xfades share the timeline with the per-product minimum holds). Use this
+ * to cap user-facing controls so what they ask for equals what renders.
+ */
+export function maxEffectiveXfadeSec(
+	products: ProductItemData[],
+	durationSec: number,
+): number {
+	const n = products.length;
+	const dur = durationSec > 0 ? durationSec : 1;
+	if (n <= 1) return DEFAULT_XFADE_SEC;
+	const minH = minHoldSec(n, dur);
+	return clampXfadeSec(Math.max(0, dur - minH * n) / n);
+}
 
 export function xfadeSecs(
 	products: ProductItemData[],

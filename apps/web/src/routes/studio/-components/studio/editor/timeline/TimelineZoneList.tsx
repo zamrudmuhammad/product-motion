@@ -25,7 +25,6 @@ export interface TimelineZoneListProps {
 	products: ProductItemData[];
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
-	productClipOnly: boolean;
 	selectedId: LayoutItemId | null;
 	draggedLayoutItem: LayoutItemId | null;
 	openCopyId: CopyItemId | null;
@@ -52,7 +51,6 @@ export function TimelineZoneList({
 	products,
 	onUpdateLayout,
 	onUpdateProduct,
-	productClipOnly,
 	selectedId,
 	draggedLayoutItem,
 	openCopyId,
@@ -76,16 +74,8 @@ export function TimelineZoneList({
 					<div
 						key={zone.id}
 						data-layout-zone={zone.id}
-						className={`relative mx-2 mb-1.5 flex overflow-hidden last:mb-2 ${
-							productClipOnly ? "" : "rounded-lg border border-border/50"
-						}`}
+						className="relative mx-2 mb-1.5 flex overflow-hidden rounded-lg border border-border/50 last:mb-2"
 					>
-						{productClipOnly && (
-							<div
-								aria-hidden
-								className="pointer-events-none absolute inset-y-0 left-0 w-64 rounded-l-lg rounded-r-md border border-border/50"
-							/>
-						)}
 						<div className="flex w-14 shrink-0 items-center justify-center border-r border-border/40 bg-muted/50 px-0.5 py-0.5">
 							{zone.id === "header" ? (
 								<TextH
@@ -117,9 +107,9 @@ export function TimelineZoneList({
 										data-layout-row={item.id}
 										className={`flex h-5 items-center ${
 											draggedLayoutItem === item.id
-												? "bg-sky-50"
+												? "bg-muted"
 												: active
-													? "bg-sky-50/80"
+													? "bg-muted/70"
 													: "hover:bg-muted/40"
 										}`}
 									>
@@ -190,54 +180,38 @@ export function TimelineZoneList({
 										</div>
 										<button
 											type="button"
-											disabled={productClipOnly}
 											className="relative min-h-6 min-w-0 flex-1 px-2 py-0.5"
-											aria-label={
-												productClipOnly
-													? `Track ${item.label}`
-													: `Seek to ${item.label}`
-											}
-											onClick={
-												productClipOnly
-													? undefined
-													: (event) => {
-															event.stopPropagation();
-															const el = clipRangeRef.current;
-															if (!el) return;
-															const rect = el.getBoundingClientRect();
-															if (rect.width <= 0) return;
-															const percent = Math.max(
-																0,
-																Math.min(
-																	1,
-																	(event.clientX - rect.left) / rect.width,
-																),
-															);
-															onSeek(percent * durationSec);
-															onSelectItem(item.id);
-														}
-											}
-											onKeyDown={
-												productClipOnly
-													? undefined
-													: (event) => {
-															if (event.key === "Enter" || event.key === " ") {
-																event.preventDefault();
-																onSelectItem(item.id);
-															}
-														}
-											}
+											aria-label={`Seek to ${item.label}`}
+											onClick={(event) => {
+												event.stopPropagation();
+												const el = clipRangeRef.current;
+												if (!el) return;
+												const rect = el.getBoundingClientRect();
+												if (rect.width <= 0) return;
+												const percent = Math.max(
+													0,
+													Math.min(1, (event.clientX - rect.left) / rect.width),
+												);
+												onSeek(percent * durationSec);
+												onSelectItem(item.id);
+											}}
+											onKeyDown={(event) => {
+												if (event.key === "Enter" || event.key === " ") {
+													event.preventDefault();
+													onSelectItem(item.id);
+												}
+											}}
 										>
-											{!productClipOnly && (
-												<div
-													className={`absolute inset-y-1 left-0 right-0 rounded-md ${
-														active ? "bg-sky-400" : "bg-muted-foreground/20"
-													} ${item.hidden ? "opacity-40" : ""}`}
-												>
-													<span className="absolute inset-y-0.5 left-0.5 w-0.5 rounded-full bg-white/80" />
-													<span className="absolute inset-y-0.5 right-0.5 w-0.5 rounded-full bg-white/80" />
-												</div>
-											)}
+											<div
+												className={`absolute inset-y-1 left-0 right-0 rounded-md ${
+													active
+														? "bg-muted-foreground/60"
+														: "bg-muted-foreground/20"
+												} ${item.hidden ? "opacity-40" : ""}`}
+											>
+												<span className="absolute inset-y-0.5 left-0.5 w-0.5 rounded-full bg-foreground/50" />
+												<span className="absolute inset-y-0.5 right-0.5 w-0.5 rounded-full bg-foreground/50" />
+											</div>
 										</button>
 									</div>
 								);

@@ -6,7 +6,7 @@ import {
 	SlidersHorizontal,
 	SquaresFour,
 } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { AccordionSection } from "../../common/AccordionSection";
 import { CanvasScaleControl } from "../canvas-scale/CanvasScaleControl";
 import type {
@@ -22,11 +22,12 @@ import type {
 import { LAYOUT_ITEM_BY_ID } from "../templates-engine";
 import { BackgroundTabs } from "./BackgroundTabs";
 import { MotionPanel } from "./motion";
-import { PropertiesPanel } from "./properties";
+import { LayersSection, PropertiesPanel } from "./properties";
 
 export interface RightPanelProps {
 	layoutConfig: TemplateElementLayout;
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
+	durationSec?: number;
 	products: ProductItemData[];
 	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
 	onHighlightCopy?: (id: CopyItemId | null) => void;
@@ -36,6 +37,10 @@ export interface RightPanelProps {
 	shader?: BackgroundShaderState;
 	onShaderChange?: (s: BackgroundShaderState) => void;
 	selectedItemId?: CopyItemId | null;
+	activeTab: "properties" | "style" | "motion";
+	onActiveTabChange: (tab: "properties" | "style" | "motion") => void;
+	layersOpen: boolean;
+	onLayersOpenChange: (open: boolean) => void;
 }
 
 export function RightPanel({
@@ -49,6 +54,10 @@ export function RightPanel({
 	shader,
 	onShaderChange,
 	selectedItemId = null,
+	activeTab,
+	onActiveTabChange,
+	layersOpen,
+	onLayersOpenChange,
 }: RightPanelProps) {
 	const panelScrollRef = useRef<HTMLDivElement>(null);
 	const panelScrollInnerRef = useRef<HTMLDivElement>(null);
@@ -92,16 +101,14 @@ export function RightPanel({
 		};
 	}, []);
 
-	const [activeTab, setActiveTab] = useState<"properties" | "style" | "motion">(
-		selectedItemId ? "properties" : "style",
-	);
+	const setActiveTab = onActiveTabChange;
 	useEffect(() => {
 		if (selectedItemId) {
 			setActiveTab("properties");
 		} else {
 			setActiveTab("style");
 		}
-	}, [selectedItemId]);
+	}, [selectedItemId, setActiveTab]);
 	const itemName = selectedItemId
 		? (LAYOUT_ITEM_BY_ID[selectedItemId as keyof typeof LAYOUT_ITEM_BY_ID]
 				?.label ?? selectedItemId)
@@ -127,7 +134,7 @@ export function RightPanel({
 							className={`text-[13px] font-medium transition-colors ${
 								activeTab === "style"
 									? "font-semibold text-[#0A6CFF]"
-									: "text-[#0A6CFF]/70 hover:text-[#0A6CFF]"
+									: "text-[#0A6CFF]/40 hover:text-[#0A6CFF]/80"
 							}`}
 						>
 							Style
@@ -140,7 +147,7 @@ export function RightPanel({
 							className={`text-[13px] font-medium transition-colors ${
 								activeTab === "properties"
 									? "font-semibold text-[#0A6CFF]"
-									: "text-[#0A6CFF]/70 hover:text-[#0A6CFF]"
+									: "text-[#0A6CFF]/40 hover:text-[#0A6CFF]/80"
 							}`}
 						>
 							Properties
@@ -153,7 +160,7 @@ export function RightPanel({
 							className={`text-[13px] font-medium transition-colors ${
 								activeTab === "motion"
 									? "font-semibold text-[#0A6CFF]"
-									: "text-[#0A6CFF]/70 hover:text-[#0A6CFF]"
+									: "text-[#0A6CFF]/40 hover:text-[#0A6CFF]/80"
 							}`}
 						>
 							Motion
@@ -174,6 +181,22 @@ export function RightPanel({
 					className="min-h-0 flex-1 overflow-y-auto p-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
 				>
 					<div ref={panelScrollInnerRef} className="space-y-3 bg-[#E0F1FF]">
+						{activeTab === "properties" ? (
+							<AccordionSection
+								title="Layers"
+								icon={<SquaresFour className="size-4" />}
+								open={layersOpen}
+								onOpenChange={onLayersOpenChange}
+							>
+								<LayersSection
+									layoutConfig={layoutConfig}
+									products={products}
+									onUpdateLayout={onUpdateLayout}
+									onUpdateProduct={onUpdateProduct}
+									onHighlightCopy={onHighlightCopy}
+								/>
+							</AccordionSection>
+						) : null}
 						{activeTab === "properties" ? (
 							<AccordionSection
 								key={selectedItemId ?? "none"}

@@ -1,4 +1,10 @@
-import type { CanvasZone } from "./templates-engine";
+import { Image as ImageIcon, Square, TextT } from "@phosphor-icons/react";
+import type {
+	CanvasZone,
+	CopyItemId,
+	LayoutItemId,
+	LayoutNodeKind,
+} from "./templates-engine";
 import { LAYOUT_ZONE_ORDER } from "./templates-engine";
 
 export function zoneElementAtPoint(
@@ -92,3 +98,30 @@ export const LAYOUT_ZONES: { id: CanvasZone; label: string }[] = [
 	{ id: "product_card", label: "Card" },
 	{ id: "footer", label: "Footer" },
 ];
+
+/** Which id the canvas should highlight for a given layer-list UI state. */
+export function resolveHighlightId(
+	openCopyId: CopyItemId | null,
+	focusedCopyId: CopyItemId | null,
+	openExtraId: "logo" | "product_info" | "clipart_badge" | null,
+	selectedId: LayoutItemId | null,
+): CopyItemId | LayoutItemId | null {
+	return (
+		openCopyId ??
+		focusedCopyId ??
+		(openExtraId === "product_info"
+			? "product_info"
+			: openExtraId === "clipart_badge"
+				? "clipart_badge"
+				: openExtraId === "logo"
+					? "logo"
+					: selectedId)
+	);
+}
+
+/** Icon per layout-node kind (used by timeline rows and Properties layers). */
+export function kindIcon(kind: LayoutNodeKind) {
+	if (kind === "title" || kind === "text") return TextT;
+	if (kind === "image" || kind === "logo") return ImageIcon;
+	return Square;
+}

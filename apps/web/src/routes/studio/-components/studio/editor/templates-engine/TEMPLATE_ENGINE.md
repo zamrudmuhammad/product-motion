@@ -107,10 +107,35 @@ user feedback, so treat them as rules, not suggestions.
     internal callers moved over — but `copy/CopyStyleToggles.tsx` (outside
     `templates-engine/`) still calls `resolveButtonFill` via the barrel, for
     a genuinely different job (previewing the raw auto-fill value in the
-    style-editing UI, not the backdrop-adaptive color used in final
-    render). `tsc` would have caught a deletion as a broken import, but
-    only after the fact — grep first so a repo-wide consumer check happens
-    before you touch the export, not as damage control after.
+     style-editing UI, not the backdrop-adaptive color used in final
+     render). `tsc` would have caught a deletion as a broken import, but
+     only after the fact — grep first so a repo-wide consumer check happens
+     before you touch the export, not as damage control after.
+13. **A `pointer-events-none` overlay wrapper silently kills every child
+    that doesn't re-enable it — including drag.** Floating/overlay layers
+    (timeline floating product track, playhead line) are `pointer-events-none`
+    so seek/scrub passes through — but any new interactive child rendered
+    inside such a wrapper is dead on arrival: no click, no drag, no error,
+    and the code looks perfectly correct on read. Real bug: the
+    `TimelineProductList` reorder strip rendered inside the floating track
+    overlay and "couldn't be dragged at all" — the fix was one class
+    (`pointer-events-auto` on the list root). Whenever you add an
+    interactive element inside an overlay, assert its pointer-events chain
+    back to the root; a dead control inside a `pointer-events-none`
+    ancestor is a review red flag.
+14. **Reorder-slot math must run against the order WITHOUT the dragged
+    item (insert-before semantics) — never index into the full order while
+    skipping it.** Finding "the first card whose midpoint is past the
+    pointer" in the full list and skipping the dragged entry shifts every
+    index after the dragged slot by one: a pointer left of the dragged slot
+    resolves to the card AFTER it, so the item moves the WRONG way, the
+    next event flips it back, and the list oscillates every frame (reads as
+    violent shaking, not as a logic bug). Real bug: timeline product
+    reorder shook until the computation was rewritten as filter-out-then-
+    insert (`without = order minus dragged` → `insertAt` → compare-or-commit).
+    Hysteresis, animation-canceling, and width-locking are legitimate guards
+    on top — but they treat symptoms; if a reorder shakes, re-derive the
+    slot math first.
 
 ## Folder map (why each bucket exists)
 
@@ -132,8 +157,10 @@ user feedback, so treat them as rules, not suggestions.
   one way to get this wrong.
 
 - `timeline/` — pure time/motion math: `product-timing.ts`
-  (`productSlotAt`, `holdSecs`, `xfadeSecs`) and `motion.ts` (easing
-  functions). No visual output, no DOM.
+  (`productSlotAt`, `holdSecs`, `xfadeSecs`, `TimingOverrides`,
+  `maxEffectiveXfadeSec`, `XFADE_PRESETS_SEC`) and `motion/` barrel
+  (`easings.ts`, `card-transition-presets.ts` — named exports only).
+  No visual output, no DOM.
 
 - `styling/` — pure visual formatting: `copy-style.ts`, `currency.ts`,
   `badge*.ts/tsx`, `tone.ts` (deterministic OKLab-based copy-contrast

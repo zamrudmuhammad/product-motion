@@ -44,21 +44,29 @@ export function TimelineControls({
 	return (
 		<div
 			data-timeline="controls"
-			className="flex w-14 shrink-0 flex-col items-stretch gap-1.5 border-l border-border/50 px-1 py-2"
+			className="flex shrink-0 items-center gap-1.5"
 		>
-			<button
-				type="button"
-				onClick={() => setIsCollapsed((prev) => !prev)}
-				className="inline-flex h-6 w-full items-center justify-center gap-0.5 rounded-md border border-border/60 bg-muted/50 px-1 text-[10px] font-semibold tabular-nums text-foreground outline-none hover:bg-muted"
-				aria-label={isCollapsed ? "Buka timeline" : "Tutup timeline"}
-				aria-expanded={!isCollapsed}
-			>
-				{isCollapsed ? (
-					<CaretUp className="size-2.5 text-muted-foreground" />
-				) : (
-					<CaretDown className="size-2.5 text-muted-foreground" />
-				)}
-			</button>
+			<div className="flex items-center gap-1">
+				<span className="text-[8px] font-medium uppercase tracking-wide text-muted-foreground">
+					FPS
+				</span>
+				<div className="flex gap-0.5 rounded-md border border-border/60 bg-white p-0.5">
+					{PREVIEW_FPS_OPTIONS.map((fps) => (
+						<button
+							key={fps}
+							type="button"
+							onClick={() => onPreviewFpsChange(fps)}
+							className={`rounded px-1.5 py-0.5 text-[9px] font-semibold tabular-nums transition-all ${
+								previewFps === fps
+									? "bg-foreground text-background shadow-xs"
+									: "text-muted-foreground hover:text-foreground"
+							}`}
+						>
+							{fps}
+						</button>
+					))}
+				</div>
+			</div>
 			<DropdownMenu
 				open={durationMenuOpen}
 				onOpenChange={(open) => {
@@ -67,7 +75,7 @@ export function TimelineControls({
 				}}
 			>
 				<DropdownMenuTrigger
-					className="inline-flex h-8 w-full items-center justify-center gap-0.5 rounded-md border border-border/60 bg-muted/50 px-1 text-[10px] font-semibold tabular-nums text-foreground outline-none hover:bg-muted"
+					className="inline-flex h-7 items-center justify-center gap-0.5 rounded-md border border-border/60 bg-white px-2 text-[11px] font-semibold tabular-nums text-foreground outline-none hover:bg-muted"
 					aria-label="Pilih durasi"
 				>
 					{durationSec}s
@@ -143,25 +151,19 @@ export function TimelineControls({
 					</div>
 				</DropdownMenuContent>
 			</DropdownMenu>
-			<p className="text-center text-[8px] font-medium uppercase tracking-wide text-muted-foreground">
-				FPS
-			</p>
-			<div className="flex flex-col gap-0.5 rounded-md border border-border/60 bg-muted/50 p-0.5">
-				{PREVIEW_FPS_OPTIONS.map((fps) => (
-					<button
-						key={fps}
-						type="button"
-						onClick={() => onPreviewFpsChange(fps)}
-						className={`rounded px-1 py-1 text-[9px] font-semibold tabular-nums transition-all ${
-							previewFps === fps
-								? "bg-white text-foreground shadow-xs"
-								: "text-muted-foreground hover:text-foreground"
-						}`}
-					>
-						{fps}
-					</button>
-				))}
-			</div>
+			<button
+				type="button"
+				onClick={() => setIsCollapsed((prev) => !prev)}
+				className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+				aria-label={isCollapsed ? "Buka timeline" : "Tutup timeline"}
+				aria-expanded={!isCollapsed}
+			>
+				{isCollapsed ? (
+					<CaretUp className="size-3 text-muted-foreground" />
+				) : (
+					<CaretDown className="size-3 text-muted-foreground" />
+				)}
+			</button>
 		</div>
 	);
 }

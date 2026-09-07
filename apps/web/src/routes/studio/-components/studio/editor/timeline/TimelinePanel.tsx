@@ -6,6 +6,7 @@ import type {
 } from "../templates-engine";
 import { TimelineControls } from "./TimelineControls";
 import { TimelineHeader } from "./TimelineHeader";
+import { TimelineProductList } from "./TimelineProductList";
 import { TimelineProductTrack } from "./TimelineProductTrack";
 import { TimelineRuler } from "./TimelineRuler";
 import { TimelineZoneList } from "./TimelineZoneList";
@@ -25,6 +26,8 @@ export interface TimelinePanelProps {
 	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
 	onReplaceProducts: (products: ProductItemData[]) => void;
 	onHoldDragStart?: () => void;
+	onOpenLayers?: () => void;
+	onReorderProducts: (products: ProductItemData[]) => void;
 	onHighlightCopy?: (id: CopyItemId | null) => void;
 }
 
@@ -42,6 +45,8 @@ export function TimelinePanel({
 	onReplaceProducts,
 	onHoldDragStart,
 	onHighlightCopy,
+	onOpenLayers,
+	onReorderProducts,
 }: TimelinePanelProps) {
 	const timeline = useTimelinePanel({
 		currentTimeSec,
@@ -56,7 +61,7 @@ export function TimelinePanel({
 	});
 
 	// Resize hanya mengubah tinggi footer (TimelinePanel). div content mengisi via h-full CSS;
-	// TimelineControls items-start sehingga tidak stretch mengikuti panel.
+	// kontrol durasi/FPS sekarang inline di bar toolbar atas (TimelineControls horizontal).
 	return (
 		<footer
 			ref={timeline.footerRef}
@@ -65,7 +70,7 @@ export function TimelinePanel({
 			style={
 				timeline.isCollapsed ? undefined : { height: timeline.panelHeight }
 			}
-			className="relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-card select-none"
+			className="relative flex shrink-0 flex-col overflow-hidden bg-card select-none"
 		>
 			{timeline.isCollapsed ? (
 				<div className="flex w-full items-center justify-end px-2 py-1">
@@ -90,48 +95,74 @@ export function TimelinePanel({
 					>
 						<span className="h-1 w-10 rounded-full bg-border/80" />
 					</button>
-					<div className="flex h-full min-h-0 items-start">
+					<div className="flex h-full min-h-0 flex-col items-stretch">
 						<div
 							data-timeline="content"
 							className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
 						>
-							<div
-								ref={timeline.clipRangeRef}
-								data-timeline="track"
-								className="pointer-events-none absolute inset-y-0 z-20"
-								style={{ left: "17rem", right: "0.5rem" }}
-							>
-								<div
-									className="pointer-events-auto absolute inset-x-0 top-0 z-[5] h-7 cursor-ew-resize"
-									onPointerDown={timeline.handleScrubPointerDown}
-								>
-									<TimelineRuler durationSec={durationSec} />
-								</div>
-								<div
-									className="absolute top-0 bottom-0 z-10"
-									style={{ left: `${timeline.progressPercent}%` }}
-								>
-									<button
-										type="button"
-										aria-label="Playhead"
-										onPointerDown={timeline.handleScrubPointerDown}
-										className="absolute top-1 left-0 z-10 flex h-5 w-1.5 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
-									>
-										<span className="block h-full w-full rounded-[1px] bg-sky-500" />
-									</button>
-									<div className="absolute top-6 bottom-0 left-0 w-px -translate-x-1/2 bg-sky-500" />
-								</div>
-							</div>
-
-							<TimelineHeader
-								addOpen={timeline.addOpen}
-								setAddOpen={timeline.setAddOpen}
-								addMenuRef={timeline.addMenuRef}
-								productClipOnly={timeline.productClipOnly}
-								setProductClipOnly={timeline.setProductClipOnly}
-								addItem={timeline.addItem}
-								onResetLayout={timeline.handleResetLayout}
-							/>
+							{(() => {
+								const clipLeft = timeline.productClipOnly ? "0.75rem" : "17rem";
+								return (
+									<>
+										<div className="flex h-8 shrink-0 items-center justify-between gap-2 px-3 py-0.5">
+											<TimelineHeader
+												addOpen={timeline.addOpen}
+												setAddOpen={timeline.setAddOpen}
+												addMenuRef={timeline.addMenuRef}
+												productClipOnly={timeline.productClipOnly}
+												setProductClipOnly={timeline.setProductClipOnly}
+												addItem={timeline.addItem}
+												onResetLayout={timeline.handleResetLayout}
+												onOpenLayers={onOpenLayers}
+											/>
+											<TimelineControls
+												isCollapsed={false}
+												setIsCollapsed={timeline.setIsCollapsed}
+												durationSec={durationSec}
+												onDurationChange={onDurationChange}
+												previewFps={previewFps}
+												onPreviewFpsChange={onPreviewFpsChange}
+											/>
+										</div>
+										{/* Ruler row: own full-width row below the toolbar —
+										    also the x-mapping ref (clipRangeRef) for seek and
+										    drag math. */}
+										<div
+											ref={timeline.clipRangeRef}
+											data-timeline="track"
+											className="pointer-events-auto relative h-7 shrink-0 cursor-ew-resize"
+											style={{
+												marginLeft: clipLeft,
+												marginRight: "0.5rem",
+											}}
+											onPointerDown={timeline.handleScrubPointerDown}
+										>
+											<TimelineRuler durationSec={durationSec} />
+											<button
+												type="button"
+												aria-label="Playhead"
+												onPointerDown={timeline.handleScrubPointerDown}
+												className="absolute top-0 bottom-0 left-0 z-10 flex w-1.5 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
+												style={{ left: `${timeline.progressPercent}%` }}
+											>
+												<span className="block h-full w-full rounded-[1px] bg-sky-500" />
+											</button>
+										</div>
+										{/* Playhead line through the tracks, aligned to the
+										    ruler's x-range (toolbar 2rem + ruler 1.75rem). */}
+										<div
+											aria-hidden
+											className="pointer-events-none absolute top-[3.75rem] bottom-0 z-10"
+											style={{ left: clipLeft, right: "0.5rem" }}
+										>
+											<div
+												className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-sky-500"
+												style={{ left: `${timeline.progressPercent}%` }}
+											/>
+										</div>
+									</>
+								);
+							})()}
 
 							<div
 								ref={timeline.frameRef}
@@ -151,7 +182,7 @@ export function TimelinePanel({
 										</div>
 										<div className="flex min-w-0 flex-1">
 											<div className="w-52 shrink-0 border-r border-border/30" />
-											<div className="relative h-8 min-w-0 flex-1">
+											<div className="relative h-10 min-w-0 flex-1">
 												<TimelineProductTrack
 													products={products}
 													durationSec={durationSec}
@@ -168,54 +199,49 @@ export function TimelinePanel({
 										</div>
 									</div>
 								)}
-								<TimelineZoneList
-									layoutConfig={layoutConfig}
-									products={products}
-									onUpdateLayout={onUpdateLayout}
-									onUpdateProduct={onUpdateProduct}
-									productClipOnly={timeline.productClipOnly}
-									selectedId={timeline.selectedId}
-									draggedLayoutItem={timeline.draggedLayoutItem}
-									openCopyId={timeline.openCopyId}
-									openExtraId={timeline.openExtraId}
-									durationSec={durationSec}
-									onSeek={onSeek}
-									clipRangeRef={timeline.clipRangeRef}
-									onSelectItem={timeline.selectTimelineItem}
-									onToggleCopy={timeline.toggleCopy}
-									onToggleExtra={timeline.toggleExtra}
-									onHideLayoutItem={timeline.hideLayoutItem}
-									onDeleteItem={timeline.deleteItem}
-									onLayoutPointerDown={timeline.handleLayoutPointerDown}
-									onFocusCopy={timeline.handleFocusCopy}
-								/>
+								{/* productClipOnly: zone rows are not mounted at all
+								    (the floating clip strip is the only track). */}
+								{!timeline.productClipOnly && (
+									<TimelineZoneList
+										layoutConfig={layoutConfig}
+										products={products}
+										onUpdateLayout={onUpdateLayout}
+										onUpdateProduct={onUpdateProduct}
+										selectedId={timeline.selectedId}
+										draggedLayoutItem={timeline.draggedLayoutItem}
+										openCopyId={timeline.openCopyId}
+										openExtraId={timeline.openExtraId}
+										durationSec={durationSec}
+										onSeek={onSeek}
+										clipRangeRef={timeline.clipRangeRef}
+										onSelectItem={timeline.selectTimelineItem}
+										onToggleCopy={timeline.toggleCopy}
+										onToggleExtra={timeline.toggleExtra}
+										onHideLayoutItem={timeline.hideLayoutItem}
+										onDeleteItem={timeline.deleteItem}
+										onLayoutPointerDown={timeline.handleLayoutPointerDown}
+										onFocusCopy={timeline.handleFocusCopy}
+									/>
+								)}
 								{timeline.productClipOnly && (
 									<div
-										className="pointer-events-none absolute left-[17rem] right-2"
+										className="pointer-events-none absolute left-3 right-[0.5rem]"
 										style={timeline.productClipRect ?? { top: 0, height: 0 }}
 									>
-										<TimelineProductTrack
-											products={products}
-											durationSec={durationSec}
-											defaultXfadeSecs={layoutConfig?.cardTransition?.xfadeSecs}
-											xfadeMenuIndex={timeline.xfadeMenuIndex}
-											onXfadeMenuChange={timeline.setXfadeMenuIndex}
-											handleHoldPointerDown={timeline.handleHoldPointerDown}
-											applyXfadeSec={timeline.applyXfadeSec}
-											applyGlobalXfade={timeline.applyGlobalXfade}
-										/>
+										{/* Clip strip: fixed height so blocks match the normal
+										    mode row instead of stretching over the zone rows. */}
+										{/* View 2: plain reorderable product list — no
+										    durations, no transitions (see plan log). */}
+										<div className="relative h-10">
+											<TimelineProductList
+												products={products}
+												onReorderProducts={onReorderProducts}
+											/>
+										</div>
 									</div>
 								)}
 							</div>
 						</div>
-						<TimelineControls
-							isCollapsed={false}
-							setIsCollapsed={timeline.setIsCollapsed}
-							durationSec={durationSec}
-							onDurationChange={onDurationChange}
-							previewFps={previewFps}
-							onPreviewFpsChange={onPreviewFpsChange}
-						/>
 					</div>
 				</>
 			)}

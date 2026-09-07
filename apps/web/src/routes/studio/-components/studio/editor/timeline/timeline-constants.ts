@@ -1,12 +1,5 @@
-import { Image as ImageIcon, Square, TextT } from "@phosphor-icons/react";
 import { LAYOUT_ZONES } from "../layout-helpers";
-import type {
-	CanvasZone,
-	CopyItemId,
-	LayoutItemId,
-	LayoutNodeKind,
-	TemplateElementLayout,
-} from "../templates-engine";
+import type { CanvasZone, TemplateElementLayout } from "../templates-engine";
 import { itemsInZone } from "../templates-engine";
 
 export const PREVIEW_FPS_OPTIONS = [60, 30] as const;
@@ -93,27 +86,6 @@ export function writeTimelineCollapsed(value: boolean) {
 	}
 }
 
-export function kindIcon(kind: LayoutNodeKind) {
-	if (kind === "title" || kind === "text") return TextT;
-	if (kind === "image" || kind === "logo") return ImageIcon;
-	return Square;
-}
-
-export function resolveHighlightId(
-	openCopyId: CopyItemId | null,
-	focusedCopyId: CopyItemId | null,
-	openExtraId: "logo" | "product_info" | "clipart_badge" | null,
-	selectedId: LayoutItemId | null,
-): CopyItemId | LayoutItemId | null {
-	return (
-		openCopyId ??
-		focusedCopyId ??
-		(openExtraId === "product_info"
-			? "product_info"
-			: openExtraId === "clipart_badge"
-				? "clipart_badge"
-				: openExtraId === "logo"
-					? "logo"
-					: selectedId)
-	);
-}
+// Shared with right-panel/properties/layers — lives in layout-helpers.
+// Shared with right-panel/properties/layers — lives in layout-helpers.
+export { kindIcon, resolveHighlightId } from "../layout-helpers";
