@@ -270,4 +270,29 @@ export interface TemplateMetadata {
 	 * doc comment and the root AGENTS.md gotcha about template-switch safety.
 	 */
 	defaultSlots?: Partial<Record<BuiltinLayoutId, CanvasZone>>;
+	/**
+	 * This template's own default LOOK — `copyStyles`/`cardPreset`/
+	 * `zoneSpacing`/`zoneScale`/`clipartBadge`/`brandMarkMode`, MUST be kept
+	 * in sync by hand with the matching fields of `DEFAULT_LAYOUT` inside
+	 * the template's own file (same duplication trade-off as `defaultSlots`
+	 * above — `registry.ts` stays import-light on purpose). Used by
+	 * `handleSelectTemplate` (`useEditorState.ts`) to reset a template's
+	 * VISUAL IDENTITY to its own defaults the first time it's visited this
+	 * session, instead of silently inheriting whatever the previously-active
+	 * template's edits left in `copyStyles` etc — see the root AGENTS.md
+	 * gotcha about per-template memory. NOT the same thing as
+	 * `layout-items.ts`'s `defaultStyleConfig()` (that one is the Timeline
+	 * "Reset style" button's single GLOBAL target, same for every template;
+	 * this one is per-template and only applies on a template's first visit
+	 * this session).
+	 */
+	defaultLook?: Pick<
+		TemplateElementLayout,
+		| "copyStyles"
+		| "cardPreset"
+		| "zoneSpacing"
+		| "zoneScale"
+		| "clipartBadge"
+		| "brandMarkMode"
+	>;
 }

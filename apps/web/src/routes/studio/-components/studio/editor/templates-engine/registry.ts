@@ -20,6 +20,15 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			clipart_badge: "product_card",
 			cta: "product_card",
 		},
+		// Keep in sync with ShuffleOneTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		defaultLook: {
+			clipartBadge: "none",
+			brandMarkMode: "text",
+			cardPreset: "full_gap",
+			zoneSpacing: undefined,
+			zoneScale: undefined,
+			copyStyles: undefined,
+		},
 	},
 	// 2. Arc Carousel (Cards)
 	"arc-carousel": {
@@ -38,6 +47,15 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			product_info: "product_card",
 			clipart_badge: "product_card",
 			cta: "product_card",
+		},
+		// Keep in sync with ArcCarouselTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		defaultLook: {
+			clipartBadge: "none",
+			brandMarkMode: "text",
+			cardPreset: "full_gap",
+			zoneSpacing: undefined,
+			zoneScale: undefined,
+			copyStyles: undefined,
 		},
 	},
 	// 3. Filmstrip (Cards)
@@ -59,6 +77,18 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			clipart_badge: "product_card",
 			cta: "product_card",
 		},
+		// Keep in sync with FilmstripTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		defaultLook: {
+			clipartBadge: "none",
+			brandMarkMode: "text",
+			cardPreset: "full_gap",
+			zoneSpacing: undefined,
+			zoneScale: undefined,
+			copyStyles: {
+				product_headline: { align: "center", placement: "center", colSpan: 3 },
+				cta: { align: "center", placement: "center", colSpan: 1 },
+			},
+		},
 	},
 	// 4. Promo Marquee (E-Commerce)
 	"promo-marquee": {
@@ -78,6 +108,30 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			logo: "footer",
 			cta: "footer",
 			clipart_badge: "footer",
+		},
+		// Keep in sync with PromoMarqueeTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		defaultLook: {
+			clipartBadge: "none",
+			brandMarkMode: "text",
+			cardPreset: "full_gap",
+			zoneSpacing: "spread",
+			zoneScale: undefined,
+			copyStyles: {
+				title: {
+					fontSize: 34,
+					fontWeight: 800,
+					textCase: "uppercase",
+					lineHeight: 1.05,
+				},
+				product_headline: {
+					align: "center",
+					placement: "center",
+					colSpan: 3,
+					fontSize: 14,
+					fontWeight: 600,
+					textCase: "none",
+				},
+			},
 		},
 	},
 };

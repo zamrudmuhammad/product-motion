@@ -1,5 +1,5 @@
 import { Button } from "@product-show/ui/components/button";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 
 const routeApi = getRouteApi("/");
 
@@ -19,7 +19,9 @@ export function HomePage() {
 			) : (
 				<p className="mt-4 text-sm text-muted-foreground">Not signed in</p>
 			)}
-			<Button className="mt-6">Get started</Button>
+			<Button asChild className="mt-6">
+				<Link to="/studio">Buka Studio</Link>
+			</Button>
 		</div>
 	);
 }

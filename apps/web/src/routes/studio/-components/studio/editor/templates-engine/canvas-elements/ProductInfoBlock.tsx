@@ -50,7 +50,7 @@ export function ProductInfoBlock({
 			>
 				{showHeadline && (
 					<p
-						className="whitespace-normal text-[11px] font-bold uppercase tracking-wider text-black"
+						className="whitespace-normal text-[12px] font-semibold tracking-wider text-black"
 						style={headline}
 					>
 						{product?.headline || "BRAND"}
@@ -58,7 +58,7 @@ export function ProductInfoBlock({
 				)}
 				{showDesc && (
 					<p
-						className="whitespace-normal text-[12px] font-medium text-neutral-600"
+						className="whitespace-normal text-[10px] font-normal text-neutral-600"
 						style={desc}
 					>
 						{product?.description || "Product Name"}
@@ -66,7 +66,7 @@ export function ProductInfoBlock({
 				)}
 				{showPrice && (
 					<p
-						className="whitespace-normal text-[12px] font-bold text-black"
+						className="whitespace-normal text-[10px] font-semibold text-black"
 						style={priceStyle}
 					>
 						{price}
@@ -82,7 +82,7 @@ export function ProductInfoBlock({
 		>
 			{showHeadline && (
 				<p
-					className="text-[16px] font-bold uppercase tracking-wider text-white drop-shadow-sm"
+					className="text-[12px] font-semibold tracking-wider text-white drop-shadow-sm"
 					style={{ ...headlineCss, color: adaptedHeadline }}
 				>
 					{product?.headline}
@@ -90,7 +90,7 @@ export function ProductInfoBlock({
 			)}
 			{showDesc && product?.description && (
 				<p
-					className="text-[14px] font-medium text-white/80"
+					className="text-[10px] font-normal text-white/80"
 					style={{ ...descCss, color: adaptedDesc }}
 				>
 					{product.description}
@@ -98,7 +98,7 @@ export function ProductInfoBlock({
 			)}
 			{showPrice && (
 				<p
-					className="text-[14px] font-bold text-white"
+					className="text-[10px] font-semibold text-white"
 					style={{ ...priceCss, color: adaptedPrice }}
 				>
 					{price}

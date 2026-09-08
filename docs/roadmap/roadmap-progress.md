@@ -54,11 +54,13 @@ record di `done/` setelah selesai.
   Tereksekusi penuh (`properties/layers/` + tombol Layer + tab lift).
   Verifikasi visual menunggu uji user.
 - [ ] 2026-09-08 — **Item overlay fallback saat ruang zona mentok** — plan:
-  `progress/2026-09-08-zone-item-overlay-fallback.md` (DRAFT, menunggu
-  approval user). Sesama item DI SATU ZONA saja, hanya fallback saat baris
-  baru tidak muat, TIDAK ADA resize otomatis. Butuh `ResizeObserver` runtime
-  measurement di `grid-pack.ts`/`PlaceColumns.tsx`. User akan tes browser
-  sendiri.
+  `progress/2026-09-08-zone-item-overlay-fallback.md` (APPROVED, kode selesai
+  untuk header/footer + top-overlay product_card, lolos `tsc`/`biome`).
+  Sesama item DI SATU ZONA saja, hanya fallback saat baris baru tidak muat,
+  TIDAK ADA resize otomatis. `ResizeObserver` runtime measurement via
+  `useElementHeight`/`row-overflow.ts`/`PlaceColumns.tsx`. Menunggu user tes
+  browser sendiri (z-index order, presisi per-baris, threshold "mentok");
+  scope zona "bottom" product_card belum dikonfirmasi.
 - [ ] 2026-09-08 — **Zona bisa di-resize vertikal manual** — plan:
   `progress/2026-09-08-zone-vertical-resize.md` (DRAFT, belum disetujui,
   belum mulai coding). Muncul dari diskusi bug "item keluar canvas";

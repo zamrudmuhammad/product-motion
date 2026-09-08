@@ -78,7 +78,7 @@ export function PreviewToolbar({
 				type="button"
 				onClick={onZoomOut}
 				aria-label="Zoom out"
-				className="flex items-center justify-center rounded-full transition-colors hover:bg-white/10"
+				className="flex items-center justify-center rounded-md transition-colors hover:bg-white/10"
 				style={{ width: 24, height: 24, marginRight: 4 }}
 			>
 				<MagnifyingGlassMinus style={{ width: 12, height: 12 }} />
@@ -87,7 +87,7 @@ export function PreviewToolbar({
 				type="button"
 				onClick={onZoomIn}
 				aria-label="Zoom in"
-				className="flex items-center justify-center rounded-full transition-colors hover:bg-white/10"
+				className="flex items-center justify-center rounded-md transition-colors hover:bg-white/10"
 				style={{ width: 24, height: 24, marginRight: 4 }}
 			>
 				<MagnifyingGlassPlus style={{ width: 12, height: 12 }} />
@@ -96,7 +96,7 @@ export function PreviewToolbar({
 				type="button"
 				onClick={onResetZoom}
 				aria-label="Reset zoom"
-				className="flex items-center justify-center rounded-full transition-colors hover:bg-white/10"
+				className="flex items-center justify-center rounded-md transition-colors hover:bg-white/10"
 				style={{ width: 24, height: 24 }}
 			>
 				<ArrowsOut style={{ width: 12, height: 12 }} />

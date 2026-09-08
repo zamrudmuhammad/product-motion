@@ -1,4 +1,4 @@
-# Item overlay fallback saat ruang zona mentok — status: DRAFT (butuh approval)
+# Item overlay fallback saat ruang zona mentok — status: APPROVED (implementasi berjalan)
 
 Ditulis: 2026-09-08, agen: Claude. Lanjutan dari diskusi "item keluar canvas"
 — lihat gotcha #14 di `templates-engine/TEMPLATE_ENGINE.md` untuk konteks
@@ -105,7 +105,41 @@ User akan test manual sendiri di Browser pane (bukan agen) — agen kasih
 aba-aba kapan siap dicoba, tidak menyentuh Browser pane sendiri kecuali
 diminta eksplisit (lihat `AGENTS.md` "Agent debugging workflow").
 
+## Keputusan budget (setelah approval)
+
+User pilih "Persentase tetap per zona" (bukan budget dinamis lintas-zona
+real-time) untuk header/footer — lihat `ZONE_OVERLAY_BUDGET_PCT` di
+`canvas-engine/row-overflow.ts` (`header: 0.3`, `footer: 0.2`, dari tinggi
+kanvas). Untuk zona `product_card`, dipakai tinggi TERUKUR asli dari box
+"well" foto (`cardRoot`'s `aspect-[3/4]` — sudah definite, bukan tebakan
+persentase) via `useElementHeight`.
+
+## Progress checklist
+
+- [x] `canvas-engine/row-overflow.ts` — `ZONE_OVERLAY_BUDGET_PCT` +
+      `rowOverlayCutoff(rowHeights, budgetPx)`.
+- [x] `canvas-engine/useElementHeight.ts` — hook `ResizeObserver` generik.
+- [x] `canvas-engine/PlaceColumns.tsx` — prop `budgetPx`, ukur tinggi
+      tiap baris via ref, reroute baris overflow ke baris terakhir yang
+      muat dengan z-index bertingkat.
+- [x] `canvas-engine/index.ts` — export 2 modul baru.
+- [x] `TemplateCardChrome.tsx` (`ChromeZone`, header & footer) — wire
+      `budgetPx` dari `useElementHeight(canvas.rootRef) * ZONE_OVERLAY_BUDGET_PCT[zone]`.
+- [x] `ProductCardShell.tsx` — wire `budgetPx` dari tinggi terukur asli
+      box "well" foto (`useElementHeight(wellRef)`) ke `PlaceColumns` zona
+      "top" (overlay di atas foto). Zona "bottom" (footer di bawah foto)
+      SENGAJA belum diberi `budgetPx` — perlu konfirmasi user apakah scope
+      itu termasuk juga sebelum ditambahkan.
+- [x] `tsc --noEmit` + `biome check` bersih untuk semua file di atas.
+- [ ] Test manual user di Browser pane (z-index order, presisi
+      pengukuran per-baris, threshold "mentok") — lihat bagian "Belum
+      diputuskan" di atas, belum diverifikasi visual.
+- [ ] Konfirmasi scope zona "bottom" product_card (footer-di-bawah-foto)
+      apakah perlu overlay fallback juga atau memang di luar scope.
+
 ## Status
 
-DRAFT — menunggu approval user sebelum mulai coding. Setelah disetujui,
-update file ini jadi "APPROVED" + progress checklist per langkah di atas.
+APPROVED, implementasi kode selesai untuk header/footer + top-overlay
+product_card. Menunggu user test manual di browser untuk verifikasi
+visual (lihat checklist di atas) — agen tidak menyentuh Browser pane
+sendiri per instruksi user.

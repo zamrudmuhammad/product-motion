@@ -45,7 +45,7 @@ export function UnplacedItemsOverlay({
 					type="button"
 					onClick={onClose}
 					aria-label="Tutup"
-					className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+					className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
 				>
 					<X className="size-3" weight="bold" />
 				</button>

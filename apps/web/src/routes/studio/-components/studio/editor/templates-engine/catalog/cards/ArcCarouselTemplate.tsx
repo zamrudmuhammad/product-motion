@@ -3,7 +3,11 @@ import {
 	ProductCardShell,
 	TemplateCardChrome,
 } from "../../canvas-elements";
-import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
+import {
+	useCanvasLayoutDrag,
+	useFanStageHeight,
+	visibleZoneItems,
+} from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import { shouldShowBrandLogo } from "../../layout/layout-items";
 import { resolveEasing } from "../../timeline/motion";
@@ -200,6 +204,15 @@ export function ArcCarouselTemplate({
 		brightnessDecay,
 	} = arcGeometryFor(aspectRatio);
 	const spreadRad = (spreadDeg * Math.PI) / 180;
+	// Wrapper only needs to fit the CENTER card's own content height — side
+	// cards dropping further down the arc (yDropPx) still render fine beyond
+	// this box since every ancestor up to CanvasPreview keeps overflow-visible;
+	// a taller fixed box here just adds dead flex-layout space that pushes
+	// header/footer apart for no visual reason. useFanStageHeight measures
+	// the [data-canvas-center] card's real height for us — see fan-stage.ts.
+	const cardWidthPx = BASE_CARD_WIDTH * cardScale;
+	const fallbackHeightPx = Math.round((cardWidthPx * 4) / 3 + 72);
+	const { stageRef, height: stageHeight } = useFanStageHeight(fallbackHeightPx);
 
 	return (
 		<TemplateCardChrome
@@ -214,7 +227,11 @@ export function ArcCarouselTemplate({
 			onSelect={onSelect}
 			highlightedCopyId={highlightedCopyId}
 		>
-			<div className="relative flex h-[380px] w-full items-center justify-center">
+			<div
+				ref={stageRef}
+				className="relative flex w-full items-center justify-center"
+				style={{ height: stageHeight }}
+			>
 				{activeProducts.map((item, idx) => {
 					let diff = (idx - smoothProgress) % total;
 					if (diff < -total / 2) diff += total;

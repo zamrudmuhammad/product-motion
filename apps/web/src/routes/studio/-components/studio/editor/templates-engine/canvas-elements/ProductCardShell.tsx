@@ -1,10 +1,12 @@
 import { Plus } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import {
 	type CanvasDrag,
 	CanvasItem,
 	PlaceColumns,
 	PlaceLanes,
+	useElementHeight,
 } from "../canvas-engine";
 import {
 	getLayoutNode,
@@ -153,6 +155,8 @@ export function ProductCardShell({
 		swapDir: null,
 		onItemPointerDown: () => {},
 	};
+	const wellRef = useRef<HTMLDivElement>(null);
+	const wellHeight = useElementHeight(wellRef);
 	const { top, bottom } = splitCardItems(itemIds, layout);
 	const preset = layout?.cardPreset ?? "full_gap";
 	const cover = preset !== "classic";
@@ -289,7 +293,7 @@ export function ProductCardShell({
         background — not this order.
         Card overflow stays visible so edit chrome can sit above an item at the card edge.
       */}
-			<div data-canvas-photo="" className={photoWell.well}>
+			<div data-canvas-photo="" ref={wellRef} className={photoWell.well}>
 				<div className={photoWell.clip} style={photoWell.clipStyle}>
 					{renderPhoto ? (
 						renderPhoto(item)
@@ -322,6 +326,7 @@ export function ProductCardShell({
 								ids={top}
 								className="pointer-events-auto"
 								layout={layout}
+								budgetPx={wellHeight || null}
 								render={(id) => (
 									<CanvasItem
 										key={id}

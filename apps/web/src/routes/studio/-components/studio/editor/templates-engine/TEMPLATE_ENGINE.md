@@ -179,6 +179,71 @@ user feedback, so treat them as rules, not suggestions.
     mechanism is found that actually bypasses `CanvasPreview.tsx`'s box
     (transform-based escape, a portal, etc.) — verify that before assuming
     a per-zone/per-item fix is needed.
+15. **A "fan card stage" (a stack of absolutely-positioned cards — arc fan,
+    shuffle deck, promo belt) has ZERO intrinsic height on its own, since
+    none of its children sit in normal flow. Never give that wrapper a
+    guessed fixed px height (`h-[380px]`, `BELT_HEIGHT_PX`, ...) — use
+    `useFanStageHeight` (`canvas-engine/fan-stage.ts`) instead.** It
+    measures the `[data-canvas-center]` card's real rendered height live
+    (via `ResizeObserver`, and a `MutationObserver` that re-attaches when
+    the marker moves to a different card on product rotation), so the
+    wrapper is always exactly as tall as what's actually on screen —
+    correct across font/preset/aspect-ratio changes and `zoneScale` zoom,
+    with zero extra per-card wiring beyond the `data-canvas-center`
+    attribute every product_card template must already set (required by
+    `useCanvasLayoutDrag`'s hit-testing — see gotcha in that file's
+    docblock). A guessed constant WILL drift the moment the card's real
+    size changes and nothing will tell you — it just shows up as dead
+    space above/below the card, easy to misread as "the gap between zones
+    is too wide" (real incident: `ArcCarouselTemplate`'s `h-[380px]` and
+    `ShuffleOneTemplate`'s `h-[360px]` were both guessed and both wrong by
+    ~50-80px). If your fan stage's cards are NOT `ProductCardShell`
+    instances and so don't carry `data-canvas-center` (e.g.
+    `PromoMarqueeTemplate`'s plain-`<img>` belt — deliberately has no
+    copy items placed in it, see that file's own zone-emptiness comment),
+    don't force the attribute onto them just to reuse the hook (it would
+    also make hit-testing's `[data-canvas-center]` queries pick up a
+    non-card element elsewhere in the tree) — instead measure your own
+    "is this the centered one" element with a plain ref + `ResizeObserver`
+    reading `offsetHeight`, same reasoning, just inlined (see
+    `PromoMarqueeTemplate.tsx`'s `centerBeltRef`).
+16. **The `product_card` zone's own wrapper div must carry an explicit
+    `z-0`, and `header`/`footer`'s wrapper divs an explicit `z-10`
+    (`TemplateCardChrome.tsx`) — do not remove these.** A flex ITEM with
+    a non-`auto` `z-index` becomes its own stacking context per the
+    flexbox spec, even without `position` set. Fan-stage templates give
+    their individual cards a big internal `z-index` (Arc up to ~100,
+    Shuffle up to ~30) purely to order card-over-card within their own
+    fan/stack — WITHOUT `z-0` on the zone wrapper, that value has nothing
+    containing it and leaks out to compare directly against header/footer
+    siblings, letting a card visually cover a footer item (real report:
+    the footer brand badge got tucked behind the product card). Any new
+    fan-stage template that uses a big z-index for its own stacking is
+    automatically safe as long as this zone-level container stays in
+    place — don't reach for a per-card fix instead.
+17. **`registry.ts` needs a `defaultLook` entry for EVERY template, not
+    just `defaultSlots` — a template's own visual identity (copyStyles/
+    cardPreset/zoneSpacing/zoneScale/clipartBadge/brandMarkMode) has its
+    own per-template memory too, and `defaultLook` is what a
+    never-visited-this-session template falls back to.** Real user report:
+    editing a badge's Position/Align on template B, then switching to
+    template A or C (visited before or not), showed B's Position/style
+    bleeding through instead of each template keeping its own look —
+    because only `slots`/`nodes`/`layoutOrder`/`cardTopCount` used to be
+    remembered per-template, while `copyStyles` etc lived directly on the
+    single shared `layoutConfig` with no per-template memory at all. Full
+    mechanism (session-only `snapshotByTemplate` map in
+    `useEditorState.ts`, the field split between per-template vs.
+    project-level content) is documented in the root `AGENTS.md` under
+    "Studio timeline & editor-state gotchas" #3 — this entry here is just
+    the template-authoring reminder: **every `defaultLook` object must set
+    ALL SIX tracked fields explicitly, using `undefined` for any your
+    template doesn't opinionate on** (see `TemplateMetadata`'s doc comment
+    on `defaultLook` in `types.ts`). Omitting a key entirely (instead of
+    setting it to `undefined`) means it silently keeps leaking through
+    from whichever template the user was on before — object spread only
+    overwrites keys that are PRESENT in the source object, `undefined`
+    value included, so a missing key ≠ an explicit `undefined` value here.
 Gotchas about the timeline UI, editor state, and the reset menu
 (previously numbered #13-15 here) moved to the root `apps/web/AGENTS.md`
 under "Studio timeline & editor-state gotchas" — that code lives in
@@ -255,15 +320,19 @@ not inside it. See the scope note at the top of this file.
    chrome's `children` (plus `cardZoneClassName` if its vertical
    padding differs from the default py-2). Only bypass the chrome if a
    template genuinely has no header/footer card layout at all.
-4. `registry.ts` — add one entry with `lazy(() => import(...))`, AND a
-   `defaultSlots` object matching your template's own `DEFAULT_LAYOUT.slots`
-   exactly (hand-kept in sync — `registry.ts` can't import the template
-   file itself without breaking the `lazy()` code split). This is what
-   `handleSelectTemplate` (`useEditorState.ts`) uses to reset built-in item
-   zones when the user switches INTO your template — skip it and your
-   template inherits whatever zone the previously-active template left
-   built-in items in. See the root AGENTS.md "Studio timeline &
-   editor-state gotchas" #3.
+4. `registry.ts` — add one entry with `lazy(() => import(...))`, AND both
+   a `defaultSlots` object matching your template's own
+   `DEFAULT_LAYOUT.slots` exactly AND a `defaultLook` object matching the
+   rest of that `DEFAULT_LAYOUT` (`copyStyles`/`cardPreset`/`zoneSpacing`/
+   `zoneScale`/`clipartBadge`/`brandMarkMode` — set ALL SIX explicitly,
+   `undefined` for whichever your template doesn't opinionate on, see
+   gotcha #17 above) — both hand-kept in sync, `registry.ts` can't import
+   the template file itself without breaking the `lazy()` code split.
+   This is what `handleSelectTemplate` (`useEditorState.ts`) uses to reset
+   built-in item zones AND look when the user switches INTO your template
+   for the first time this session — skip either and your template
+   inherits whatever the previously-active template left behind. See the
+   root AGENTS.md "Studio timeline & editor-state gotchas" #3.
 5. New category only: add the value to `TemplateCategory` in `types.ts`
    first, matching the `catalog/` subfolder name exactly.
 6. New MULTI-CARD template (renders more than one `[data-canvas-center]`

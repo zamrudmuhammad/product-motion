@@ -80,7 +80,7 @@ export function TemplateGrid({
 							key={category.id}
 							type="button"
 							onClick={() => onCategoryChange(category.id)}
-							className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+							className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
 								selectedCategory === category.id
 									? "bg-foreground text-background font-semibold"
 									: "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"

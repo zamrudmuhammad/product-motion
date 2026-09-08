@@ -1,9 +1,22 @@
 import { Eye, EyeSlash } from "@phosphor-icons/react";
-import type { TemplateElementLayout } from "../../../templates-engine";
+import { SegButton } from "../../../copy/CopyStyleButtons";
+import type {
+	CopyCase,
+	TemplateElementLayout,
+} from "../../../templates-engine";
 import {
 	COPY_SIZE_OPTIONS,
 	COPY_WEIGHT_OPTIONS,
+	resolveCopyStyle,
 } from "../../../templates-engine";
+
+const CASE_OPTIONS = [
+	["none", "—"],
+	["uppercase", "AG"],
+	["lowercase", "ag"],
+	["capitalize", "Ag"],
+	["small-caps", "ᴀɢ"],
+] as const;
 
 export function ProductTypeRow({
 	label,
@@ -13,6 +26,7 @@ export function ProductTypeRow({
 	onUpdateLayout,
 	showColor = true,
 	showReset = true,
+	showCase = false,
 	hidden,
 	onToggleHidden,
 }: {
@@ -28,16 +42,27 @@ export function ProductTypeRow({
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 	showColor?: boolean;
 	showReset?: boolean;
+	/** Adds a Case (uppercase/lowercase/capitalize/small-caps) toggle row — only Name/Desc/Price opt in, not badge/logo. */
+	showCase?: boolean;
 	/** When passed together with onToggleHidden, shows a show/hide eye toggle in the row header. */
 	hidden?: boolean;
 	onToggleHidden?: () => void;
 }) {
 	const saved = layoutConfig.copyStyles?.[id];
-	const value = { ...inherit, ...saved };
+	// textCase's own default (e.g. Name defaults to uppercase, Desc/Price to
+	// none) lives in COPY_STYLE_DEFAULTS via resolveCopyStyle, same source the
+	// actual render (ProductInfoBlock) reads from — so the toggle shown here
+	// always matches what's really on screen.
+	const value = {
+		...inherit,
+		textCase: resolveCopyStyle(id, layoutConfig).textCase,
+		...saved,
+	};
 	const patch = (next: {
 		fontWeight?: number;
 		fontSize?: number;
 		color?: string;
+		textCase?: CopyCase;
 	}) => {
 		onUpdateLayout({
 			copyStyles: {
@@ -130,6 +155,19 @@ export function ProductTypeRow({
 					/>
 				)}
 			</div>
+			{showCase && (
+				<div className="flex min-w-0 rounded-md bg-muted p-0.5">
+					{CASE_OPTIONS.map(([caseId, caseLabel]) => (
+						<SegButton
+							key={caseId}
+							active={value.textCase === caseId}
+							onClick={() => patch({ textCase: caseId as CopyCase })}
+						>
+							{caseLabel}
+						</SegButton>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

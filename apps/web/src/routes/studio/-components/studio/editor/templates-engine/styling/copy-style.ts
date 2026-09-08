@@ -242,11 +242,19 @@ export function resolveCopyStyle(
 				? headPlace
 				: templatePlacement(id, layout);
 	}
-	if (!merged.align || merged.align === "auto") {
-		merged.align = merged.placement;
-	}
 	if (merged.colSpan !== 1 && merged.colSpan !== 2 && merged.colSpan !== 3) {
 		merged.colSpan = templateColSpan(id, layout);
+	}
+	if (!merged.align || merged.align === "auto") {
+		// At colSpan 3 (full width) Position/`placement` is disabled in the UI
+		// (left/right have nothing left to mean once the box fills every
+		// column — see CopyItemPosition.tsx's `disabled` prop), so it just
+		// keeps whatever value it last held (often "left") — copying that
+		// raw value here would make Auto align text left despite the box
+		// looking dead-center on the card. Auto's promise is "follow the
+		// box's actual position", so at full width that means "center",
+		// matching what the disabled Position control visually implies.
+		merged.align = merged.colSpan === 3 ? "center" : merged.placement;
 	}
 	if (typeof merged.stackRow !== "number" || merged.stackRow < 0) {
 		merged.stackRow = 0;
@@ -303,23 +311,48 @@ export function formatCopyText(text: string, textCase: CopyCase = "none") {
 	return text;
 }
 
+/**
+ * Name/Desc/Price default weight+size, the SAME regardless of which zone
+ * (product_card/header/footer) the item sits in — moving it between zones
+ * must never change how it looks (real user report: font size silently
+ * jumped on a zone move). Only `color` still varies by zone, and that's a
+ * different kind of "change": `useAdaptedColor` (see ProductInfoBlock)
+ * re-derives the actually-rendered color from the item's REAL background at
+ * render time regardless of zone, so it's already contextual/expected, not a
+ * stale default silently reapplying — the seed color here just tells the
+ * adapter which "identity tone" (dark-on-light vs light-on-dark) the item
+ * was designed as.
+ */
 export function productTypeInherit(
 	zone: CanvasZone,
 ): Record<
 	"product_headline" | "product_desc" | "product_price",
 	{ fontWeight: number; fontSize: number; color: string }
 > {
-	if (zone === "product_card") {
-		return {
-			product_headline: { fontWeight: 700, fontSize: 11, color: "#000000" },
-			product_desc: { fontWeight: 500, fontSize: 12, color: "#525252" },
-			product_price: { fontWeight: 700, fontSize: 12, color: "#000000" },
-		};
-	}
+	const color =
+		zone === "product_card"
+			? {
+					product_headline: "#000000",
+					product_desc: "#525252",
+					product_price: "#000000",
+				}
+			: {
+					product_headline: "#FFFFFF",
+					product_desc: "#CCCCCC",
+					product_price: "#FFFFFF",
+				};
 	return {
-		product_headline: { fontWeight: 700, fontSize: 16, color: "#FFFFFF" },
-		product_desc: { fontWeight: 500, fontSize: 14, color: "#CCCCCC" },
-		product_price: { fontWeight: 700, fontSize: 14, color: "#FFFFFF" },
+		product_headline: {
+			fontWeight: 600,
+			fontSize: 12,
+			color: color.product_headline,
+		},
+		product_desc: { fontWeight: 400, fontSize: 10, color: color.product_desc },
+		product_price: {
+			fontWeight: 600,
+			fontSize: 10,
+			color: color.product_price,
+		},
 	};
 }
 
@@ -328,11 +361,24 @@ export function copyTypeOverrideCss(
 	layout?: TemplateElementLayout,
 ): CSSProperties | undefined {
 	const patch = layout?.copyStyles?.[id];
-	if (!patch) return undefined;
+	// `resolveCopyStyle` already knows each product-info field's own default
+	// case (COPY_STYLE_DEFAULTS — "uppercase" for the name, "none" for
+	// desc/price) and merges in the user's override the same way every other
+	// copy item does, so reuse it here instead of re-deriving a default.
+	const textCase = resolveCopyStyle(id, layout).textCase;
+	if (!patch && textCase === "none") return undefined;
+	const transform =
+		textCase === "uppercase" ||
+		textCase === "lowercase" ||
+		textCase === "capitalize"
+			? textCase
+			: undefined;
 	return {
-		fontWeight: patch.fontWeight,
-		fontSize: patch.fontSize ? `${patch.fontSize}px` : undefined,
-		color: patch.color,
+		fontWeight: patch?.fontWeight,
+		fontSize: patch?.fontSize ? `${patch.fontSize}px` : undefined,
+		color: patch?.color,
+		textTransform: transform,
+		fontVariant: textCase === "small-caps" ? "small-caps" : undefined,
 	};
 }
 

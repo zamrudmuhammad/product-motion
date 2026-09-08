@@ -122,7 +122,7 @@ export function BackgroundTabs({
 
 	return (
 		<div className="space-y-3">
-			<div className="flex gap-0.5 rounded-full bg-[#f5f5f5] p-0.5">
+			<div className="flex gap-0.5 rounded-md bg-[#f5f5f5] p-0.5">
 				{BG_TABS.map((t) => (
 					<button
 						key={t.id}
@@ -131,7 +131,7 @@ export function BackgroundTabs({
 							setTab(t.id);
 							if (t.id === "solid") applySolid(activeSolid);
 						}}
-						className={`flex-1 rounded-full px-1.5 py-1 text-[10px] font-medium transition-colors ${
+						className={`flex-1 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors ${
 							tab === t.id
 								? "bg-white text-foreground shadow-sm"
 								: "text-muted-foreground hover:text-foreground"

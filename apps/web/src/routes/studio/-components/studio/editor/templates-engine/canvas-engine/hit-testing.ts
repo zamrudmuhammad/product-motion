@@ -128,16 +128,29 @@ export function placeHitAtPoint(
 	const footer = card?.querySelector<HTMLElement>("[data-card-footer]");
 	const photo = card?.querySelector<HTMLElement>("[data-canvas-photo]");
 	// During a drag the photo (flex-1) and the bar resize as items move
-	// between them — live rects would shift the photo↔bar boundary under
-	// the held pointer and oscillate the target. Use the frozen photo
-	// bottom of THIS card as the divider (same rect dropIndex measures).
+	// between them — live ITEM rects would shift the photo↔bar boundary
+	// under the held pointer and oscillate the target, which is why those
+	// stay frozen. The divider itself is a different story: the footer bar
+	// reserves its own `min-h-10` the INSTANT it mounts (dragging start),
+	// even with zero items — which shrinks the photo out from under the
+	// frozen-at-drag-start photo bottom right away. Comparing the pointer
+	// against that now-stale bottom leaves a dead zone between where the
+	// footer visually starts and where the frozen divider still thinks the
+	// photo ends — on a card with an empty footer that dead zone can eat
+	// the entire reachable footer strip, making it land only via
+	// pixel-exact placement, never a normal mouse drag (real user report).
+	// The footer CONTAINER's own position is stable through the drag (only
+	// its CONTENTS reflow) — so once it exists, its live top edge is a safe,
+	// accurate divider; only fall back to the frozen photo bottom for the
+	// first instant of the drag, before the bar has mounted at all.
 	if (frozenCard?.photo) {
-		const frozenBottom = frozenCard.photo.bottom;
-		if (y < frozenBottom) {
+		const liveFooterRect = footer?.getBoundingClientRect() ?? null;
+		const divider = liveFooterRect?.top ?? frozenCard.photo.bottom;
+		if (y < divider) {
 			return { rect: frozenCard.photo, target: "card_photo" };
 		}
 		return {
-			rect: frozenCard.footer ?? frozenCard.photo,
+			rect: liveFooterRect ?? frozenCard.footer ?? frozenCard.photo,
 			target: "card_footer",
 		};
 	}
@@ -194,17 +207,31 @@ export function dropIndex(
 		const frozenPhoto = resolved
 			? (frozen?.cards[resolved.index]?.photo ?? null)
 			: null;
+		// Same staleness fix as placeHitAtPoint: the footer bar reserves its
+		// own `min-h-10` the instant it mounts (even with zero items), which
+		// shrinks the photo out from under the frozen-at-drag-start bottom —
+		// comparing against that stale value here (the actual COMMIT path,
+		// not just the visual highlight) is what silently kept an empty
+		// footer un-droppable even once placeHitAtPoint's target label was
+		// fixed. Prefer the live footer's top once it exists.
+		const liveFooterTop =
+			scope
+				?.querySelector<HTMLElement>("[data-card-footer]")
+				?.getBoundingClientRect().top ?? null;
 		for (const el of Array.from(
 			scope?.querySelectorAll<HTMLElement>(
 				"[data-canvas-item], [data-canvas-photo]",
 			) ?? [],
 		)) {
 			if (el.hasAttribute("data-canvas-photo")) {
-				const rect = frozenPhoto ?? el.getBoundingClientRect();
+				const divider =
+					liveFooterTop ??
+					frozenPhoto?.bottom ??
+					el.getBoundingClientRect().bottom;
 				// Divider = the photo's BOTTOM edge (the visual photo↔bar
 				// boundary), not its midpoint — with a tall photo the midpoint
 				// made overlay items feel stuck ("won't move down").
-				if (y < rect.bottom) {
+				if (y < divider) {
 					return { index: remainingTop, cardTopCount: remainingTop + 1 };
 				}
 				passedPhoto = true;

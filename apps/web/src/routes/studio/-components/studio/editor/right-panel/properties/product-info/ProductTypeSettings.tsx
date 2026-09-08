@@ -101,6 +101,7 @@ export function ProductTypeSettings({
 				layoutConfig={layoutConfig}
 				inherit={inherit.product_headline}
 				onUpdateLayout={onUpdateLayout}
+				showCase
 				hidden={Boolean(fieldHidden.headline)}
 				onToggleHidden={() => toggleField("headline")}
 			/>
@@ -110,6 +111,7 @@ export function ProductTypeSettings({
 				layoutConfig={layoutConfig}
 				inherit={inherit.product_desc}
 				onUpdateLayout={onUpdateLayout}
+				showCase
 				hidden={Boolean(fieldHidden.description)}
 				onToggleHidden={() => toggleField("description")}
 			/>
@@ -119,6 +121,7 @@ export function ProductTypeSettings({
 				layoutConfig={layoutConfig}
 				inherit={inherit.product_price}
 				onUpdateLayout={onUpdateLayout}
+				showCase
 				hidden={Boolean(fieldHidden.price)}
 				onToggleHidden={() => toggleField("price")}
 			/>

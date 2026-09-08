@@ -224,8 +224,9 @@ TEMPLATE_ENGINE.md gotcha once it's built and its pitfalls are known.
    Hysteresis, animation-canceling, and width-locking are legitimate guards
    on top — but they treat symptoms; if a reorder shakes, re-derive the
    slot math first.
-3. **Template switching needs PER-TEMPLATE placement memory, not a blind
-   reset to defaults — a reset-only fix creates its own regression.**
+3. **Template switching needs PER-TEMPLATE memory for BOTH placement AND
+   look, not a blind reset to defaults — a reset-only fix creates its own
+   regression, and a placement-only memory creates a subtler one.**
    `handleSelectTemplate` originally left `layoutConfig` completely
    untouched across a switch, so a built-in item's zone (`slots`/`nodes`)
    silently carried over from whichever template was active before, even
@@ -237,21 +238,40 @@ TEMPLATE_ENGINE.md gotcha once it's built and its pitfalls are known.
    A → B → A wiped out whatever the user had just arranged on A, because
    nothing remembered it — every return to a template looked "hancur
    berantakan" to the user even though they'd customized it seconds
-   earlier. **Correct fix**: `useEditorState.ts` keeps a session-only
-   `placementByTemplate: Record<templateId, TemplatePlacementSnapshot>`
-   map (`TemplatePlacementSnapshot` = `nodes`/`slots`/`layoutOrder`/
-   `cardTopCount` only — deliberately NOT `copyStyles`/`cardPreset`/
-   `zoneSpacing`, which are look/style choices a user expects to persist
-   across templates, not reset per-template). On every switch,
+   earlier. The SECOND fix (session-only per-template memory, but scoped
+   to placement only — `nodes`/`slots`/`layoutOrder`/`cardTopCount` —
+   deliberately excluding `copyStyles`/`cardPreset`/`zoneSpacing` on the
+   assumption those are look/style choices a user expects to persist
+   across templates) fixed that but had its OWN gap: those excluded
+   fields lived directly on the single shared `layoutConfig` with no
+   per-template memory at all, so editing a badge's Position/Align on
+   template B and then switching to A or C — visited before or not —
+   showed B's style bleeding through (real user report, confirmed by
+   testing: "kok di template lain gak ingat placement-nya sendiri, malah
+   ikut punya template lain?"). **Correct fix**: `useEditorState.ts` keeps
+   a session-only `snapshotByTemplate: Record<templateId,
+   TemplateSnapshot>` map, where `TemplateSnapshot` now covers BOTH
+   placement (`nodes`/`slots`/`layoutOrder`/`cardTopCount`) AND look
+   (`copyStyles`/`cardPreset`/`zoneSpacing`/`zoneScale`/`clipartBadge`/
+   `brandMarkMode`) — deliberately still excluding project-level CONTENT
+   that should keep surviving a template switch: `customTitleText`/
+   `customBrandText`/`ctaText`/`currency`/`productInfoHidden`/
+   `cardTransition`/`brandLogoImage`/`cardRadius`. On every switch,
    `handleSelectTemplate`: (1) snapshots the OUTGOING template's current
-   placement into the map via `extractPlacement`, (2) restores the
-   INCOMING template's remembered placement if it has one (visited
-   before this session), (3) only falls back to `registry.ts`
-   `defaultSlots` via `applyTemplateDefaultSlots` the FIRST time a
-   template is ever visited. **Any new template MUST still add a matching
-   `defaultSlots` entry in `registry.ts`** (used for that first-visit
-   case) or it inherits whatever the previously-active template left
-   behind. Not persisted to `localStorage` — a page reload starts every
+   `TemplateSnapshot` into the map via `extractTemplateSnapshot`, (2)
+   restores the INCOMING template's remembered snapshot if it has one
+   (visited before this session), (3) only falls back to `registry.ts`
+   `defaultSlots` + `defaultLook` — starting from THAT template's OWN
+   defaults, never from the outgoing template's current `layoutConfig` —
+   the FIRST time a template is ever visited. **Any new template MUST add
+   a matching `defaultSlots` AND `defaultLook` entry in `registry.ts`**
+   (used for that first-visit case; `defaultLook`'s doc comment on
+   `TemplateMetadata` lists exactly which fields), with EVERY tracked
+   look field present even if `undefined` — a field silently omitted from
+   `defaultLook` would leak the outgoing template's value through the
+   `{...prev, ...defaultLook}` spread instead of clearing it, since a
+   key with an `undefined` value still overwrites on spread but a MISSING
+   key does not. Not persisted to `localStorage` — a page reload starts every
    template fresh at its own defaults again (a deliberate v1 scope cut).
    **`defaultSlots` only covers built-in items (`BuiltinLayoutId`)** —
    a custom text/image node (UUID id, added via "+ Add item") has no

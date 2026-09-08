@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import {
 	type MediaItemContext,
 	TemplateCardChrome,
@@ -71,7 +72,12 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 };
 
 /** Belt: exactly 3 photo slots on screen, center slightly larger than the
- *  two flanking ones (template-plans/promo-marquee.md decision 2). */
+ *  two flanking ones (template-plans/promo-marquee.md decision 2). Height
+ *  fallback only — the belt wrapper has zero intrinsic height on its own
+ *  (every card is absolutely positioned), so its real height is measured
+ *  off the centered card's own aspect-ratio-driven size (see
+ *  `centerBeltRef` below); this constant only covers the first paint
+ *  before that measurement lands. */
 const BELT_HEIGHT_PX = 200;
 const CARD_WIDTH_PCT = 28;
 /** Horizontal distance between adjacent slot centers, in % of belt width —
@@ -133,6 +139,22 @@ export function PromoMarqueeTemplate({
 		layout,
 	};
 
+	// The belt's cards are plain <img>, not ProductCardShell, so they don't
+	// carry the [data-canvas-center] contract (useFanStageHeight relies on
+	// it) — measure the centered card's own aspect-ratio-driven height
+	// directly instead, same offsetHeight reasoning as fan-stage.ts.
+	const centerBeltRef = useRef<HTMLDivElement>(null);
+	const [beltHeight, setBeltHeight] = useState(0);
+	useEffect(() => {
+		const el = centerBeltRef.current;
+		if (!el) return;
+		const update = () => setBeltHeight(el.offsetHeight);
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
+
 	return (
 		<TemplateCardChrome
 			canvas={canvas}
@@ -154,7 +176,10 @@ export function PromoMarqueeTemplate({
 				no-ops cleanly on an empty product_card zone (null-propagation
 				throughout resolveCard/placeHitAtPoint/dropIndex).
 			*/}
-			<div className="relative w-full" style={{ height: BELT_HEIGHT_PX }}>
+			<div
+				className="relative w-full"
+				style={{ height: beltHeight || BELT_HEIGHT_PX }}
+			>
 				{activeProducts.map((item: ProductItemData, idx) => {
 					let diff = (idx - smoothProgress) % total;
 					if (diff < -total / 2) diff += total;
@@ -162,6 +187,7 @@ export function PromoMarqueeTemplate({
 
 					const abs = Math.abs(diff);
 					if (abs > 1.5) return null;
+					const isCenter = abs < 0.5;
 
 					// `left` is a percentage of the BELT container (the containing
 					// block for this absolutely-positioned card) — unlike a
@@ -185,6 +211,7 @@ export function PromoMarqueeTemplate({
 					return (
 						<div
 							key={item.id}
+							ref={isCenter ? centerBeltRef : undefined}
 							// NOTE: no `-translate-y-1/2` class here — an inline
 							// `style.transform` fully replaces the CSS `transform`
 							// property, so a separate Tailwind transform utility

@@ -3,7 +3,11 @@ import {
 	ProductCardShell,
 	TemplateCardChrome,
 } from "../../canvas-elements";
-import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
+import {
+	useCanvasLayoutDrag,
+	useFanStageHeight,
+	visibleZoneItems,
+} from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import { shouldShowBrandLogo } from "../../layout/layout-items";
 import { resolveEasing } from "../../timeline/motion";
@@ -75,6 +79,14 @@ export function ShuffleOneTemplate({
 		layout,
 	};
 
+	// All cards render absolutely-positioned (needed for the shuffle stack
+	// transform), so the wrapper has zero intrinsic height on its own — it
+	// used to be a guessed fixed h-[360px], which silently under/over-shot
+	// the real card leaving dead space above/below. useFanStageHeight
+	// measures the [data-canvas-center] card's real height for us instead —
+	// see fan-stage.ts.
+	const { stageRef, height: stageHeight } = useFanStageHeight(360);
+
 	return (
 		<TemplateCardChrome
 			canvas={canvas}
@@ -88,7 +100,11 @@ export function ShuffleOneTemplate({
 			onSelect={onSelect}
 			highlightedCopyId={highlightedCopyId}
 		>
-			<div className="relative flex h-[360px] w-full max-w-[270px] items-center justify-center">
+			<div
+				ref={stageRef}
+				className="relative flex w-full max-w-[270px] items-center justify-center"
+				style={{ height: stageHeight }}
+			>
 				{activeProducts.map((item, idx) => {
 					let diff = (idx - smoothProgress) % total;
 					if (diff < -total / 2) diff += total;

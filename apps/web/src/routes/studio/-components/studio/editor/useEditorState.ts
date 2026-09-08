@@ -31,28 +31,54 @@ import {
 const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
 
 /**
- * The subset of `TemplateElementLayout` that means "which zone/order/card-
- * top-split each item sits in" — deliberately the SAME shape
- * `defaultLayoutPlacement()` (`layout-items.ts`) already calls "item
- * PLACEMENT/STRUCTURE", minus `copyStyles`/`cardPreset`/`zoneSpacing` (those
- * are look/style, not per-item placement — a user picking "Card: Gap" or a
- * custom color almost certainly wants that everywhere, not silently reset
- * on every template switch). This is what gets remembered PER TEMPLATE — see
- * `placementByTemplate` below and the root AGENTS.md gotcha.
+ * The subset of `TemplateElementLayout` that's this template's own VISUAL
+ * IDENTITY — both structure (`nodes`/`slots`/`layoutOrder`/`cardTopCount`,
+ * "which zone each item sits in") and look (`copyStyles`/`cardPreset`/
+ * `zoneSpacing`/`zoneScale`/`clipartBadge`/`brandMarkMode` — a badge's
+ * Position/Align, a card's corner treatment, etc). This is what gets
+ * remembered PER TEMPLATE — see `snapshotByTemplate` below and the root
+ * AGENTS.md gotcha.
+ *
+ * Deliberately EXCLUDES project-level content that should survive a
+ * template switch instead of resetting: `customTitleText`/`customBrandText`/
+ * `ctaText` (the user's own copy), `currency`, `productInfoHidden`,
+ * `cardTransition` (explicitly a project-level default, not per-template —
+ * see its doc comment on `TemplateElementLayout`), `brandLogoImage`, and
+ * `cardRadius` (no template currently opinion-izes it). Real user report
+ * this fixes: editing a badge's Position while on template B, then
+ * switching to template A or C (visited or not) showed B's Position/style
+ * bleeding through — because only structure was ever remembered per
+ * template; `copyStyles` etc lived directly on the single shared
+ * `layoutConfig` with no per-template memory at all.
  */
-type TemplatePlacementSnapshot = Pick<
+type TemplateSnapshot = Pick<
 	TemplateElementLayout,
-	"nodes" | "slots" | "layoutOrder" | "cardTopCount"
+	| "nodes"
+	| "slots"
+	| "layoutOrder"
+	| "cardTopCount"
+	| "copyStyles"
+	| "cardPreset"
+	| "zoneSpacing"
+	| "zoneScale"
+	| "clipartBadge"
+	| "brandMarkMode"
 >;
 
-function extractPlacement(
+function extractTemplateSnapshot(
 	layout: TemplateElementLayout,
-): TemplatePlacementSnapshot {
+): TemplateSnapshot {
 	return {
 		nodes: layout.nodes,
 		slots: layout.slots,
 		layoutOrder: layout.layoutOrder,
 		cardTopCount: layout.cardTopCount,
+		copyStyles: layout.copyStyles,
+		cardPreset: layout.cardPreset,
+		zoneSpacing: layout.zoneSpacing,
+		zoneScale: layout.zoneScale,
+		clipartBadge: layout.clipartBadge,
+		brandMarkMode: layout.brandMarkMode,
 	};
 }
 
@@ -86,7 +112,7 @@ type EditorSnap = {
 	baseBackground: BaseBackground;
 	backgroundShader: BackgroundShaderState;
 	activeTemplateId: string;
-	placementByTemplate: Record<string, TemplatePlacementSnapshot>;
+	snapshotByTemplate: Record<string, TemplateSnapshot>;
 };
 
 function cloneSnap(snap: EditorSnap): EditorSnap {
@@ -97,7 +123,7 @@ function cloneSnap(snap: EditorSnap): EditorSnap {
 		baseBackground: structuredClone(snap.baseBackground),
 		backgroundShader: structuredClone(snap.backgroundShader),
 		activeTemplateId: snap.activeTemplateId,
-		placementByTemplate: structuredClone(snap.placementByTemplate),
+		snapshotByTemplate: structuredClone(snap.snapshotByTemplate),
 	};
 }
 
@@ -127,11 +153,11 @@ export function useEditorState({
 	const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("9:16");
 	const [canUndo, setCanUndo] = useState(false);
 	const [canRedo, setCanRedo] = useState(false);
-	// Per-template item placement memory — session-only (not persisted to
+	// Per-template placement + look memory — session-only (not persisted to
 	// localStorage; a reload falls back to each template's own defaults).
-	// See TemplatePlacementSnapshot's doc comment and handleSelectTemplate.
-	const [placementByTemplate, setPlacementByTemplate] = useState<
-		Record<string, TemplatePlacementSnapshot>
+	// See TemplateSnapshot's doc comment and handleSelectTemplate.
+	const [snapshotByTemplate, setSnapshotByTemplate] = useState<
+		Record<string, TemplateSnapshot>
 	>({});
 
 	// Hydrate persisted state after mount — SSR-safe (avoids server/client hydration mismatch
@@ -188,7 +214,7 @@ export function useEditorState({
 		baseBackground,
 		backgroundShader,
 		activeTemplateId,
-		placementByTemplate,
+		snapshotByTemplate,
 	});
 	useEffect(() => {
 		snapRef.current = {
@@ -198,7 +224,7 @@ export function useEditorState({
 			baseBackground,
 			backgroundShader,
 			activeTemplateId,
-			placementByTemplate,
+			snapshotByTemplate,
 		};
 	}, [
 		products,
@@ -207,7 +233,7 @@ export function useEditorState({
 		baseBackground,
 		backgroundShader,
 		activeTemplateId,
-		placementByTemplate,
+		snapshotByTemplate,
 	]);
 	const pastRef = useRef<EditorSnap[]>([]);
 	const futureRef = useRef<EditorSnap[]>([]);
@@ -236,7 +262,7 @@ export function useEditorState({
 		setBaseBackground(snap.baseBackground);
 		setBackgroundShader(snap.backgroundShader);
 		setActiveTemplateId(snap.activeTemplateId);
-		setPlacementByTemplate(snap.placementByTemplate);
+		setSnapshotByTemplate(snap.snapshotByTemplate);
 		queueMicrotask(() => {
 			applyingHistoryRef.current = false;
 		});
@@ -371,19 +397,26 @@ export function useEditorState({
 	};
 
 	/**
-	 * Switching templates now has PER-TEMPLATE placement memory instead of
-	 * unconditionally resetting to hardcoded defaults every time:
-	 *   1. Snapshot the OUTGOING template's current item placement (zones/
-	 *      order/card-top-split) into `placementByTemplate[activeTemplateId]`.
-	 *   2. Look up the INCOMING template's own remembered placement — if the
-	 *      user visited it before, restore EXACTLY what they left there.
-	 *   3. Only if the incoming template has never been visited this session,
-	 *      fall back to its `registry.ts` `defaultSlots` — and, since that
-	 *      only covers built-in items, mark any custom text/image node
-	 *      `unplaced` (see `markCustomNodesUnplaced`) rather than let it keep
-	 *      whatever zone the outgoing template happened to leave it in. The
-	 *      user re-places it from the Layers panel's "Belum ditempatkan"
-	 *      section, per-template, same as a first-visit builtin default.
+	 * Switching templates now has PER-TEMPLATE memory (placement AND look)
+	 * instead of unconditionally resetting to hardcoded defaults, and instead
+	 * of silently inheriting whatever the outgoing template's edits left on
+	 * the shared `layoutConfig`:
+	 *   1. Snapshot the OUTGOING template's current `TemplateSnapshot`
+	 *      (zones/order/card-top-split AND copyStyles/cardPreset/zoneSpacing/
+	 *      zoneScale/clipartBadge/brandMarkMode) into
+	 *      `snapshotByTemplate[activeTemplateId]`.
+	 *   2. Look up the INCOMING template's own remembered snapshot — if the
+	 *      user visited it before this session, restore EXACTLY what they
+	 *      left there (placement AND look).
+	 *   3. Only if the incoming template has NEVER been visited this session,
+	 *      fall back to ITS OWN `registry.ts` `defaultSlots` + `defaultLook`
+	 *      — never `prev` (the outgoing template's current state) — so a
+	 *      never-visited template always shows its own designed-for look,
+	 *      not whatever the previous template happened to be styled as. And
+	 *      since `defaultSlots` only covers built-in items, mark any custom
+	 *      text/image node `unplaced` (see `markCustomNodesUnplaced`) rather
+	 *      than let it keep whatever zone the outgoing template left it in —
+	 *      user re-places it from the Layers panel's "Belum ditempatkan".
 	 * Before this, every switch force-reset to `defaultSlots`, which fixed
 	 * the very first "foreign zone" bug but introduced a NEW regression:
 	 * switching A → B → A wiped out whatever the user had just arranged on
@@ -393,22 +426,25 @@ export function useEditorState({
 		if (templateId === activeTemplateId) return;
 		commitHistory();
 
-		const outgoingPlacement = extractPlacement(layoutConfig);
-		setPlacementByTemplate((prev) => ({
+		const outgoingSnapshot = extractTemplateSnapshot(layoutConfig);
+		setSnapshotByTemplate((prev) => ({
 			...prev,
-			[activeTemplateId]: outgoingPlacement,
+			[activeTemplateId]: outgoingSnapshot,
 		}));
 
 		setActiveTemplateId(templateId);
 		applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6);
 
-		const remembered = placementByTemplate[templateId];
-		const defaultSlots = TEMPLATE_REGISTRY[templateId]?.defaultSlots;
+		const remembered = snapshotByTemplate[templateId];
+		const meta = TEMPLATE_REGISTRY[templateId];
 		setLayoutConfig((prev) => {
 			if (remembered) return { ...prev, ...remembered };
-			let next = prev;
-			if (defaultSlots)
-				next = { ...next, ...applyTemplateDefaultSlots(next, defaultSlots) };
+			let next: TemplateElementLayout = { ...prev, ...meta?.defaultLook };
+			if (meta?.defaultSlots)
+				next = {
+					...next,
+					...applyTemplateDefaultSlots(next, meta.defaultSlots),
+				};
 			return { ...next, ...markCustomNodesUnplaced(next) };
 		});
 	};

@@ -4,6 +4,8 @@ import {
 	PlaceColumns,
 	PlaceLanes,
 	type useCanvasLayoutDrag,
+	useElementHeight,
+	ZONE_OVERLAY_BUDGET_PCT,
 	zoneScaleStyle,
 	zoneTone,
 } from "../canvas-engine";
@@ -90,8 +92,8 @@ export function TemplateCardChrome({
 					return;
 				onSelect?.(null);
 			}}
-			className={`relative flex size-full flex-col overflow-hidden p-6 select-none ${
-				zoneSpacing === "compact" ? "justify-center gap-4" : "justify-between"
+			className={`relative flex size-full flex-col justify-center overflow-hidden px-6 py-10 select-none ${
+				zoneSpacing === "compact" ? "gap-4" : "gap-6"
 			}`}
 		>
 			<style>{`
@@ -107,9 +109,15 @@ export function TemplateCardChrome({
 			<div
 				data-canvas-zone="product_card"
 				style={zoneScaleStyle(layout.zoneScale?.product_card)}
-				className={`relative flex w-full items-center justify-center overflow-visible ${cardZoneClassName} ${
-					zoneSpacing === "compact" ? "my-0 shrink-0" : "my-auto"
-				} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "product_card")}`}
+				// z-0 (not "auto") is required here even without `position` set —
+				// a flex ITEM with an explicit z-index becomes its own stacking
+				// context per the flexbox spec. Without this, the fan stage's
+				// internal card z-index (up to ~100, for its own fan/stack order)
+				// leaks out and gets compared directly against header/footer
+				// siblings instead of staying contained — that's what let a card
+				// visually cover a footer item despite footer being later in the
+				// DOM. See TEMPLATE_ENGINE.md gotcha #16.
+				className={`relative z-0 flex w-full shrink-0 items-center justify-center overflow-visible my-0 ${cardZoneClassName} ${zoneTone(Boolean(canvas.draggingId), canvas.hotZone === "product_card")}`}
 			>
 				{canvas.draggingId && (
 					<span className="pointer-events-none absolute left-2 top-1 z-40 text-[9px] font-semibold uppercase tracking-wider text-white/50">
@@ -146,11 +154,20 @@ function ChromeZone({
 	onSelect?: TemplateProps["onSelect"];
 	highlightedCopyId?: TemplateProps["highlightedCopyId"];
 }) {
+	const canvasHeight = useElementHeight(canvas.rootRef);
+	const budgetPx = canvasHeight
+		? canvasHeight * ZONE_OVERLAY_BUDGET_PCT[zone]
+		: null;
 	return (
 		<div
 			data-canvas-zone={zone}
 			style={zoneScaleStyle(layout.zoneScale?.[zone])}
-			className={`relative flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center transition-all ${
+			// z-10 keeps header/footer explicitly above the product_card zone's
+			// own stacking context (z-0, see TemplateCardChrome above) — a card's
+			// content (photo, badge, buttons) should never be able to cover a
+			// header/footer item just because the fan stage uses a big internal
+			// z-index for its own card-over-card order.
+			className={`relative z-10 flex w-full min-h-12 shrink-0 flex-col items-stretch justify-center transition-all ${
 				zone === "footer" ? "gap-1.5 pb-2" : "gap-1 pt-2"
 			} ${canvas.draggingId ? "min-h-20" : ""} ${zoneTone(
 				Boolean(canvas.draggingId),
@@ -172,6 +189,7 @@ function ChromeZone({
 				<PlaceColumns
 					ids={itemIds}
 					layout={layout}
+					budgetPx={budgetPx}
 					render={(id) => (
 						<CanvasItem
 							key={id}
