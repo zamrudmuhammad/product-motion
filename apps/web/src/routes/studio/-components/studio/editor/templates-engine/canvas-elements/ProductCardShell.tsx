@@ -75,7 +75,7 @@ function CardTitle({
 	if (copy.display === "button") {
 		return (
 			<span
-				className="inline-flex rounded-full px-2 py-0.5"
+				className="inline-flex whitespace-pre-line rounded-full px-2 py-0.5"
 				style={{
 					...css,
 					backgroundColor: adaptiveButtonFill(
@@ -91,7 +91,7 @@ function CardTitle({
 	}
 	return (
 		<span
-			className="max-w-full min-w-0 whitespace-normal break-words"
+			className="max-w-full min-w-0 whitespace-pre-line break-words"
 			style={css}
 		>
 			{label}
@@ -154,7 +154,7 @@ export function ProductCardShell({
 		onItemPointerDown: () => {},
 	};
 	const { top, bottom } = splitCardItems(itemIds, layout);
-	const preset = layout?.cardPreset ?? "full_image";
+	const preset = layout?.cardPreset ?? "full_gap";
 	const cover = preset !== "classic";
 	/** Full gap = full-bleed crop inset by a small gap. Bare = no card background, photo clipped by the full card radius. */
 	const insetPhoto = preset === "full_gap" || preset === "bare";

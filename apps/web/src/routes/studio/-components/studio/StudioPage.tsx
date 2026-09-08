@@ -27,7 +27,9 @@ export function StudioPage() {
 		"style",
 	);
 	const [layersOpen, setLayersOpen] = useState(false);
-	const editor = useEditorState({ applyDuration: playback.applyDuration });
+	const editor = useEditorState({
+		applyDuration: playback.applyTemplateDuration,
+	});
 	useStudioKeyboardShortcuts({
 		undo: editor.undo,
 		redo: editor.redo,
@@ -101,6 +103,7 @@ export function StudioPage() {
 								onUpdateProduct={editor.handleUpdateProduct}
 								onHighlightCopy={editor.handleHighlightCopy}
 								onBackgroundChange={editor.handleBackgroundChange}
+								baseBackground={editor.baseBackground}
 								onBaseBackgroundChange={editor.handleBaseBackgroundChange}
 								shader={editor.backgroundShader}
 								onShaderChange={editor.handleBackgroundShaderChange}
@@ -131,6 +134,7 @@ export function StudioPage() {
 								setRightTab("properties");
 								setLayersOpen(true);
 							}}
+							onOpenMotion={() => setRightTab("motion")}
 							currentTimeSec={playback.currentTimeSec}
 							durationSec={playback.durationSec}
 							previewFps={playback.previewFps}

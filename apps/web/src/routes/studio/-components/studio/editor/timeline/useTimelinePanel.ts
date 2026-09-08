@@ -24,6 +24,8 @@ import {
 	cardTopCountAfterMove,
 	clearXfadeSec,
 	defaultLayoutPlacement,
+	defaultStyleConfig,
+	defaultTextContent,
 	getItemZone,
 	itemsInZone,
 	moveHoldBoundary,
@@ -32,6 +34,7 @@ import {
 	setXfadeSec,
 	timelineTrack,
 	toggleLayoutItemHidden,
+	zoneIndexFromRowInsert,
 } from "../templates-engine";
 import {
 	clampTimelineHeight,
@@ -92,20 +95,24 @@ export function useTimelinePanel({
 		height: number;
 	} | null>(null);
 	const heightKey =
-		LAYOUT_ZONES.map((zone) => itemsInZone(layoutConfig, zone.id).length).join(
-			"-",
-		) + (productClipOnly ? "p" : "i");
+		LAYOUT_ZONES.map(
+			(zone) =>
+				itemsInZone(layoutConfig, zone.id).filter((item) => !item.unplaced)
+					.length,
+		).join("-") + (productClipOnly ? "p" : "i");
 	// biome-ignore lint/correctness/useExhaustiveDependencies: heightKey drives re-measurement when zone content changes
 	useLayoutEffect(() => {
 		if (!footerRef.current) return;
 		if (productClipOnly) {
 			// No zone rows are mounted in this mode — the floating clip
-			// strip (h-10 = 40px) is the only track, so fit the panel to it
-			// instead of inheriting the normal-mode height (dead space).
-			// Panel floor is TIMELINE_H_MIN (140): toolbar 32 + ruler 28 +
-			// scroll 80, so the 48px strip sits at top 16 (16px air each).
-			setProductClipRect({ top: 16, height: 48 });
-			setPanelHeight(clampTimelineHeight(32 + 28 + 48));
+			// strip (h-14 = 56px, two rows: image/name + hold/xfade seconds)
+			// is the only track, so fit the panel to it instead of
+			// inheriting the normal-mode height (dead space). Panel floor is
+			// TIMELINE_H_MIN (140): toolbar 32 + ruler 28 + scroll 80,
+			// biased to the top (6px) so the strip sits close under the
+			// ruler instead of visually floating.
+			setProductClipRect({ top: 6, height: 64 });
+			setPanelHeight(clampTimelineHeight(32 + 28 + 64));
 			return;
 		}
 		const footerZone = footerRef.current.querySelector(
@@ -427,18 +434,24 @@ export function useTimelinePanel({
 			}
 		}
 		const layout = layoutConfigRef.current;
-		const fromIndex = itemsInZone(layout, targetZone).findIndex(
-			(entry) => entry.id === itemId,
-		);
+		const fromIndex = itemsInZone(layout, targetZone)
+			.filter((entry) => !entry.unplaced)
+			.findIndex((entry) => entry.id === itemId);
 		if (getItemZone(layout, itemId) === targetZone && fromIndex === nextIndex)
 			return;
+		const zoneIndex = zoneIndexFromRowInsert(
+			layout,
+			targetZone,
+			itemId,
+			nextIndex,
+		);
 		const next = {
-			...moveLayoutItem(layout, itemId, targetZone, nextIndex),
+			...moveLayoutItem(layout, itemId, targetZone, zoneIndex),
 			cardTopCount: cardTopCountAfterMove(
 				layout,
 				itemId,
 				targetZone,
-				nextIndex,
+				zoneIndex,
 			),
 		};
 		layoutConfigRef.current = { ...layout, ...next };
@@ -546,6 +559,31 @@ export function useTimelinePanel({
 		onUpdateLayout(defaultLayoutPlacement());
 	};
 
+	// Canvas background/shader is deliberately untouched — see AGENTS.md
+	// "Studio timeline & editor-state gotchas" #3.
+	const handleResetStyle = () => {
+		onUpdateLayout(defaultStyleConfig());
+	};
+
+	// brandMarkMode/brandLogoImage untouched — see AGENTS.md "Studio
+	// timeline & editor-state gotchas" #3.
+	const handleResetText = () => {
+		onUpdateLayout(defaultTextContent());
+	};
+
+	// Clears per-product timing overrides only (holdWeight from the clip
+	// duration handle, transitionSec from the per-clip Transisi menu) —
+	// item content/position/style/text are untouched.
+	const handleResetClipDuration = () => {
+		onReplaceProducts(
+			products.map((product) => ({
+				...product,
+				holdWeight: undefined,
+				transitionSec: undefined,
+			})),
+		);
+	};
+
 	return {
 		progressPercent,
 		addOpen,
@@ -583,5 +621,8 @@ export function useTimelinePanel({
 		applyXfadeSec,
 		applyGlobalXfade,
 		handleResetLayout,
+		handleResetStyle,
+		handleResetText,
+		handleResetClipDuration,
 	};
 }

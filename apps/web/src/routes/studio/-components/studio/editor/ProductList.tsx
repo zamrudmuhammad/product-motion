@@ -133,7 +133,7 @@ export function ProductList({
 								)}
 							</button>
 
-							<div className="ml-2 flex flex-1 flex-col">
+							<div className="ml-2 flex flex-1 flex-col gap-0.5">
 								<input
 									type="text"
 									value={item.headline}
@@ -144,7 +144,7 @@ export function ProductList({
 									}
 									placeholder="Headline"
 									aria-label="Headline"
-									className="w-full bg-transparent px-1 py-0.5 text-[11px] font-medium text-foreground placeholder:text-foreground/70 outline-none"
+									className="w-full bg-transparent px-1 py-0 leading-tight text-[11px] font-medium text-foreground placeholder:text-foreground/70 outline-none"
 								/>
 								<input
 									type="text"
@@ -156,7 +156,7 @@ export function ProductList({
 									}
 									placeholder="Description"
 									aria-label="Description"
-									className="w-full bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
+									className="w-full bg-transparent px-1 py-0 leading-tight text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
 								/>
 								<input
 									type="number"
@@ -173,7 +173,7 @@ export function ProductList({
 									}
 									placeholder="Price"
 									aria-label="Price"
-									className="w-full bg-transparent px-1 py-0.5 text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
+									className="w-full bg-transparent px-1 py-0 leading-tight text-[11px] text-muted-foreground/70 placeholder:text-muted-foreground/70 outline-none"
 								/>
 							</div>
 

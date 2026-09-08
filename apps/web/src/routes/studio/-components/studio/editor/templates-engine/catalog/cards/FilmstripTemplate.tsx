@@ -30,7 +30,7 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
 	brandMarkMode: "text",
-	cardPreset: "full_image",
+	cardPreset: "full_gap",
 	copyStyles: {
 		// Centered info bar + CTA by default (user decision). Grid placement
 		// comes from placement/colSpan: product_info spans the full row with

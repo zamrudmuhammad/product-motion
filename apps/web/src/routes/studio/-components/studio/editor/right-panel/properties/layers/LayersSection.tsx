@@ -6,7 +6,8 @@ import type {
 	ProductItemData,
 	TemplateElementLayout,
 } from "../../../templates-engine";
-import { itemsInZone } from "../../../templates-engine";
+import { itemsInZone, unplacedItems } from "../../../templates-engine";
+import { UnplacedItemRow } from "../../../UnplacedItemRow";
 import { LayerRow } from "./LayerRow";
 import { useLayersPanel } from "./useLayersPanel";
 
@@ -36,6 +37,7 @@ export function LayersSection({
 		onHighlightCopy,
 		listRef,
 	});
+	const unplaced = unplacedItems(layoutConfig);
 
 	return (
 		<div
@@ -46,8 +48,32 @@ export function LayersSection({
 			onLostPointerCapture={layers.handlePointerUp}
 			className="space-y-2.5"
 		>
+			{unplaced.length > 0 && (
+				<div data-layout-zone="unplaced">
+					<div className="flex items-center justify-between px-1 pb-1">
+						<p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+							Belum ditempatkan
+						</p>
+						<span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-400">
+							{unplaced.length}
+						</span>
+					</div>
+					<div className="space-y-1.5">
+						{unplaced.map((item) => (
+							<UnplacedItemRow
+								key={item.id}
+								item={item}
+								layoutConfig={layoutConfig}
+								onUpdateLayout={onUpdateLayout}
+							/>
+						))}
+					</div>
+				</div>
+			)}
 			{LAYOUT_ZONES.map((zone) => {
-				const items = itemsInZone(layoutConfig, zone.id as CanvasZone);
+				const items = itemsInZone(layoutConfig, zone.id as CanvasZone).filter(
+					(item) => !item.unplaced,
+				);
 				return (
 					<div key={zone.id} data-layout-zone={zone.id}>
 						<p className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">

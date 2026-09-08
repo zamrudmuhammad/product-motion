@@ -84,7 +84,7 @@ export function CanvasItemFrame({
 }) {
 	const gearRef = useRef<HTMLButtonElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
-	const inputRef = useRef<HTMLInputElement>(null);
+	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const [open, setOpen] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const kind = configKind(itemId, layout);
@@ -114,7 +114,7 @@ export function CanvasItemFrame({
 			}`}
 		>
 			{editing && layout && onUpdateLayout && textValue !== null ? (
-				<input
+				<textarea
 					value={textValue}
 					onPointerDown={(event) => event.stopPropagation()}
 					onChange={(event) =>
@@ -127,16 +127,21 @@ export function CanvasItemFrame({
 					}
 					onBlur={() => setEditing(false)}
 					onKeyDown={(event) => {
-						if (event.key === "Enter" || event.key === "Escape")
-							event.currentTarget.blur();
+						// CanvasItem.tsx's hit-target wrapper has its own onKeyDown
+						// that preventDefaults Enter/Space for keyboard selection —
+						// without stopping propagation here first, that swallows
+						// the newline (and the space character) before the browser
+						// ever gets to act on it. Escape still exits edit mode.
+						event.stopPropagation();
+						if (event.key === "Escape") event.currentTarget.blur();
 					}}
 					ref={inputRef}
 					aria-label="Edit text"
-					size={Math.max(textValue.length, 2)}
+					rows={1}
 					className={
 						fill
-							? "w-full min-w-0 bg-transparent p-0 leading-none outline-none"
-							: "field-sizing-content w-auto min-w-[2ch] max-w-full bg-transparent p-0 leading-none outline-none"
+							? "field-sizing-content w-full min-w-0 resize-none bg-transparent p-0 leading-none outline-none"
+							: "field-sizing-content w-auto min-w-[2ch] max-w-full resize-none bg-transparent p-0 leading-none outline-none"
 					}
 					style={copyStyleToCss(resolveCopyStyle(itemId, layout))}
 				/>

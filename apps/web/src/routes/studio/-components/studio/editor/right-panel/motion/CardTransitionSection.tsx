@@ -14,7 +14,7 @@ import type {
 import {
 	CARD_TRANSITION_PRESETS,
 	maxEffectiveXfadeSec,
-	XFADE_PRESETS_SEC,
+	resolveActiveCardPresetId,
 } from "../../templates-engine";
 
 /** Preset character at a glance — one icon per transition preset. */
@@ -26,6 +26,41 @@ const PRESET_ICONS: Record<string, Icon> = {
 	"slow-fade": SunHorizon,
 	cinematic: FilmSlate,
 };
+
+/**
+ * Three curated speeds instead of a five-chip 0.8–2s scale (real users
+ * couldn't tell 1s from 1.2s apart) — each pairs a duration with an icon
+ * and a one-line hint of what it feels like.
+ */
+const DURATION_PRESETS: {
+	id: string;
+	label: string;
+	sec: number;
+	hint: string;
+	icon: Icon;
+}[] = [
+	{
+		id: "fast",
+		label: "Cepat",
+		sec: 0.8,
+		hint: "Tegas & cepat",
+		icon: Lightning,
+	},
+	{
+		id: "moderate",
+		label: "Sedang",
+		sec: 1.4,
+		hint: "Seimbang, nyaman dilihat",
+		icon: WaveSine,
+	},
+	{
+		id: "slow",
+		label: "Lambat",
+		sec: 2,
+		hint: "Halus & santai",
+		icon: SunHorizon,
+	},
+];
 
 /**
  * Fase 1 (Motion panel) — two chip rows, both speaking the timeline's
@@ -51,29 +86,7 @@ export function CardTransitionSection({
 		? maxEffectiveXfadeSec(products, durationSec ?? 6)
 		: Number.POSITIVE_INFINITY;
 	const config = layoutConfig?.cardTransition;
-	// Highlight the preset the user actually STORED (config.preset), not a
-	// re-inferred match: presets sharing an easing (Quick Cut/Snappy) with a
-	// non-matching duration would otherwise resolve to the same chip and
-	// clicks on the sibling would look dead. Fallback = easing-only match
-	// for configs saved before preset ids existed.
-	const activePresetId = (() => {
-		const stored = config?.preset
-			? CARD_TRANSITION_PRESETS.find((p) => p.id === config.preset)
-			: undefined;
-		if (stored && stored.easing === (config?.easing ?? stored.easing))
-			return stored.id;
-		const easing = config?.easing;
-		if (!easing) return undefined;
-		const sameEasing = CARD_TRANSITION_PRESETS.filter(
-			(p) => p.easing === easing,
-		);
-		return (
-			sameEasing.find(
-				(p) =>
-					Math.abs(p.xfadeSecs - (config?.xfadeSecs ?? p.xfadeSecs)) < 0.001,
-			)?.id ?? sameEasing[0]?.id
-		);
-	})();
+	const activePresetId = resolveActiveCardPresetId(config);
 
 	const applyPreset = (id: string) => {
 		const target = CARD_TRANSITION_PRESETS.find((p) => p.id === id);
@@ -96,19 +109,6 @@ export function CardTransitionSection({
 			cardTransition: { ...config, xfadeSecs: next },
 		});
 	};
-
-	// Duration options = the timeline Transisi scale, capped at the current
-	// timeline capacity; an explicit off-list value (clamped preset) is
-	// inserted so the active choice is always visible.
-	const durationOptions = (() => {
-		const options = XFADE_PRESETS_SEC.filter((s) => s <= maxFadeSecs + 0.001);
-		const current = config?.xfadeSecs;
-		if (current != null && !options.includes(current as never)) {
-			options.push(current as (typeof XFADE_PRESETS_SEC)[number]);
-			options.sort((a, b) => a - b);
-		}
-		return options as number[];
-	})();
 
 	return (
 		<div className="space-y-3">
@@ -167,24 +167,33 @@ export function CardTransitionSection({
 				<p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
 					Duration
 				</p>
-				<div className="flex flex-wrap gap-1">
-					{durationOptions.map((sec) => {
+				<div className="flex gap-1.5">
+					{DURATION_PRESETS.map((option) => {
+						// WYSIWYG: show/write the duration clamped to what the
+						// current timeline can actually fit, same as the
+						// Transition preset chips above.
+						const writtenSecs = Math.min(option.sec, maxFadeSecs);
 						const active =
 							config?.xfadeSecs != null &&
-							Math.abs(config.xfadeSecs - sec) < 0.001;
+							Math.abs(config.xfadeSecs - writtenSecs) < 0.05;
 						return (
 							<button
-								key={sec}
+								key={option.id}
 								type="button"
 								aria-pressed={active}
-								onClick={() => applyDuration(sec)}
-								className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+								title={option.hint}
+								onClick={() => applyDuration(writtenSecs)}
+								className={`flex flex-1 items-center justify-center gap-1 rounded-lg px-1 py-1.5 transition-colors ${
 									active
-										? "bg-foreground text-background font-semibold"
+										? "bg-foreground text-background"
 										: "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
 								}`}
 							>
-								{`${parseFloat(sec.toFixed(2))}s`}
+								<option.icon
+									className="size-3.5 shrink-0"
+									weight={active ? "fill" : "regular"}
+								/>
+								<span className="text-[10px] font-medium">{option.label}</span>
 							</button>
 						);
 					})}

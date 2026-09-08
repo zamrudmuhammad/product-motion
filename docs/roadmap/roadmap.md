@@ -33,6 +33,19 @@ Backlog berikutnya, belum terjadwal:
   - Plan: [`progress/2026-09-06-motion-panel.md`](./progress/2026-09-06-motion-panel.md) — status DRAFT
 - [ ] **Hide produk individual** — user bisa sembunyikan produk dari timeline/canvas tanpa menghapusnya dari proyek (data produk tetap aman, toggle show/hide per produk di panel Produk; berguna untuk A/B pilih produk terbaik tanpa re-upload)
 - [ ] **Produk library / storage produk** — alih-alih mengganti/menambah produk ulang setiap ganti brand atau membuat proyek baru, produk yang pernah ditambahkan tersimpan persisten (per-branded library di storage) dan user bisa memilih ulang dari daftar — tidak perlu upload ulang gambar/URL
+- [ ] **Item overlay fallback saat ruang zona mentok** — kalau ukuran item
+  membesar sampai tidak muat dapat baris baru di zona yang sama (header/
+  product_card/footer masing-masing), item itu numpuk-layer (z-index) di
+  posisi baris terakhir yang masih muat alih-alih didorong ke baris baru
+  atau di-crop — tanpa resize otomatis apa pun. Plan:
+  [`progress/2026-09-08-zone-item-overlay-fallback.md`](./progress/2026-09-08-zone-item-overlay-fallback.md) — status DRAFT, menunggu approval.
+- [ ] **Zona bisa di-resize vertikal manual** — drag handle vertikal antar
+  zona (header/product_card/footer), step diskrit (bukan freeform px),
+  tersimpan sebagai layout state — alternatif/pelengkap `zoneScale`.
+  Muncul dari diskusi bug "item keluar canvas" (kesimpulan final: itu
+  sudah dijamin generik oleh `CanvasPreview.tsx`, bukan bug — opsi ini
+  ide terpisah, kebutuhannya belum pasti). Plan:
+  [`progress/2026-09-08-zone-vertical-resize.md`](./progress/2026-09-08-zone-vertical-resize.md) — status DRAFT, belum mulai.
 - [ ] **Storage transparency & backup** — dokumentasikan + ekspos ke user di mana semua data studio tersimpan di browser (localStorage per key: produk, layout, background/shader, dsb.), apa batasnya (per-browser, bisa terhapus saat clear data), dan sediakan **backup/restore**: export seluruh state ke file JSON (atau zip) dan import kembali — supaya kerja user tidak hilang saat ganti browser/device dan menjadi fondasi migrasi ke produk library di atas
 - [ ] Shader background #2: Mesh Gradient
 - [ ] Shader background #3: Grain / Noise

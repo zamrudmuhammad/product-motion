@@ -33,6 +33,36 @@ export const CARD_TRANSITION_PRESETS = [
 export type CardTransitionPreset = (typeof CARD_TRANSITION_PRESETS)[number];
 
 /**
+ * Which preset chip should read as "active" for a persisted cardTransition
+ * config — the SINGLE resolver for this (Motion panel chips, timeline
+ * header label) so both surfaces always agree. Prefers the stored preset id
+ * (a config may share an easing with a sibling preset at a different
+ * duration, which would otherwise mismatch); falls back to an easing+
+ * duration match for configs saved before preset ids existed. `undefined`
+ * means "no preset set" (project default).
+ */
+export function resolveActiveCardPresetId(config?: {
+	preset?: string;
+	xfadeSecs?: number;
+	easing?: string;
+}): CardTransitionPreset["id"] | undefined {
+	const stored = config?.preset
+		? CARD_TRANSITION_PRESETS.find((p) => p.id === config.preset)
+		: undefined;
+	if (stored && stored.easing === (config?.easing ?? stored.easing)) {
+		return stored.id;
+	}
+	const easing = config?.easing;
+	if (!easing) return undefined;
+	const sameEasing = CARD_TRANSITION_PRESETS.filter((p) => p.easing === easing);
+	return (
+		sameEasing.find(
+			(p) => Math.abs(p.xfadeSecs - (config?.xfadeSecs ?? p.xfadeSecs)) < 0.001,
+		)?.id ?? sameEasing[0]?.id
+	);
+}
+
+/**
  * Resolves the effective (xfadeSecs, easing fn) from a persisted
  * cardTransition config. Explicit values win; otherwise the preset's; else
  * the app's real default (DEFAULT_XFADE_SEC = 0.4s, ease-in-out) — old

@@ -69,7 +69,9 @@ export function TimelineZoneList({
 	return (
 		<>
 			{LAYOUT_ZONES.map((zone) => {
-				const items = itemsInZone(layoutConfig, zone.id as CanvasZone);
+				const items = itemsInZone(layoutConfig, zone.id as CanvasZone).filter(
+					(item) => !item.unplaced,
+				);
 				return (
 					<div
 						key={zone.id}

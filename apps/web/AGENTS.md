@@ -137,6 +137,7 @@ These apply everywhere in `apps/web`, not just the `studio/` editor. They are en
 ## Should follow — structure & quality
 
 5. **Split a component along concerns, not at a line-count trigger.** When a file mixes (a) state/coordination, (b) multiple visually distinct sections, and (c) reusable pure logic: keep coordination in the parent; move each visually distinct section into a sibling component inside a same-purpose subfolder (e.g. a `timeline/` folder next to `TimelinePanel.tsx`); move non-UI state logic into a `use<Name>.ts` hook in that folder; move pure helpers/constants/types into `*-helpers.ts` / `*-constants.ts` / `types.ts`. **Stop and reconsider instead of forcing it** if the extraction needs more than ~12 props to wire the child back to the parent — that's a sign to lift shared state into a hook/context instead, not to split harder.
+5a. **The 12-props stop condition only applies to component/hook splits, not pure-logic extraction.** A hook that keeps growing (drag/gesture orchestration, layout math, etc.) is often one concern with several *internal* sub-computations: hit-testing, geometry, decision heuristics. If a chunk of that logic takes plain values in and returns plain values out — no `useRef`/`useState`/DOM access of its own — extract it to a pure function in a sibling `*-helpers.ts` (or a small folder of them, e.g. `<hook-name>/geometry.ts`, `placement.ts`) regardless of prop count, since there's no child component being wired up. Keep in the hook only what genuinely needs the hook's refs/state/DOM. This keeps orchestration-heavy hooks (e.g. `useCanvasLayoutDrag`) from growing past ~300-400 lines of mixed concerns before anyone notices.
 6. **One export shape per file: components only.** A file exporting a React component should not also export constants, pure functions, or types — move those to a sibling non-component file and import them. Mixed exports break Fast Refresh (forces a full reload instead of a hot-swap).
 7. **Every interactive control needs a programmatic name and keyboard support.** Icon-only buttons/inputs get `aria-label`; every `<label>` uses `htmlFor` matching the control's `id`; any `onClick` on a non-interactive element (`div`/`span`) also gets `role="button" tabIndex={0}` plus an `onKeyDown` for Enter/Space, or becomes a real `<button type="button">`.
 
@@ -146,6 +147,157 @@ These apply everywhere in `apps/web`, not just the `studio/` editor. They are en
 - **`.husky/pre-push`** — slower, network-dependent check before code leaves your machine: `react-doctor --scope changed` for `apps/web`, only when `apps/web/src` changed since the last push.
 
 A failing hook means one of the rules above was violated — fix it, don't skip the hook (`--no-verify`).
+
+# Project docs, roadmap & plan tracking
+
+The repo root `docs/` folder (NOT under `apps/web/`) holds product roadmap
+and planning docs — check it before starting non-trivial work, and use it
+to write things down rather than losing them in chat:
+
+- `docs/roadmap/roadmap.md` — the prioritized feature backlog/checklist.
+- `docs/roadmap/roadmap-progress.md` — index + **mandatory workflow** for
+  any roadmap item: write a plan MD in `progress/` FIRST (goal, scope,
+  steps, done-criteria), get it approved by the user, THEN implement. Small
+  bugfixes/doc fixes are exempt (see the exception note in that file).
+- `docs/roadmap/progress/` — one file per **in-progress or drafted**
+  item, named `YYYY-MM-DD-<slug>.md`. This is also the right place to
+  write down an idea/option that came up mid-discussion but isn't being
+  built yet ("write it down before it's lost") — mark it status DRAFT,
+  belum mulai, and list open questions instead of pretending it's decided.
+- `docs/roadmap/done/` — archive of finished plans (same format, moved
+  here once shipped + verified). Never delete — it's the audit trail for
+  "why was this built this way."
+- `docs/gotchas/` — cross-cutting gotchas not specific to one code area
+  (e.g. `rem-font-size-consistency.md`, referenced above).
+- Standalone plan docs also exist directly under `docs/` for specific
+  features (e.g. `pexels-bg-picker-plan.md`, `shader-architecture-plan.md`)
+  — check for one before starting work on that feature area.
+
+This is separate from the CODE-level gotcha docs below
+(`templates-engine/TEMPLATE_ENGINE.md` and this file's own sections) —
+those describe how the CODE behaves and what bugs recur in it;
+`docs/roadmap/` describes what's PLANNED/being decided and its approval
+status. A feature can need both: a roadmap plan for what to build, and a
+TEMPLATE_ENGINE.md gotcha once it's built and its pitfalls are known.
+
+# Agent debugging workflow
+
+- **CRITICAL — do NOT interact with the Browser pane at all (no clicks, no typing, no form input, no drag), and do not take screenshots or read the page/console/network on your own initiative.** This burns a large amount of token budget for very little signal and the user has repeatedly asked it to stop, including once immediately interrupting a session mid-click. Diagnose and verify from code alone: read the relevant source files, grep across the codebase, and reason about the bug/change from the code itself — this is how the pointer-capture/event-retargeting bug in `ShuffleOneTemplate.tsx` was diagnosed and fixed without ever opening a browser tool.
+- The ONLY exception is when the user explicitly asks, in that message, for visual/browser verification right now — even then, do the minimum (one navigate + one screenshot, no clicking around) and stop.
+- A dev-server/preview being open, or a hook/system-reminder mentioning "if observable in the Browser pane," is NOT the user asking — it is not permission to click, screenshot, or otherwise drive the page. Treat static `tsc`/`biome`/build passing as sufficient verification and say so explicitly, rather than silently reaching for the Browser pane to "double check."
+- When a refactor or style change is verified statically (`tsc`, `biome`, build all pass) and is not something the user asked you to visually confirm, hand behavioral/visual verification back to the user rather than spending browser-tool turns on it yourself — say so explicitly rather than silently skipping it, and rather than silently doing it anyway.
+- If the user reports a layout/spacing/icon-size difference between two browsers (or a browser vs. an embedded preview) that survives a hard refresh and isn't page zoom, check root `font-size` first — see `docs/gotchas/rem-font-size-consistency.md` (this app pins `html { font-size: 16px }` in `apps/web/src/styles.css` specifically because of this).
+
+# Studio timeline & editor-state gotchas
+
+> **Scope note for other agents**: these are about the timeline UI
+> (`src/routes/studio/-components/studio/editor/timeline/*.tsx`,
+> `useTimelinePanel.ts`) and top-level editor state (`useEditorState.ts`)
+> — siblings of `templates-engine/`, not inside it. Rendering-engine
+> gotchas (canvas-engine, canvas-elements, catalog templates, etc.) live
+> in `templates-engine/TEMPLATE_ENGINE.md` instead — see its own scope
+> note at the top of that file. If you're adding a gotcha and the code it
+> describes is inside `templates-engine/`, it belongs there, not here.
+
+1. **A `pointer-events-none` overlay wrapper silently kills every child
+   that doesn't re-enable it — including drag.** Floating/overlay layers
+   (timeline floating product track, playhead line) are `pointer-events-none`
+   so seek/scrub passes through — but any new interactive child rendered
+   inside such a wrapper is dead on arrival: no click, no drag, no error,
+   and the code looks perfectly correct on read. Real bug: the
+   `TimelineProductList` reorder strip rendered inside the floating track
+   overlay and "couldn't be dragged at all" — the fix was one class
+   (`pointer-events-auto` on the list root). Whenever you add an
+   interactive element inside an overlay, assert its pointer-events chain
+   back to the root; a dead control inside a `pointer-events-none`
+   ancestor is a review red flag.
+2. **Reorder-slot math must run against the order WITHOUT the dragged
+   item (insert-before semantics) — never index into the full order while
+   skipping it.** Finding "the first card whose midpoint is past the
+   pointer" in the full list and skipping the dragged entry shifts every
+   index after the dragged slot by one: a pointer left of the dragged slot
+   resolves to the card AFTER it, so the item moves the WRONG way, the
+   next event flips it back, and the list oscillates every frame (reads as
+   violent shaking, not as a logic bug). Real bug: timeline product
+   reorder shook until the computation was rewritten as filter-out-then-
+   insert (`without = order minus dragged` → `insertAt` → compare-or-commit).
+   Hysteresis, animation-canceling, and width-locking are legitimate guards
+   on top — but they treat symptoms; if a reorder shakes, re-derive the
+   slot math first.
+3. **Template switching needs PER-TEMPLATE placement memory, not a blind
+   reset to defaults — a reset-only fix creates its own regression.**
+   `handleSelectTemplate` originally left `layoutConfig` completely
+   untouched across a switch, so a built-in item's zone (`slots`/`nodes`)
+   silently carried over from whichever template was active before, even
+   into a template whose zone set wasn't designed for that placement (e.g.
+   a template that puts `product_info` in `header` inheriting a
+   `product_card` placement from the previous template). The FIRST fix
+   (force-reset every switch to the new template's `registry.ts`
+   `defaultSlots`) solved that but broke something else: switching
+   A → B → A wiped out whatever the user had just arranged on A, because
+   nothing remembered it — every return to a template looked "hancur
+   berantakan" to the user even though they'd customized it seconds
+   earlier. **Correct fix**: `useEditorState.ts` keeps a session-only
+   `placementByTemplate: Record<templateId, TemplatePlacementSnapshot>`
+   map (`TemplatePlacementSnapshot` = `nodes`/`slots`/`layoutOrder`/
+   `cardTopCount` only — deliberately NOT `copyStyles`/`cardPreset`/
+   `zoneSpacing`, which are look/style choices a user expects to persist
+   across templates, not reset per-template). On every switch,
+   `handleSelectTemplate`: (1) snapshots the OUTGOING template's current
+   placement into the map via `extractPlacement`, (2) restores the
+   INCOMING template's remembered placement if it has one (visited
+   before this session), (3) only falls back to `registry.ts`
+   `defaultSlots` via `applyTemplateDefaultSlots` the FIRST time a
+   template is ever visited. **Any new template MUST still add a matching
+   `defaultSlots` entry in `registry.ts`** (used for that first-visit
+   case) or it inherits whatever the previously-active template left
+   behind. Not persisted to `localStorage` — a page reload starts every
+   template fresh at its own defaults again (a deliberate v1 scope cut).
+   **`defaultSlots` only covers built-in items (`BuiltinLayoutId`)** —
+   a custom text/image node (UUID id, added via "+ Add item") has no
+   registry entry to fall back to, so on a template's first-ever visit
+   it gets marked `LayoutNode.unplaced` instead (`markCustomNodesUnplaced`,
+   called right after `applyTemplateDefaultSlots` in `handleSelectTemplate`).
+   An unplaced node keeps its last `zone` but is filtered out of canvas
+   rendering (`visibleZoneItems`) and its old zone's Layers/Timeline list,
+   and surfaces in the Layers panel's "Belum ditempatkan" section (and a
+   matching card on the canvas preview itself, `UnplacedItemsOverlay.tsx`)
+   via the shared `UnplacedItemRow.tsx` (editor root) — a tap-anywhere row
+   (Radix `DropdownMenu`, no separate button-per-action) offering the three
+   resolutions: assign a zone (`placeUnplacedItem`), hide it in its last
+   zone instead (`hideUnplacedItem`, reuses the existing `hidden` toggle),
+   or delete it (`removeLayoutNode`). Both surfaces MUST keep using this
+   shared row, not their own copy — that's what guarantees they never drift
+   out of sync on which actions are offered. `canvas-preview/
+   useUnplacedItemsTray.ts` owns the open/closed state so it can be shared
+   across two DOM locations: the full card floats over the canvas
+   (`UnplacedItemsOverlay`, top-anchored) and its collapsed form
+   (`UnplacedItemsBadge`, icon-only) sits next to `PreviewToolbar` at the
+   bottom instead of overlapping the artwork — closing the card via its (X)
+   only flips to the collapsed badge, it does NOT resolve anything; the item
+   stays `unplaced` until one of the three actions above runs. Returning to
+   an already-visited template skips this whole flow —
+   its remembered `TemplatePlacementSnapshot` already has a real zone for
+   every node.
+4. **The Timeline reset menu ("Reset style" / "Reset Teks ke Default" /
+   "Reset semua item") never touches canvas background/shader, or
+   `brandMarkMode`/`brandLogoImage`.** `defaultLayoutPlacement` (item
+   placement/structure), `defaultStyleConfig` (visual style knobs), and
+   `defaultTextContent` (built-in headline/brand/CTA text) in
+   `templates-engine/layout/layout-items.ts` are explicit whitelists of
+   `TemplateElementLayout` fields — see the doc comment on that interface
+   before adding a new field. Two things are deliberately excluded from
+   ALL THREE reset actions: `backgroundStyle`/`baseBackground`/
+   `backgroundShader` (owned in `useEditorState`, per an explicit user
+   decision — the user resets background themselves via the Style tab);
+   and `brandMarkMode`/`brandLogoImage` — a content-mode switch and an
+   uploaded asset, neither a style knob nor plain text. Real regression
+   this guards against: `defaultStyleConfig` originally reset
+   `brandMarkMode` to `"text"`, which visually hid a user-uploaded logo
+   even though `brandLogoImage` itself was left alone (user report: "reset
+   style menghapus logo yang diupload"). Do not "complete" the reset menu
+   by wiring background or `brandMarkMode`/`brandLogoImage` in — both were
+   deliberately carved out.
 
 # Studio templates engine
 

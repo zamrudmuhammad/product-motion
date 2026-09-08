@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { CanvasItemFrame } from "../../copy";
-import { copyFlexJustify, resolveCopyStyle } from "../styling/copy-style";
+import {
+	copyFlexJustifyFromPlacement,
+	resolveCopyStyle,
+} from "../styling/copy-style";
 import type {
 	CopyItemId,
 	LayoutItemId,
@@ -35,8 +38,8 @@ export function CanvasItem({
 	onSelect?: (id: LayoutItemId) => void;
 }) {
 	const style = resolveCopyStyle(placementStyleId(id), layout);
-	const justify = copyFlexJustify(style.align);
-	const fill = style.colSpan === 3;
+	const justify = copyFlexJustifyFromPlacement(style.placement);
+	const fill = (style.colSpan ?? 1) >= 2;
 	const swapping = drag.swapTarget === id;
 	const active =
 		highlightedCopyId === id ||

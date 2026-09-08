@@ -55,7 +55,7 @@ export function LayoutOrganizer({
 							key={preset.id}
 							preset={preset.id}
 							label={preset.label}
-							activePreset={layoutConfig.cardPreset || "full_image"}
+							activePreset={layoutConfig.cardPreset || "full_gap"}
 							onSelect={onUpdateLayout}
 						/>
 					))}
@@ -146,6 +146,17 @@ function CardPresetButton({
 const ROW_TEXT =
 	"box-border block h-5 min-w-0 w-0 flex-1 px-1 text-left text-[11px] font-medium leading-5 text-foreground";
 const FIELD = `${ROW_TEXT} cursor-text overflow-x-auto rounded-sm border-0 bg-transparent outline-none placeholder:text-foreground hover:bg-white focus:bg-white`;
+/**
+ * Multiline variant of FIELD — `min-h-5` instead of `h-5` so the row can grow
+ * when the user presses Enter (see `field-sizing-content`), and no
+ * `overflow-x-auto` since wrapping height, not horizontal scroll, is now how
+ * overflow is handled. Only used where the row CONTAINER can grow with it
+ * (`LayerRow.tsx`'s Layers panel) — `TimelineZoneList.tsx` renders
+ * `LayoutRowEditor` at a hard-coded row height for its reorder/panel-height
+ * math (`timeline-constants.ts`), so it deliberately keeps `multiline` off
+ * and stays a single-line `<input>`.
+ */
+const FIELD_MULTILINE = `field-sizing-content box-border block min-h-5 min-w-0 w-0 flex-1 resize-none px-1 text-left text-[11px] font-medium leading-5 text-foreground cursor-text rounded-sm border-0 bg-transparent outline-none placeholder:text-foreground hover:bg-white focus:bg-white`;
 const ICON_BTN =
 	"inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground";
 
@@ -177,6 +188,7 @@ export function LayoutRowEditor({
 	openExtraId,
 	onToggleExtra,
 	onFocusCopy,
+	multiline = false,
 }: {
 	itemId: LayoutItemId;
 	kind: LayoutNodeKind;
@@ -190,29 +202,56 @@ export function LayoutRowEditor({
 	openExtraId: "logo" | "product_info" | "clipart_badge" | null;
 	onToggleExtra: (id: "logo" | "product_info" | "clipart_badge") => void;
 	onFocusCopy: Dispatch<SetStateAction<CopyItemId | null>>;
+	/** Lets Enter insert a newline and the row grow with it — see FIELD_MULTILINE's doc comment for why this must stay off in the Timeline. */
+	multiline?: boolean;
 }) {
 	const node = getLayoutNode(layoutConfig, itemId);
-	const textInputRef = useRef<HTMLInputElement>(null);
+	const textInputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
 
 	if (kind === "text") {
 		return (
 			<>
-				<input
-					ref={textInputRef}
-					type="text"
-					value={node?.text ?? ""}
-					onPointerDown={(e) => e.stopPropagation()}
-					onChange={(e) =>
-						onUpdateLayout(
-							patchLayoutNode(layoutConfig, itemId, { text: e.target.value }),
-						)
-					}
-					onFocus={() => onFocusCopy(itemId)}
-					onBlur={() => onFocusCopy((prev) => (prev === itemId ? null : prev))}
-					placeholder="Text"
-					aria-label="Copy text"
-					className={FIELD}
-				/>
+				{multiline ? (
+					<textarea
+						ref={textInputRef as RefObject<HTMLTextAreaElement>}
+						rows={1}
+						value={node?.text ?? ""}
+						onPointerDown={(e) => e.stopPropagation()}
+						onKeyDown={(e) => e.stopPropagation()}
+						onChange={(e) =>
+							onUpdateLayout(
+								patchLayoutNode(layoutConfig, itemId, { text: e.target.value }),
+							)
+						}
+						onFocus={() => onFocusCopy(itemId)}
+						onBlur={() =>
+							onFocusCopy((prev) => (prev === itemId ? null : prev))
+						}
+						placeholder="Text"
+						aria-label="Copy text"
+						className={FIELD_MULTILINE}
+					/>
+				) : (
+					<input
+						ref={textInputRef as RefObject<HTMLInputElement>}
+						type="text"
+						value={node?.text ?? ""}
+						onPointerDown={(e) => e.stopPropagation()}
+						onKeyDown={(e) => e.stopPropagation()}
+						onChange={(e) =>
+							onUpdateLayout(
+								patchLayoutNode(layoutConfig, itemId, { text: e.target.value }),
+							)
+						}
+						onFocus={() => onFocusCopy(itemId)}
+						onBlur={() =>
+							onFocusCopy((prev) => (prev === itemId ? null : prev))
+						}
+						placeholder="Text"
+						aria-label="Copy text"
+						className={FIELD}
+					/>
+				)}
 				<TextEditHint onEdit={() => textInputRef.current?.focus()} />
 				<CopyStyleTrigger
 					itemId={itemId}
@@ -239,25 +278,45 @@ export function LayoutRowEditor({
 			itemId === "title"
 				? (layoutConfig.customTitleText ?? "")
 				: (layoutConfig.ctaText ?? "");
+		const onChangeValue = (nextValue: string) =>
+			onUpdateLayout(
+				itemId === "title"
+					? { customTitleText: nextValue }
+					: { ctaText: nextValue },
+			);
 		return (
 			<>
-				<input
-					ref={textInputRef}
-					type="text"
-					value={value}
-					onPointerDown={(e) => e.stopPropagation()}
-					onChange={(e) =>
-						onUpdateLayout(
-							itemId === "title"
-								? { customTitleText: e.target.value }
-								: { ctaText: e.target.value },
-						)
-					}
-					onFocus={() => onFocusCopy(itemId)}
-					onBlur={() => onFocusCopy((prev) => (prev === itemId ? null : prev))}
-					placeholder={label}
-					className={FIELD}
-				/>
+				{multiline ? (
+					<textarea
+						ref={textInputRef as RefObject<HTMLTextAreaElement>}
+						rows={1}
+						value={value}
+						onPointerDown={(e) => e.stopPropagation()}
+						onKeyDown={(e) => e.stopPropagation()}
+						onChange={(e) => onChangeValue(e.target.value)}
+						onFocus={() => onFocusCopy(itemId)}
+						onBlur={() =>
+							onFocusCopy((prev) => (prev === itemId ? null : prev))
+						}
+						placeholder={label}
+						className={FIELD_MULTILINE}
+					/>
+				) : (
+					<input
+						ref={textInputRef as RefObject<HTMLInputElement>}
+						type="text"
+						value={value}
+						onPointerDown={(e) => e.stopPropagation()}
+						onKeyDown={(e) => e.stopPropagation()}
+						onChange={(e) => onChangeValue(e.target.value)}
+						onFocus={() => onFocusCopy(itemId)}
+						onBlur={() =>
+							onFocusCopy((prev) => (prev === itemId ? null : prev))
+						}
+						placeholder={label}
+						className={FIELD}
+					/>
+				)}
 				<TextEditHint onEdit={() => textInputRef.current?.focus()} />
 				<CopyStyleTrigger
 					itemId={itemId}

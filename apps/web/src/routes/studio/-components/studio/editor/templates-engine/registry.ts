@@ -7,11 +7,19 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		id: "shuffle-one",
 		name: "Shuffle One",
 		category: "ecommerce",
-		durationSec: 6,
+		durationSec: 15,
 		description: "Dynamic 3D card shuffle and staggered product reveal",
 		aspectRatios: ["9:16", "16:9", "1:1", "4:5"],
 		tags: ["popular", "shuffle", "cards"],
 		Component: lazy(() => import("./catalog/ecommerce/ShuffleOneTemplate")),
+		// Keep in sync with ShuffleOneTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		defaultSlots: {
+			title: "header",
+			logo: "footer",
+			product_info: "product_card",
+			clipart_badge: "product_card",
+			cta: "product_card",
+		},
 	},
 	// 2. Arc Carousel (Cards)
 	"arc-carousel": {
@@ -23,6 +31,14 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
 		tags: ["arc", "carousel", "cards"],
 		Component: lazy(() => import("./catalog/cards/ArcCarouselTemplate")),
+		// Keep in sync with ArcCarouselTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		defaultSlots: {
+			title: "header",
+			logo: "footer",
+			product_info: "product_card",
+			clipart_badge: "product_card",
+			cta: "product_card",
+		},
 	},
 	// 3. Filmstrip (Cards)
 	filmstrip: {
@@ -35,6 +51,34 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
 		tags: ["slide", "hero", "cards"],
 		Component: lazy(() => import("./catalog/cards/FilmstripTemplate")),
+		// Keep in sync with FilmstripTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		defaultSlots: {
+			title: "header",
+			logo: "footer",
+			product_info: "product_card",
+			clipart_badge: "product_card",
+			cta: "product_card",
+		},
+	},
+	// 4. Promo Marquee (E-Commerce)
+	"promo-marquee": {
+		id: "promo-marquee",
+		name: "Promo Marquee",
+		category: "ecommerce",
+		durationSec: 8,
+		description:
+			"Big discount headline up top, looping horizontal photo belt below",
+		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
+		tags: ["promo", "discount", "marquee"],
+		Component: lazy(() => import("./catalog/ecommerce/PromoMarqueeTemplate")),
+		// Keep in sync with PromoMarqueeTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		defaultSlots: {
+			title: "header",
+			product_info: "header",
+			logo: "footer",
+			cta: "footer",
+			clipart_badge: "footer",
+		},
 	},
 };
 

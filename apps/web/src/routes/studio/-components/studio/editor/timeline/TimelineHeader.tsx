@@ -1,23 +1,29 @@
 import {
-	ArrowClockwise,
 	Image as ImageIcon,
-	ListDashes,
 	Plus,
+	Pulse,
 	Stack,
 	TextT,
-	TShirt,
 } from "@phosphor-icons/react";
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { RefObject } from "react";
+import { TimelineResetMenu } from "./TimelineResetMenu";
 
 export interface TimelineHeaderProps {
 	addOpen: boolean;
 	setAddOpen: (value: boolean | ((prev: boolean) => boolean)) => void;
 	addMenuRef: RefObject<HTMLDivElement | null>;
 	productClipOnly: boolean;
-	setProductClipOnly: Dispatch<SetStateAction<boolean>>;
 	addItem: (kind: "text" | "image") => void;
-	onResetLayout: () => void;
+	onResetStyle: () => void;
+	onResetText: () => void;
+	onResetItems: () => void;
+	onResetClipDuration: () => void;
 	onOpenLayers?: () => void;
+	/** Label of the currently-active card transition preset, or undefined
+	 * when none is set (project default) — see `resolveActiveCardPresetId`. */
+	activeCardPresetLabel?: string;
+	/** Opens the right panel's Motion tab so the preset can be tuned. */
+	onOpenMotion?: () => void;
 }
 
 export function TimelineHeader({
@@ -25,10 +31,14 @@ export function TimelineHeader({
 	setAddOpen,
 	addMenuRef,
 	productClipOnly,
-	setProductClipOnly,
 	addItem,
-	onResetLayout,
+	onResetStyle,
+	onResetText,
+	onResetItems,
+	onResetClipDuration,
 	onOpenLayers,
+	activeCardPresetLabel,
+	onOpenMotion,
 }: TimelineHeaderProps) {
 	return (
 		<div className="flex items-center gap-2">
@@ -37,7 +47,7 @@ export function TimelineHeader({
 					<button
 						type="button"
 						onClick={() => setAddOpen((open) => !open)}
-						className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 bg-white px-2 text-[11px] font-medium text-foreground hover:bg-muted"
+						className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent bg-white px-2 text-[11px] font-medium text-foreground hover:border-border/60 hover:bg-muted"
 					>
 						<Plus className="size-3.5" />
 						Add item
@@ -61,44 +71,37 @@ export function TimelineHeader({
 						</div>
 					)}
 				</div>
-				<button
-					type="button"
-					onClick={() => setProductClipOnly((prev) => !prev)}
-					className={`inline-flex h-7 items-center justify-center rounded-md border border-border/60 px-2 text-[11px] font-medium transition-colors ${
-						productClipOnly
-							? "bg-foreground text-background shadow-xs"
-							: "bg-muted/50 text-foreground hover:bg-muted"
-					}`}
-					aria-pressed={productClipOnly}
-					aria-label={productClipOnly ? "Product clip" : "Item layout"}
-					title={productClipOnly ? "Product clip" : "Item layout"}
-				>
-					{productClipOnly ? (
-						<TShirt className="size-3.5" />
-					) : (
-						<ListDashes className="size-3.5" />
-					)}
-				</button>
-				<button
-					type="button"
-					onClick={onResetLayout}
-					className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-					aria-label="Reset layout ke default"
-					title="Reset layout"
-				>
-					<ArrowClockwise className="size-3.5" />
-				</button>
+				<TimelineResetMenu
+					onResetStyle={onResetStyle}
+					onResetText={onResetText}
+					onResetItems={onResetItems}
+					onResetClipDuration={onResetClipDuration}
+				/>
 				{productClipOnly && (
 					<button
 						type="button"
 						onClick={onOpenLayers}
-						className="inline-flex h-7 items-center gap-1 rounded-md border border-border/60 bg-white px-2 text-[11px] font-medium text-foreground hover:bg-muted"
+						className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent bg-white px-2 text-[11px] font-medium text-foreground hover:border-border/60 hover:bg-muted"
 						aria-label="Buka panel Layers"
 					>
 						<Stack className="size-3.5 text-muted-foreground" />
 						Layer
 					</button>
 				)}
+				<button
+					type="button"
+					onClick={onOpenMotion}
+					className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent bg-white px-2 text-[11px] font-medium text-foreground hover:border-border/60 hover:bg-muted"
+					aria-label={
+						activeCardPresetLabel
+							? `Transisi kartu: ${activeCardPresetLabel}, buka Motion untuk menyetel`
+							: "Buka panel Motion untuk menyetel transisi kartu"
+					}
+					title="Buka Motion"
+				>
+					<Pulse className="size-3.5 text-muted-foreground" />
+					{activeCardPresetLabel ?? "Transisi"}
+				</button>
 			</div>
 		</div>
 	);

@@ -1,5 +1,5 @@
 import { Check } from "@phosphor-icons/react";
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { BackgroundImageSection } from "../features/pexels";
 import {
 	type BackgroundShaderState,
@@ -27,6 +27,7 @@ type BgTab = (typeof BG_TABS)[number]["id"];
 
 interface BackgroundTabsProps {
 	onBackgroundChange?: (style: CSSProperties) => void;
+	baseBackground?: BaseBackground;
 	onBaseBackgroundChange?: (b: BaseBackground) => void;
 	shader?: BackgroundShaderState;
 	onShaderChange?: (s: BackgroundShaderState) => void;
@@ -34,15 +35,43 @@ interface BackgroundTabsProps {
 
 export function BackgroundTabs({
 	onBackgroundChange,
+	baseBackground,
 	onBaseBackgroundChange,
 	shader,
 	onShaderChange,
 }: BackgroundTabsProps) {
-	const [tab, setTab] = useState<BgTab>("solid");
-	const [baseColor, setBaseColor] = useState("#000000");
+	// Lazy-initialized from the PERSISTED value (see useEditorState's
+	// baseBackground hydration) so the tab selector and solid-color state
+	// agree with what's actually rendered after a refresh — this was
+	// hardcoded to "solid"/"#000000" before, so a refreshed Image/Gradient
+	// background rendered correctly but the panel silently showed "Solid".
+	const [tab, setTab] = useState<BgTab>(() => baseBackground?.kind ?? "solid");
+	const initialSolidColor =
+		baseBackground?.kind === "solid" ? baseBackground.color : "#000000";
+	const [baseColor, setBaseColor] = useState(initialSolidColor);
 	const [selectedTonePos, setSelectedTonePos] = useState<number | null>(null);
-	const [activeSolid, setActiveSolid] = useState("#000000");
-	const [inputHex, setInputHex] = useState("000000");
+	const [activeSolid, setActiveSolid] = useState(initialSolidColor);
+	const [inputHex, setInputHex] = useState(initialSolidColor.replace("#", ""));
+
+	// `baseBackground` hydrates from LocalStorage asynchronously (an effect
+	// in useEditorState, one render tick after mount — SSR-safe) — so the
+	// lazy `useState` initializers above only capture the pre-hydration
+	// default. Re-sync once the real persisted value actually arrives, or a
+	// refreshed Image/Gradient background renders correctly on canvas while
+	// this panel silently keeps showing the "Solid" tab. Re-fires on every
+	// later baseBackground change too (all of them originate from THIS
+	// component's own edits, via onBaseBackgroundChange), which just
+	// re-applies the same values — harmless, not a loop.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only baseBackground should retrigger this resync
+	useEffect(() => {
+		if (!baseBackground) return;
+		setTab(baseBackground.kind);
+		if (baseBackground.kind === "solid") {
+			setBaseColor(baseBackground.color);
+			setActiveSolid(baseBackground.color);
+			setInputHex(baseBackground.color.replace("#", ""));
+		}
+	}, [baseBackground]);
 
 	const colorInputRef = useRef<HTMLInputElement>(null);
 

@@ -4,6 +4,7 @@
 export type { CardTransitionPreset } from "./card-transition-presets";
 export {
 	CARD_TRANSITION_PRESETS,
+	resolveActiveCardPresetId,
 	resolveCardTransition,
 } from "./card-transition-presets";
 export type { EasingId } from "./easings";

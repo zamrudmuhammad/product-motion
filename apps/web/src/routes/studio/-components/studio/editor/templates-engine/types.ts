@@ -23,6 +23,16 @@ export interface LayoutNode {
 	kind: LayoutNodeKind;
 	zone: CanvasZone;
 	hidden?: boolean;
+	/**
+	 * True while this node is "held" after a template switch left it without
+	 * a known-safe zone (custom text/image nodes only — built-ins always have
+	 * a `defaultSlots` fallback, see `applyTemplateDefaultSlots`). An
+	 * unplaced node keeps its last `zone` value but is excluded from canvas
+	 * rendering and from its zone's Layers/Timeline list; it shows instead in
+	 * the Layers panel's "Belum ditempatkan" section until the user picks a
+	 * zone via `placeUnplacedItem`.
+	 */
+	unplaced?: boolean;
 	text?: string;
 	imageUrl?: string;
 }
@@ -33,6 +43,7 @@ export interface LayoutItemDescriptor {
 	label: string;
 	zone: CanvasZone;
 	hidden?: boolean;
+	unplaced?: boolean;
 }
 
 export type BadgeKind =
@@ -150,6 +161,19 @@ export interface CopyStyle {
 	display?: CopyDisplay;
 }
 
+/**
+ * Adding a field here? The Timeline reset menu resets this document via
+ * three explicit whitelists in `layout/layout-items.ts` —
+ * `defaultLayoutPlacement` (item placement/structure), `defaultStyleConfig`
+ * (visual style knobs), and `defaultTextContent` (built-in text: headline/
+ * brand/CTA) — decide which one your new field belongs in, or it will
+ * silently survive every reset. Two things are deliberately excluded from
+ * ALL THREE: (1) canvas background/shader (`backgroundStyle`/
+ * `baseBackground`/`backgroundShader`, owned in `useEditorState`) — the
+ * user resets it themselves via the Style tab; (2) `brandMarkMode`/
+ * `brandLogoImage` — a content-mode switch and an uploaded asset, neither
+ * a style knob nor plain text, so no reset action silently overwrites it.
+ */
 export interface TemplateElementLayout {
 	nodes?: LayoutNode[];
 	slots?: Partial<Record<string, CanvasZone>>;
@@ -234,4 +258,16 @@ export interface TemplateMetadata {
 	aspectRatios: AspectRatioType[];
 	tags: string[];
 	Component: LazyExoticComponent<ComponentType<TemplateProps>>;
+	/**
+	 * This template's own default zone for each builtin item — MUST be kept
+	 * in sync by hand with the `DEFAULT_LAYOUT.slots` object inside the
+	 * template's own file. Duplicated here (not imported from the template
+	 * file) on purpose: `registry.ts` must stay import-light so `Component`
+	 * can lazy-load, and this metadata needs to be readable WITHOUT loading
+	 * the template component. Used by `handleSelectTemplate`
+	 * (`useEditorState.ts`) to reset only the structural `slots`/`nodes` on
+	 * template switch, via `applyTemplateDefaultSlots` — see that function's
+	 * doc comment and the root AGENTS.md gotcha about template-switch safety.
+	 */
+	defaultSlots?: Partial<Record<BuiltinLayoutId, CanvasZone>>;
 }

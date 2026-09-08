@@ -32,6 +32,7 @@ export const COPY_SIZE_OPTIONS = [
 
 export const COPY_LINE_HEIGHT_OPTIONS = [
 	{ id: "auto", label: "Auto" },
+	{ id: 0.75, label: "0.75×" },
 	{ id: 1, label: "1×" },
 	{ id: 1.2, label: "1.2×" },
 	{ id: 1.4, label: "1.4×" },
@@ -406,4 +407,17 @@ export function copyFlexJustify(align?: CopyAlign) {
 	if (align === "center") return "justify-center text-center";
 	if (align === "justify") return "justify-between text-justify";
 	return "justify-start text-left";
+}
+
+/**
+ * Justify class for the item's BOX position within its zone/cell — driven
+ * by `style.placement` (the "Position" control), never by `style.align`
+ * (the "Align" control, which is text-align WITHIN the box only). Keeping
+ * these on separate style fields matters: mixing them up made setting text
+ * align visibly move the box, which isn't what either control promises.
+ */
+export function copyFlexJustifyFromPlacement(placement?: CopyPlacement) {
+	if (placement === "right") return "justify-end";
+	if (placement === "center") return "justify-center";
+	return "justify-start";
 }

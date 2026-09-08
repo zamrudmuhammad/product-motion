@@ -21,6 +21,9 @@ export function usePlayback(initialDurationSec: number) {
 	const [isPlaying, setIsPlaying] = useState(false);
 	const [previewFps, setPreviewFps] = useState<PreviewFps>(readPreviewFps);
 	const [durationSec, setDurationSec] = useState(initialDurationSec);
+	// Set once the user (not a template default) explicitly picks a duration —
+	// after that, switching templates must never silently override it.
+	const [hasUserSetDuration, setHasUserSetDuration] = useState(false);
 
 	useEffect(() => {
 		try {
@@ -80,6 +83,14 @@ export function usePlayback(initialDurationSec: number) {
 	};
 
 	const handleDurationChange = (next: number) => {
+		setHasUserSetDuration(true);
+		applyDuration(next);
+	};
+
+	/** Template-driven duration change — a no-op once the user has explicitly
+	 * chosen a duration, so switching templates never resets their choice. */
+	const applyTemplateDuration = (next: number) => {
+		if (hasUserSetDuration) return;
 		applyDuration(next);
 	};
 
@@ -88,7 +99,9 @@ export function usePlayback(initialDurationSec: number) {
 		isPlaying,
 		previewFps,
 		durationSec,
+		hasUserSetDuration,
 		applyDuration,
+		applyTemplateDuration,
 		handleTogglePlay,
 		handleSeek,
 		handlePreviewFpsChange,

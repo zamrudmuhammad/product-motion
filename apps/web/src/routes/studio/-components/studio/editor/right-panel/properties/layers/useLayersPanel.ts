@@ -19,6 +19,7 @@ import {
 	moveLayoutItem,
 	removeLayoutNode,
 	toggleLayoutItemHidden,
+	zoneIndexFromRowInsert,
 } from "../../../templates-engine";
 
 /**
@@ -150,18 +151,24 @@ export function useLayersPanel({
 			}
 		}
 		const layout = layoutConfigRef.current;
-		const fromIndex = itemsInZone(layout, targetZone).findIndex(
-			(entry) => entry.id === itemId,
-		);
+		const fromIndex = itemsInZone(layout, targetZone)
+			.filter((entry) => !entry.unplaced)
+			.findIndex((entry) => entry.id === itemId);
 		if (getItemZone(layout, itemId) === targetZone && fromIndex === nextIndex)
 			return;
+		const zoneIndex = zoneIndexFromRowInsert(
+			layout,
+			targetZone,
+			itemId,
+			nextIndex,
+		);
 		const next = {
-			...moveLayoutItem(layout, itemId, targetZone, nextIndex),
+			...moveLayoutItem(layout, itemId, targetZone, zoneIndex),
 			cardTopCount: cardTopCountAfterMove(
 				layout,
 				itemId,
 				targetZone,
-				nextIndex,
+				zoneIndex,
 			),
 		};
 		layoutConfigRef.current = { ...layout, ...next };

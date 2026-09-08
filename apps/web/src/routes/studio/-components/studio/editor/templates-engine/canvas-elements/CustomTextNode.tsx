@@ -28,7 +28,7 @@ export function CustomTextNode({
 	if (copy.display === "button") {
 		return (
 			<span
-				className="inline-flex max-w-full rounded-full px-3 py-1 shadow-sm"
+				className="inline-flex max-w-full whitespace-pre-line rounded-full px-3 py-1 shadow-sm"
 				style={{
 					...css,
 					backgroundColor: adaptiveButtonFill(
@@ -45,7 +45,7 @@ export function CustomTextNode({
 	const Tag = size === "footer" ? "h3" : size === "header" ? "h2" : "span";
 	return (
 		<Tag
-			className={`max-w-full min-w-0 whitespace-normal break-words ${onCard ? "" : "drop-shadow-sm"}`}
+			className={`max-w-full min-w-0 whitespace-pre-line break-words ${onCard ? "" : "drop-shadow-sm"}`}
 			style={css}
 		>
 			{label}

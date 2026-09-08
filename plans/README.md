@@ -12,6 +12,7 @@ Commit: `53b4cbd`
 | 006 | [add-accessible-labels](./006-add-accessible-labels.md) | MEDIUM | Accessibility | `react-doctor/control-has-associated-label`, `no-placeholder-only-field`, `no-static-element-interactions`, `click-events-have-key-events`, `label-has-associated-control`, `html-no-nested-interactive` | Done | none |
 | 007 | [separate-non-component-exports](./007-separate-non-component-exports.md) | MEDIUM | Maintainability & architecture | `react-doctor/only-export-components` | Done | none |
 | 008 | [remaining-warnings](./008-remaining-warnings.md) | LOW | Maintainability / verification hygiene | multiple | Done | none |
+| 009 | [review-canvas-drag-refactor](./009-review-canvas-drag-refactor.md) | MEDIUM | Maintainability & architecture (manual review) | n/a | Done | none |
 
 Recommended order:
 1. 001, 002, 003 (pure bug fixes, no API changes)

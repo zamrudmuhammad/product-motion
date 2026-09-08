@@ -1,4 +1,4 @@
-const CONTENT_SCALE_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
+const CONTENT_SCALE_OPTIONS = [0.75, 1, 1.2] as const;
 
 export function CanvasScaleControl({
 	value,

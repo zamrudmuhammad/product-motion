@@ -53,6 +53,19 @@ record di `done/` setelah selesai.
   — plan: `progress/2026-09-06-layers-to-properties.md` (APPROVED v3).
   Tereksekusi penuh (`properties/layers/` + tombol Layer + tab lift).
   Verifikasi visual menunggu uji user.
+- [ ] 2026-09-08 — **Item overlay fallback saat ruang zona mentok** — plan:
+  `progress/2026-09-08-zone-item-overlay-fallback.md` (DRAFT, menunggu
+  approval user). Sesama item DI SATU ZONA saja, hanya fallback saat baris
+  baru tidak muat, TIDAK ADA resize otomatis. Butuh `ResizeObserver` runtime
+  measurement di `grid-pack.ts`/`PlaceColumns.tsx`. User akan tes browser
+  sendiri.
+- [ ] 2026-09-08 — **Zona bisa di-resize vertikal manual** — plan:
+  `progress/2026-09-08-zone-vertical-resize.md` (DRAFT, belum disetujui,
+  belum mulai coding). Muncul dari diskusi bug "item keluar canvas";
+  kesimpulan final: itu sudah dijamin generik oleh `overflow-hidden` tetap
+  di `CanvasPreview.tsx` (gotcha #14, `templates-engine/TEMPLATE_ENGINE.md`),
+  bukan bug — dua percobaan fix (clamp `fontSize`, `overflow-hidden` di
+  overlay kartu) sudah di-revert.
 
 ## Baru selesai (ringkasan)
 

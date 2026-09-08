@@ -25,7 +25,7 @@ export function CtaChip({
 	if (copy.display === "text") {
 		return (
 			<span
-				className="max-w-full min-w-0 whitespace-normal break-words"
+				className="max-w-full min-w-0 whitespace-pre-line break-words"
 				style={css}
 			>
 				{label}
@@ -46,7 +46,7 @@ export function CtaChip({
 				),
 			}}
 		>
-			<span className="whitespace-normal break-words">{label}</span>
+			<span className="whitespace-pre-line break-words">{label}</span>
 		</span>
 	);
 }

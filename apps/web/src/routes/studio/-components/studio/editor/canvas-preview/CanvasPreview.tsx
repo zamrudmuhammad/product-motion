@@ -12,6 +12,9 @@ import type {
 } from "../templates-engine";
 import { TemplateRenderer } from "../templates-engine";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { UnplacedItemsBadge } from "./UnplacedItemsBadge";
+import { UnplacedItemsOverlay } from "./UnplacedItemsOverlay";
+import { useUnplacedItemsTray } from "./useUnplacedItemsTray";
 
 const ShaderBackgroundCanvas = lazy(
 	() => import("../features/shaders/gl-engine/ShaderBackgroundCanvas"),
@@ -101,6 +104,7 @@ export function CanvasPreview({
 	}, [base]);
 
 	const totalScale = displayScale * manualScale;
+	const tray = useUnplacedItemsTray(layoutConfig);
 
 	return (
 		<div
@@ -109,7 +113,7 @@ export function CanvasPreview({
 		>
 			{displayScale > 0 && (
 				<div
-					className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border shadow-sm transition-all duration-200"
+					className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border transition-all duration-200"
 					style={{
 						...(backgroundShader?.enabled
 							? { background: "transparent" }
@@ -156,18 +160,35 @@ export function CanvasPreview({
 				</div>
 			)}
 
-			<PreviewToolbar
-				isPlaying={isPlaying}
-				onTogglePlay={onTogglePlay}
-				currentTimeSec={currentTimeSec}
-				durationSec={durationSec}
-				onZoomOut={() => setManualScale((s) => Math.max(0.5, s - 0.1))}
-				onZoomIn={() => setManualScale((s) => Math.min(1.5, s + 0.1))}
-				onResetZoom={() => setManualScale(1)}
-				highlightedCopyId={highlightedCopyId}
-				layoutConfig={layoutConfig}
-				onDeselect={() => onSelect?.(null)}
-			/>
+			{tray.items.length > 0 &&
+				!tray.collapsed &&
+				onUpdateLayout &&
+				layoutConfig && (
+					<UnplacedItemsOverlay
+						items={tray.items}
+						layoutConfig={layoutConfig}
+						onUpdateLayout={onUpdateLayout}
+						onClose={tray.dismiss}
+					/>
+				)}
+
+			<div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
+				<PreviewToolbar
+					isPlaying={isPlaying}
+					onTogglePlay={onTogglePlay}
+					currentTimeSec={currentTimeSec}
+					durationSec={durationSec}
+					onZoomOut={() => setManualScale((s) => Math.max(0.5, s - 0.1))}
+					onZoomIn={() => setManualScale((s) => Math.min(1.5, s + 0.1))}
+					onResetZoom={() => setManualScale(1)}
+					highlightedCopyId={highlightedCopyId}
+					layoutConfig={layoutConfig}
+					onDeselect={() => onSelect?.(null)}
+				/>
+				{tray.items.length > 0 && tray.collapsed && (
+					<UnplacedItemsBadge count={tray.items.length} onClick={tray.reopen} />
+				)}
+			</div>
 		</div>
 	);
 }

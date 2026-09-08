@@ -1,4 +1,4 @@
-import { CaretDown, CaretUp } from "@phosphor-icons/react";
+import { CaretDown, CaretUp, ListDashes, TShirt } from "@phosphor-icons/react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -21,6 +21,8 @@ export interface TimelineControlsProps {
 	onDurationChange: (durationSec: number) => void;
 	previewFps: PreviewFps;
 	onPreviewFpsChange: (fps: PreviewFps) => void;
+	productClipOnly: boolean;
+	setProductClipOnly: Dispatch<SetStateAction<boolean>>;
 }
 
 export function TimelineControls({
@@ -30,6 +32,8 @@ export function TimelineControls({
 	onDurationChange,
 	previewFps,
 	onPreviewFpsChange,
+	productClipOnly,
+	setProductClipOnly,
 }: TimelineControlsProps) {
 	const [durationMenuOpen, setDurationMenuOpen] = useState(false);
 	const [durationDraft, setDurationDraft] = useState(String(durationSec));
@@ -46,17 +50,35 @@ export function TimelineControls({
 			data-timeline="controls"
 			className="flex shrink-0 items-center gap-1.5"
 		>
-			<div className="flex items-center gap-1">
+			<button
+				type="button"
+				onClick={() => setProductClipOnly((prev) => !prev)}
+				className={`inline-flex h-7 items-center justify-center rounded-md border border-border/60 px-2 text-[11px] font-medium transition-colors ${
+					productClipOnly
+						? "bg-foreground text-background shadow-xs"
+						: "bg-muted/50 text-foreground hover:bg-muted"
+				}`}
+				aria-pressed={productClipOnly}
+				aria-label={productClipOnly ? "Product clip" : "Item layout"}
+				title={productClipOnly ? "Product clip" : "Item layout"}
+			>
+				{productClipOnly ? (
+					<TShirt className="size-3.5" />
+				) : (
+					<ListDashes className="size-3.5" />
+				)}
+			</button>
+			<div className="flex h-7 items-center gap-1 rounded-md border border-border/60 bg-white pr-0.5 pl-1.5">
 				<span className="text-[8px] font-medium uppercase tracking-wide text-muted-foreground">
 					FPS
 				</span>
-				<div className="flex gap-0.5 rounded-md border border-border/60 bg-white p-0.5">
+				<div className="flex h-full items-center gap-0.5 rounded-md p-0.5">
 					{PREVIEW_FPS_OPTIONS.map((fps) => (
 						<button
 							key={fps}
 							type="button"
 							onClick={() => onPreviewFpsChange(fps)}
-							className={`rounded px-1.5 py-0.5 text-[9px] font-semibold tabular-nums transition-all ${
+							className={`flex h-full items-center justify-center rounded-md px-1.5 text-[9px] font-semibold tabular-nums transition-all ${
 								previewFps === fps
 									? "bg-foreground text-background shadow-xs"
 									: "text-muted-foreground hover:text-foreground"

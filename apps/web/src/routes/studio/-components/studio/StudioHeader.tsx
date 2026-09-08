@@ -63,16 +63,16 @@ export function StudioHeaderRight({
 	}, []);
 	if (!host) return null;
 	return createPortal(
-		<div className="inline-flex overflow-hidden rounded-full shadow-sm">
+		<div className="inline-flex overflow-hidden rounded-md shadow-sm">
 			<AspectRatioPicker
 				value={value}
 				onChange={onChange}
 				showCaret={false}
-				className="shrink-0 h-9 rounded-none rounded-l-full border-0 bg-white px-4 text-[11px] font-medium text-primary outline-none transition-colors hover:bg-white focus-visible:ring-0"
+				className="shrink-0 h-9 rounded-none rounded-l-md border-0 bg-white px-4 text-[11px] font-medium text-primary outline-none transition-colors hover:bg-white focus-visible:ring-0"
 			/>
 			<Button
 				size="default"
-				className="shrink-0 h-9 rounded-none rounded-r-full border-0 bg-blue-600 px-4 text-[11px] font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-0"
+				className="shrink-0 h-9 rounded-none rounded-r-md border-0 bg-blue-600 px-4 text-[11px] font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-0"
 			>
 				<span>Export</span>
 				<ArrowRight className="size-4" data-icon="inline-end" />

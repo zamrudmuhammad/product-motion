@@ -4,6 +4,12 @@ import type {
 	ProductItemData,
 	TemplateElementLayout,
 } from "../templates-engine";
+import {
+	CARD_TRANSITION_PRESETS,
+	holdSecs,
+	resolveActiveCardPresetId,
+	xfadeSecs,
+} from "../templates-engine";
 import { TimelineControls } from "./TimelineControls";
 import { TimelineHeader } from "./TimelineHeader";
 import { TimelineProductList } from "./TimelineProductList";
@@ -27,6 +33,7 @@ export interface TimelinePanelProps {
 	onReplaceProducts: (products: ProductItemData[]) => void;
 	onHoldDragStart?: () => void;
 	onOpenLayers?: () => void;
+	onOpenMotion?: () => void;
 	onReorderProducts: (products: ProductItemData[]) => void;
 	onHighlightCopy?: (id: CopyItemId | null) => void;
 }
@@ -46,8 +53,20 @@ export function TimelinePanel({
 	onHoldDragStart,
 	onHighlightCopy,
 	onOpenLayers,
+	onOpenMotion,
 	onReorderProducts,
 }: TimelinePanelProps) {
+	const activeCardPresetId = resolveActiveCardPresetId(
+		layoutConfig.cardTransition,
+	);
+	const activeCardPresetLabel = activeCardPresetId
+		? CARD_TRANSITION_PRESETS.find((p) => p.id === activeCardPresetId)?.label
+		: undefined;
+	const timingOverrides = {
+		defaultXfadeSecs: layoutConfig?.cardTransition?.xfadeSecs,
+	};
+	const productHoldSecs = holdSecs(products, durationSec, timingOverrides);
+	const productXfadeSecs = xfadeSecs(products, durationSec, timingOverrides);
 	const timeline = useTimelinePanel({
 		currentTimeSec,
 		durationSec,
@@ -104,16 +123,20 @@ export function TimelinePanel({
 								const clipLeft = timeline.productClipOnly ? "0.75rem" : "17rem";
 								return (
 									<>
-										<div className="flex h-8 shrink-0 items-center justify-between gap-2 px-3 py-0.5">
+										<div className="flex h-9 shrink-0 items-center justify-between gap-2 px-3 pt-2 pb-0.5">
 											<TimelineHeader
 												addOpen={timeline.addOpen}
 												setAddOpen={timeline.setAddOpen}
 												addMenuRef={timeline.addMenuRef}
 												productClipOnly={timeline.productClipOnly}
-												setProductClipOnly={timeline.setProductClipOnly}
 												addItem={timeline.addItem}
-												onResetLayout={timeline.handleResetLayout}
+												onResetStyle={timeline.handleResetStyle}
+												onResetText={timeline.handleResetText}
+												onResetItems={timeline.handleResetLayout}
+												onResetClipDuration={timeline.handleResetClipDuration}
 												onOpenLayers={onOpenLayers}
+												activeCardPresetLabel={activeCardPresetLabel}
+												onOpenMotion={onOpenMotion}
 											/>
 											<TimelineControls
 												isCollapsed={false}
@@ -122,6 +145,8 @@ export function TimelinePanel({
 												onDurationChange={onDurationChange}
 												previewFps={previewFps}
 												onPreviewFpsChange={onPreviewFpsChange}
+												productClipOnly={timeline.productClipOnly}
+												setProductClipOnly={timeline.setProductClipOnly}
 											/>
 										</div>
 										{/* Ruler row: own full-width row below the toolbar —
@@ -142,10 +167,16 @@ export function TimelinePanel({
 												type="button"
 												aria-label="Playhead"
 												onPointerDown={timeline.handleScrubPointerDown}
-												className="absolute top-0 bottom-0 left-0 z-10 flex w-1.5 -translate-x-1/2 cursor-ew-resize items-stretch border-0 bg-transparent p-0"
+												className="absolute top-0 bottom-0 left-0 z-10 w-4 -translate-x-1/2 cursor-ew-resize border-0 bg-transparent p-0"
 												style={{ left: `${timeline.progressPercent}%` }}
 											>
-												<span className="block h-full w-full rounded-[1px] bg-sky-500" />
+												{/* Circle sits at the row's vertical center
+												    (level with the ruler labels); the line runs
+												    from there down to the row's bottom edge and
+												    continues via the separate through-tracks line
+												    below. */}
+												<span className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 left-1/2 size-2.5 rounded-full bg-blue-600" />
+												<span className="-translate-x-1/2 absolute top-1/2 bottom-0 left-1/2 w-0.5 bg-blue-600" />
 											</button>
 										</div>
 										{/* Playhead line through the tracks, aligned to the
@@ -156,7 +187,7 @@ export function TimelinePanel({
 											style={{ left: clipLeft, right: "0.5rem" }}
 										>
 											<div
-												className="absolute top-0 bottom-0 w-px -translate-x-1/2 bg-sky-500"
+												className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-blue-600"
 												style={{ left: `${timeline.progressPercent}%` }}
 											/>
 										</div>
@@ -230,12 +261,17 @@ export function TimelinePanel({
 									>
 										{/* Clip strip: fixed height so blocks match the normal
 										    mode row instead of stretching over the zone rows. */}
-										{/* View 2: plain reorderable product list — no
-										    durations, no transitions (see plan log). */}
-										<div className="relative h-10">
+										{/* View 2: plain reorderable product list, with a
+										    second row showing per-product hold/transition
+										    seconds (see AGENTS.md "Studio timeline &
+										    editor-state gotchas"). */}
+										<div className="relative h-14">
 											<TimelineProductList
 												products={products}
 												onReorderProducts={onReorderProducts}
+												onUpdateProduct={onUpdateProduct}
+												holdSecs={productHoldSecs}
+												xfadeSecs={productXfadeSecs}
 											/>
 										</div>
 									</div>

@@ -36,19 +36,32 @@ export function CopyStyleToggles({
 				<div className="flex min-w-0 flex-1 rounded-md bg-muted p-0.5">
 					{(
 						[
-							["auto", "Auto"],
-							["left", <AlignLeft key="l" className="size-3.5" />],
-							["center", <TextAlignCenter key="c" className="size-3.5" />],
-							["right", <AlignRight key="r" className="size-3.5" />],
-							["justify", <TextAlignJustify key="j" className="size-3.5" />],
+							["auto", "Auto", "Auto: ikut posisi kotak (Position) di atas"],
+							["left", <AlignLeft key="l" className="size-3.5" />, "Rata kiri"],
+							[
+								"center",
+								<TextAlignCenter key="c" className="size-3.5" />,
+								"Rata tengah",
+							],
+							[
+								"right",
+								<AlignRight key="r" className="size-3.5" />,
+								"Rata kanan",
+							],
+							[
+								"justify",
+								<TextAlignJustify key="j" className="size-3.5" />,
+								"Rata kiri-kanan — hanya terlihat efeknya pada teks yang membungkus ke banyak baris",
+							],
 						] as const
-					).map(([id, icon]) => (
+					).map(([id, icon, title]) => (
 						<SegButton
 							key={id}
 							active={
 								(layoutConfig.copyStyles?.[itemId]?.align ?? "auto") === id
 							}
 							onClick={() => patchStyle({ align: id })}
+							title={title}
 						>
 							{icon}
 						</SegButton>

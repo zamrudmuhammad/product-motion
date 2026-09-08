@@ -1,4 +1,5 @@
 import { placementStyleId } from "../canvas-engine/grid-pack";
+import { DEFAULT_CURRENCY } from "../styling/currency";
 import type {
 	BadgeKind,
 	BrandMarkMode,
@@ -87,6 +88,7 @@ export function toDescriptor(node: LayoutNode): LayoutItemDescriptor {
 		label: nodeLabel(node),
 		zone: node.zone,
 		hidden: node.hidden,
+		unplaced: node.unplaced,
 	};
 }
 
@@ -174,6 +176,14 @@ export function itemsInZone(layout: TemplateElementLayout, zone: CanvasZone) {
 	return result;
 }
 
+/**
+ * "Reset semua element item" (Timeline reset menu) — rebuilds nodes from
+ * the builtin `LAYOUT_ITEMS` catalog, which drops any custom text/image
+ * items the user added via "+Add item". Owns item PLACEMENT/STRUCTURE only.
+ * Visual/style knobs (radius, scale, currency, card transition, etc.) are
+ * `defaultStyleConfig`'s job below — see that doc comment before adding a
+ * new `TemplateElementLayout` field to either list.
+ */
 export function defaultLayoutPlacement(): Pick<
 	TemplateElementLayout,
 	| "nodes"
@@ -188,8 +198,69 @@ export function defaultLayoutPlacement(): Pick<
 		...syncFromNodes(defaultNodes()),
 		copyStyles: {},
 		cardTopCount: undefined,
-		cardPreset: "full_image",
+		cardPreset: "full_gap",
 		zoneSpacing: "compact",
+	};
+}
+
+/**
+ * "Reset style" (Timeline reset menu) — every `TemplateElementLayout` field
+ * that is a pure visual/style knob, NOT item placement/structure (that's
+ * `defaultLayoutPlacement` above), NOT user-authored TEXT content (that's
+ * `defaultTextContent` below), and NOT canvas background/shader
+ * (`backgroundStyle`/`baseBackground`/`backgroundShader` in
+ * `useEditorState` — deliberately out of scope for every timeline reset
+ * action; the user resets background themselves via the Style tab).
+ *
+ * `brandMarkMode`/`brandLogoImage` are deliberately EXCLUDED even though
+ * they live right next to style fields on the type: `brandMarkMode` is a
+ * content-mode switch (text vs. uploaded logo), not a style knob, and
+ * resetting it to `"text"` would visually hide an uploaded logo even
+ * though `brandLogoImage` itself was never touched (real user report:
+ * "reset style menghapus logo yang diupload"). Neither belongs in
+ * `defaultTextContent` either — a logo isn't text.
+ *
+ * Adding a field to `TemplateElementLayout`? Decide which of the three
+ * reset functions in this file it belongs in (or none, if it's user
+ * content this app doesn't reset at all, like `brandLogoImage`) so the
+ * reset menu keeps resetting everything it claims to, and nothing else.
+ */
+export function defaultStyleConfig(): Pick<
+	TemplateElementLayout,
+	| "clipartBadge"
+	| "cardRadius"
+	| "zoneScale"
+	| "currency"
+	| "cardTransition"
+	| "productInfoHidden"
+> {
+	return {
+		clipartBadge: "none",
+		cardRadius: undefined,
+		zoneScale: undefined,
+		currency: DEFAULT_CURRENCY,
+		cardTransition: undefined,
+		productInfoHidden: undefined,
+	};
+}
+
+/**
+ * "Reset Teks ke Default" (Timeline reset menu) — the template's built-in
+ * TEXT fields only (headline, brand name, CTA label). Does not touch item
+ * placement/structure (`defaultLayoutPlacement`), style (`defaultStyleConfig`),
+ * or `brandMarkMode`/`brandLogoImage` (a mode switch and an uploaded asset,
+ * not text — see `defaultStyleConfig`'s doc comment). Per-product copy
+ * (headline/description/price on `ProductItemData`) is a different reset,
+ * already covered by "Reset Produk" (`useEditorState.handleResetProducts`).
+ */
+export function defaultTextContent(): Pick<
+	TemplateElementLayout,
+	"customTitleText" | "customBrandText" | "ctaText"
+> {
+	return {
+		customTitleText: "Headline",
+		customBrandText: "COMPLEX",
+		ctaText: "Shop Now",
 	};
 }
 
@@ -227,7 +298,9 @@ export function cardTopCountAfterMove(
 	targetZone: CanvasZone,
 	targetIndex: number,
 ): number | undefined {
-	const cardIds = itemsInZone(layout, "product_card").map((item) => item.id);
+	const cardIds = itemsInZone(layout, "product_card")
+		.filter((item) => !item.hidden && !item.unplaced)
+		.map((item) => item.id);
 	const fromIndex = cardIds.indexOf(itemId);
 	const top = resolveCardTopCount(cardIds, layout);
 	const wasInTop = fromIndex !== -1 && fromIndex < top;
@@ -248,7 +321,7 @@ export function zoneIndexFromVisibleInsert(
 	const group = itemsInZone(layout, zone).filter(
 		(item) => item.id !== draggedId,
 	);
-	const visible = group.filter((item) => !item.hidden);
+	const visible = group.filter((item) => !item.hidden && !item.unplaced);
 	if (visibleInsertIndex >= visible.length) {
 		if (!visible.length) return group.length;
 		return (
@@ -256,6 +329,29 @@ export function zoneIndexFromVisibleInsert(
 		);
 	}
 	return group.findIndex((item) => item.id === visible[visibleInsertIndex].id);
+}
+
+/**
+ * Same conversion as `zoneIndexFromVisibleInsert`, but for surfaces (Layers
+ * panel, Timeline) whose rows still show `hidden` items and only omit
+ * `unplaced` ones — so the DOM-measured insert index only excludes
+ * `unplaced` nodes, not hidden ones.
+ */
+export function zoneIndexFromRowInsert(
+	layout: TemplateElementLayout,
+	zone: CanvasZone,
+	draggedId: LayoutItemId,
+	rowInsertIndex: number,
+): number {
+	const group = itemsInZone(layout, zone).filter(
+		(item) => item.id !== draggedId,
+	);
+	const rows = group.filter((item) => !item.unplaced);
+	if (rowInsertIndex >= rows.length) {
+		if (!rows.length) return group.length;
+		return group.findIndex((item) => item.id === rows[rows.length - 1].id) + 1;
+	}
+	return group.findIndex((item) => item.id === rows[rowInsertIndex].id);
 }
 
 export function moveLayoutItem(
@@ -393,6 +489,85 @@ export function removeLayoutNode(
 		),
 		copyStyles,
 	};
+}
+
+/**
+ * Remaps the ZONE of built-in items only (title/clipart_badge/product_info/
+ * cta/logo) to a template's own `defaultSlots` (`registry.ts` metadata) —
+ * used on template switch so a built-in item doesn't stay stranded in
+ * whatever zone the PREVIOUS template happened to leave it in (real risk:
+ * `handleSelectTemplate` used to leave `layoutConfig` completely untouched
+ * across a switch — see the root AGENTS.md gotcha). Any custom text/image
+ * node (uuid id, not a key in `defaultSlots`) is left exactly where the
+ * user put it — this is a structural-safety reset, not a full layout reset.
+ */
+export function applyTemplateDefaultSlots(
+	layout: TemplateElementLayout,
+	defaultSlots: Partial<Record<BuiltinLayoutId, CanvasZone>>,
+): Pick<TemplateElementLayout, "nodes" | "slots" | "layoutOrder"> {
+	const nodes = resolveNodes(layout).map((node) => {
+		const targetZone = defaultSlots[node.id as BuiltinLayoutId];
+		return targetZone && targetZone !== node.zone
+			? { ...node, zone: targetZone }
+			: node;
+	});
+	return syncFromNodes(nodes);
+}
+
+/**
+ * Companion to `applyTemplateDefaultSlots` for the case it deliberately
+ * doesn't cover: custom text/image nodes have no `defaultSlots` entry, so on
+ * a template's first-ever visit this session they'd otherwise silently keep
+ * whichever zone the PREVIOUS template left them in — which may not even
+ * exist visually in the new template. Marks every custom node `unplaced`
+ * instead, so it drops out of canvas rendering (`visibleZoneItems`) and its
+ * old zone's Layers/Timeline list, and surfaces in the Layers panel's
+ * "Belum ditempatkan" section for the user to explicitly re-place via
+ * `placeUnplacedItem`. Only called on first-visit — a template the user has
+ * already customized restores its own remembered snapshot instead (see
+ * `handleSelectTemplate`), which never needs this.
+ */
+export function markCustomNodesUnplaced(
+	layout: TemplateElementLayout,
+): Pick<TemplateElementLayout, "nodes" | "slots" | "layoutOrder"> {
+	const nodes = resolveNodes(layout).map((node) =>
+		node.kind === "text" || node.kind === "image"
+			? { ...node, unplaced: true }
+			: node,
+	);
+	return syncFromNodes(nodes);
+}
+
+/** Custom nodes currently held outside the canvas — see `LayoutNode.unplaced`. */
+export function unplacedItems(
+	layout: TemplateElementLayout,
+): LayoutItemDescriptor[] {
+	return resolveNodes(layout)
+		.filter((node) => node.unplaced)
+		.map(toDescriptor);
+}
+
+/** Assigns a zone to a held item and clears its `unplaced` flag. */
+export function placeUnplacedItem(
+	layout: TemplateElementLayout,
+	itemId: LayoutItemId,
+	zone: CanvasZone,
+): Pick<TemplateElementLayout, "nodes" | "slots" | "layoutOrder"> {
+	return patchLayoutNode(layout, itemId, { zone, unplaced: false });
+}
+
+/**
+ * Alternative to `placeUnplacedItem` for a held item the user doesn't want
+ * to re-place right now: keeps it (and its last known `zone`) but hides it,
+ * same as the manual hide toggle on any other item. Clears `unplaced` since
+ * hidden items already have an explicit, intentional resting state — the
+ * user can un-hide and re-place it later from the Layers panel.
+ */
+export function hideUnplacedItem(
+	layout: TemplateElementLayout,
+	itemId: LayoutItemId,
+): Pick<TemplateElementLayout, "nodes" | "slots" | "layoutOrder"> {
+	return patchLayoutNode(layout, itemId, { hidden: true, unplaced: false });
 }
 
 export function resolveBrandMarkMode(

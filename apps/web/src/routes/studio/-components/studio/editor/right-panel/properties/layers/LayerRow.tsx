@@ -73,7 +73,7 @@ export function LayerRow({
 				}}
 				role="button"
 				tabIndex={0}
-				className={`flex h-7 cursor-default items-center gap-0.5 rounded-md px-1 ${
+				className={`flex min-h-7 cursor-default items-center gap-0.5 rounded-md px-1 ${
 					draggedId === item.id
 						? "bg-sky-50"
 						: active
@@ -106,6 +106,7 @@ export function LayerRow({
 						openExtraId={openExtraId}
 						onToggleExtra={onToggleExtra}
 						onFocusCopy={onFocusCopy}
+						multiline
 					/>
 				</div>
 				<button

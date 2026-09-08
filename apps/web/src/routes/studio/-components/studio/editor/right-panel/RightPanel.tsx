@@ -33,6 +33,7 @@ export interface RightPanelProps {
 	onHighlightCopy?: (id: CopyItemId | null) => void;
 	backgroundStyle?: React.CSSProperties;
 	onBackgroundChange?: (style: React.CSSProperties) => void;
+	baseBackground?: BaseBackground;
 	onBaseBackgroundChange?: (b: BaseBackground) => void;
 	shader?: BackgroundShaderState;
 	onShaderChange?: (s: BackgroundShaderState) => void;
@@ -50,6 +51,7 @@ export function RightPanel({
 	onUpdateProduct,
 	onHighlightCopy,
 	onBackgroundChange,
+	baseBackground,
 	onBaseBackgroundChange,
 	shader,
 	onShaderChange,
@@ -299,6 +301,7 @@ export function RightPanel({
 										</div>
 										<BackgroundTabs
 											onBackgroundChange={onBackgroundChange}
+											baseBackground={baseBackground}
 											onBaseBackgroundChange={onBaseBackgroundChange}
 											shader={shader}
 											onShaderChange={onShaderChange}

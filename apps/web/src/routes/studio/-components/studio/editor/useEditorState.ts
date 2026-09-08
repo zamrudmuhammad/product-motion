@@ -19,7 +19,9 @@ import type {
 	TemplateElementLayout,
 } from "./templates-engine";
 import {
+	applyTemplateDefaultSlots,
 	DEFAULT_CURRENCY,
+	markCustomNodesUnplaced,
 	migrateLayoutConfig,
 	migrateProductBadges,
 	SAMPLE_PRODUCTS,
@@ -27,6 +29,32 @@ import {
 } from "./templates-engine";
 
 const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
+
+/**
+ * The subset of `TemplateElementLayout` that means "which zone/order/card-
+ * top-split each item sits in" — deliberately the SAME shape
+ * `defaultLayoutPlacement()` (`layout-items.ts`) already calls "item
+ * PLACEMENT/STRUCTURE", minus `copyStyles`/`cardPreset`/`zoneSpacing` (those
+ * are look/style, not per-item placement — a user picking "Card: Gap" or a
+ * custom color almost certainly wants that everywhere, not silently reset
+ * on every template switch). This is what gets remembered PER TEMPLATE — see
+ * `placementByTemplate` below and the root AGENTS.md gotcha.
+ */
+type TemplatePlacementSnapshot = Pick<
+	TemplateElementLayout,
+	"nodes" | "slots" | "layoutOrder" | "cardTopCount"
+>;
+
+function extractPlacement(
+	layout: TemplateElementLayout,
+): TemplatePlacementSnapshot {
+	return {
+		nodes: layout.nodes,
+		slots: layout.slots,
+		layoutOrder: layout.layoutOrder,
+		cardTopCount: layout.cardTopCount,
+	};
+}
 
 const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 	slots: {
@@ -41,13 +69,15 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
 	brandMarkMode: "text",
-	cardPreset: "full_image",
+	cardPreset: "full_gap",
 	currency: DEFAULT_CURRENCY,
 });
 
 const STORAGE_KEY_PRODUCTS = "product_show_studio_products";
 const STORAGE_KEY_LAYOUT = "product_show_studio_layout";
 const STORAGE_KEY_BG_SHADER = "product_show_studio_bg_shader";
+const STORAGE_KEY_BG_STYLE = "product_show_studio_bg_style";
+const STORAGE_KEY_BASE_BG = "product_show_studio_base_bg";
 
 type EditorSnap = {
 	products: ProductItemData[];
@@ -56,6 +86,7 @@ type EditorSnap = {
 	baseBackground: BaseBackground;
 	backgroundShader: BackgroundShaderState;
 	activeTemplateId: string;
+	placementByTemplate: Record<string, TemplatePlacementSnapshot>;
 };
 
 function cloneSnap(snap: EditorSnap): EditorSnap {
@@ -66,12 +97,15 @@ function cloneSnap(snap: EditorSnap): EditorSnap {
 		baseBackground: structuredClone(snap.baseBackground),
 		backgroundShader: structuredClone(snap.backgroundShader),
 		activeTemplateId: snap.activeTemplateId,
+		placementByTemplate: structuredClone(snap.placementByTemplate),
 	};
 }
 
 export function useEditorState({
 	applyDuration,
 }: {
+	/** Template-driven duration change (must be a no-op once the user has
+	 * explicitly picked a duration — see `usePlayback`'s `applyTemplateDuration`). */
 	applyDuration: (next: number) => void;
 }) {
 	const [activeTemplateId, setActiveTemplateId] = useState("shuffle-one");
@@ -93,6 +127,12 @@ export function useEditorState({
 	const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("9:16");
 	const [canUndo, setCanUndo] = useState(false);
 	const [canRedo, setCanRedo] = useState(false);
+	// Per-template item placement memory — session-only (not persisted to
+	// localStorage; a reload falls back to each template's own defaults).
+	// See TemplatePlacementSnapshot's doc comment and handleSelectTemplate.
+	const [placementByTemplate, setPlacementByTemplate] = useState<
+		Record<string, TemplatePlacementSnapshot>
+	>({});
 
 	// Hydrate persisted state after mount — SSR-safe (avoids server/client hydration mismatch
 	// from reading localStorage in the useState initializer).
@@ -125,6 +165,20 @@ export function useEditorState({
 		if (shaderResult.data) setBackgroundShader(shaderResult.data);
 		else if (shaderResult.error)
 			console.warn("Gagal membaca shader:", shaderResult.error);
+
+		const bgStyleResult = parseStored<CSSProperties>(
+			localStorage.getItem(STORAGE_KEY_BG_STYLE),
+		);
+		if (bgStyleResult.data) setBackgroundStyle(bgStyleResult.data);
+		else if (bgStyleResult.error)
+			console.warn("Gagal membaca background:", bgStyleResult.error);
+
+		const baseBgResult = parseStored<BaseBackground>(
+			localStorage.getItem(STORAGE_KEY_BASE_BG),
+		);
+		if (baseBgResult.data) setBaseBackground(baseBgResult.data);
+		else if (baseBgResult.error)
+			console.warn("Gagal membaca base background:", baseBgResult.error);
 	}, []);
 
 	const snapRef = useRef<EditorSnap>({
@@ -134,6 +188,7 @@ export function useEditorState({
 		baseBackground,
 		backgroundShader,
 		activeTemplateId,
+		placementByTemplate,
 	});
 	useEffect(() => {
 		snapRef.current = {
@@ -143,6 +198,7 @@ export function useEditorState({
 			baseBackground,
 			backgroundShader,
 			activeTemplateId,
+			placementByTemplate,
 		};
 	}, [
 		products,
@@ -151,6 +207,7 @@ export function useEditorState({
 		baseBackground,
 		backgroundShader,
 		activeTemplateId,
+		placementByTemplate,
 	]);
 	const pastRef = useRef<EditorSnap[]>([]);
 	const futureRef = useRef<EditorSnap[]>([]);
@@ -179,6 +236,7 @@ export function useEditorState({
 		setBaseBackground(snap.baseBackground);
 		setBackgroundShader(snap.backgroundShader);
 		setActiveTemplateId(snap.activeTemplateId);
+		setPlacementByTemplate(snap.placementByTemplate);
 		queueMicrotask(() => {
 			applyingHistoryRef.current = false;
 		});
@@ -229,6 +287,22 @@ export function useEditorState({
 			console.warn("Gagal menyimpan shader ke LocalStorage", e);
 		}
 	}, [backgroundShader]);
+
+	useEffect(() => {
+		try {
+			localStorage.setItem(STORAGE_KEY_BG_STYLE, serialize(backgroundStyle));
+		} catch (e) {
+			console.warn("Gagal menyimpan background ke LocalStorage", e);
+		}
+	}, [backgroundStyle]);
+
+	useEffect(() => {
+		try {
+			localStorage.setItem(STORAGE_KEY_BASE_BG, serialize(baseBackground));
+		} catch (e) {
+			console.warn("Gagal menyimpan base background ke LocalStorage", e);
+		}
+	}, [baseBackground]);
 
 	const handleUpdateProduct = (id: string, patch: Partial<ProductItemData>) => {
 		commitHistory();
@@ -296,11 +370,47 @@ export function useEditorState({
 		setAspectRatio(next);
 	};
 
+	/**
+	 * Switching templates now has PER-TEMPLATE placement memory instead of
+	 * unconditionally resetting to hardcoded defaults every time:
+	 *   1. Snapshot the OUTGOING template's current item placement (zones/
+	 *      order/card-top-split) into `placementByTemplate[activeTemplateId]`.
+	 *   2. Look up the INCOMING template's own remembered placement — if the
+	 *      user visited it before, restore EXACTLY what they left there.
+	 *   3. Only if the incoming template has never been visited this session,
+	 *      fall back to its `registry.ts` `defaultSlots` — and, since that
+	 *      only covers built-in items, mark any custom text/image node
+	 *      `unplaced` (see `markCustomNodesUnplaced`) rather than let it keep
+	 *      whatever zone the outgoing template happened to leave it in. The
+	 *      user re-places it from the Layers panel's "Belum ditempatkan"
+	 *      section, per-template, same as a first-visit builtin default.
+	 * Before this, every switch force-reset to `defaultSlots`, which fixed
+	 * the very first "foreign zone" bug but introduced a NEW regression:
+	 * switching A → B → A wiped out whatever the user had just arranged on
+	 * A, since nothing remembered it. See the root AGENTS.md gotcha.
+	 */
 	const handleSelectTemplate = (templateId: string) => {
 		if (templateId === activeTemplateId) return;
 		commitHistory();
+
+		const outgoingPlacement = extractPlacement(layoutConfig);
+		setPlacementByTemplate((prev) => ({
+			...prev,
+			[activeTemplateId]: outgoingPlacement,
+		}));
+
 		setActiveTemplateId(templateId);
 		applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6);
+
+		const remembered = placementByTemplate[templateId];
+		const defaultSlots = TEMPLATE_REGISTRY[templateId]?.defaultSlots;
+		setLayoutConfig((prev) => {
+			if (remembered) return { ...prev, ...remembered };
+			let next = prev;
+			if (defaultSlots)
+				next = { ...next, ...applyTemplateDefaultSlots(next, defaultSlots) };
+			return { ...next, ...markCustomNodesUnplaced(next) };
+		});
 	};
 
 	const handleReplaceProducts = (next: ProductItemData[]) => {

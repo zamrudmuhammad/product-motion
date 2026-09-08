@@ -4,6 +4,17 @@ Read this before adding, moving, or restructuring anything in this folder.
 This file is the source of truth across agent sessions — do not rely on
 chat history or memory to know these decisions, they live here.
 
+> **Scope note for other agents**: this file covers `templates-engine/`
+> ONLY — the visual/rendering engine (canvas-engine, canvas-elements,
+> catalog templates, the pure `timeline/` time-math module, styling,
+> layout data). Gotchas about the timeline *UI* (`editor/timeline/*.tsx`,
+> `useTimelinePanel.ts`) or top-level editor state (`useEditorState.ts`) —
+> a sibling folder, NOT inside `templates-engine/` — live in the root
+> [`apps/web/AGENTS.md`](../../../../../../../AGENTS.md) under "Studio
+> timeline & editor-state gotchas" instead. If you're about to add a
+> gotcha here, check first whether the code it describes is actually
+> inside `templates-engine/` — if not, it belongs in `AGENTS.md`.
+
 ## Mental model
 A template = one visual composition (product-card layout + animation).
 Everything else (drag, zones, timing, styling, data) is shared
@@ -96,7 +107,42 @@ user feedback, so treat them as rules, not suggestions.
     the actual JSX position — never precompute a context-derived value in a
     parent and pass it down across a provider boundary the parent itself
     introduces.
-12. **Before renaming, removing, or "consolidating away" any function
+12. **Every canvas text renderer must use `whitespace-pre-line`, or a
+    user's line breaks silently vanish.** `CanvasItemFrame.tsx`'s inline
+    editor is a real `<textarea>` — Enter inserts a literal `\n` into
+    `customTitleText`/`ctaText`/`customBrandText`/a custom text node's
+    `text`. Every place that RENDERS one of those strings
+    (`MediaZoneItem.tsx`, `ProductCardShell.tsx`'s `CardTitle`,
+    `CustomTextNode.tsx`, `CtaChip.tsx`, `BrandMark.tsx`) must render with
+    `whitespace-pre-line` (not `whitespace-normal`/the browser default,
+    both of which COLLAPSE `\n` into a space with no visible error — the
+    text just silently loses its line breaks). If you add a new renderer
+    for one of these fields (or a new field that reuses
+    `readEditableText`/`writeEditableText` in `CanvasItemFrame.tsx`), match
+    this or multi-line input will look broken with no obvious cause.
+    Same fields are ALSO editable from `LayoutOrganizer.tsx`'s
+    `LayoutRowEditor` (the Layers/Timeline panel's inline row editor) — a
+    completely separate `<input>`/`<textarea>` from `CanvasItemFrame.tsx`'s,
+    reading/writing the same layout fields. Its `multiline` prop must stay
+    OFF wherever the row's height is load-bearing (`TimelineZoneList.tsx`
+    hard-codes `rowH` for `timeline-constants.ts`'s panel-height math) and
+    can only be ON where the row can grow freely (`LayerRow.tsx`'s Layers
+    panel, whose drag-reorder already measures each row's live
+    `getBoundingClientRect()` instead of assuming a fixed height). Either
+    variant's `<input>`/`<textarea>` MUST `stopPropagation()` on its own
+    `onKeyDown` — the row `<div>` above it has its own `onKeyDown` for
+    keyboard row-selection (Enter/Space), and without stopping propagation
+    first, that outer handler's `preventDefault()` on Space silently blocks
+    typing a space into the field, and on Enter blocks the newline from
+    ever being inserted. `canvas-engine/CanvasItem.tsx`'s hit-target wrapper
+    (`role="button"`, directly wrapping `CanvasItemFrame`) has the EXACT
+    same Enter/Space-preventDefault pattern for keyboard selection on the
+    canvas — `CanvasItemFrame.tsx`'s own textarea `onKeyDown` must
+    `stopPropagation()` too, for the identical reason. Any FUTURE
+    `role="button"` wrapper added around an editable text field needs the
+    same check: does it own an Enter/Space keydown handler, and does the
+    field inside it stop propagation before that handler ever sees the key.
+13. **Before renaming, removing, or "consolidating away" any function
     exported from `index.ts`, grep the WHOLE repo for its name — not just
     inside this folder.** The barrel-export contract (see Folder map below)
     means external consumers are invisible if you only look at internal
@@ -111,31 +157,33 @@ user feedback, so treat them as rules, not suggestions.
      render). `tsc` would have caught a deletion as a broken import, but
      only after the fact — grep first so a repo-wide consumer check happens
      before you touch the export, not as damage control after.
-13. **A `pointer-events-none` overlay wrapper silently kills every child
-    that doesn't re-enable it — including drag.** Floating/overlay layers
-    (timeline floating product track, playhead line) are `pointer-events-none`
-    so seek/scrub passes through — but any new interactive child rendered
-    inside such a wrapper is dead on arrival: no click, no drag, no error,
-    and the code looks perfectly correct on read. Real bug: the
-    `TimelineProductList` reorder strip rendered inside the floating track
-    overlay and "couldn't be dragged at all" — the fix was one class
-    (`pointer-events-auto` on the list root). Whenever you add an
-    interactive element inside an overlay, assert its pointer-events chain
-    back to the root; a dead control inside a `pointer-events-none`
-    ancestor is a review red flag.
-14. **Reorder-slot math must run against the order WITHOUT the dragged
-    item (insert-before semantics) — never index into the full order while
-    skipping it.** Finding "the first card whose midpoint is past the
-    pointer" in the full list and skipping the dragged entry shifts every
-    index after the dragged slot by one: a pointer left of the dragged slot
-    resolves to the card AFTER it, so the item moves the WRONG way, the
-    next event flips it back, and the list oscillates every frame (reads as
-    violent shaking, not as a logic bug). Real bug: timeline product
-    reorder shook until the computation was rewritten as filter-out-then-
-    insert (`without = order minus dragged` → `insertAt` → compare-or-commit).
-    Hysteresis, animation-canceling, and width-locking are legitimate guards
-    on top — but they treat symptoms; if a reorder shakes, re-derive the
-    slot math first.
+14. **"Never render outside the canvas" is already guaranteed ONE place,
+    generically, for every item type/zone/template — `CanvasPreview.tsx`'s
+    fixed-size `overflow-hidden` box (`width`/`height` set to
+    `base.width`/`base.height`, wrapping `TemplateRenderer`). Do not
+    re-solve this per-item or per-zone.** Real user report: a
+    `clipart_badge` set to a huge `fontSize` grew tall enough to visually
+    overlap the header zone — read at first as "escaped the canvas," but
+    it never actually painted past that outer box (the screenshot showed
+    it cleanly clipped at the canvas edge, not floating beyond it). Two
+    rejected fixes, both wrong-scoped: (a) capping `fontSize` per item type
+    in `resolveCopyStyle` — user wants full size freedom; (b) adding a
+    SECOND, narrower `overflow-hidden` boundary around the card's photo
+    overlay in `ProductCardShell.tsx` (`inset-2` instead of unbound
+    `inset-x-2 top-2`) — this reduced legitimate in-canvas overlap, which
+    the user explicitly said is fine ("tumpang tindih di dalam canvas itu
+    wajar"). Verdict: overlap BETWEEN items inside the canvas is an
+    accepted trade-off of size freedom; only escaping the canvas's own
+    physical box is disallowed, and that's already covered generically —
+    don't add another containment boundary unless a NEW, different
+    mechanism is found that actually bypasses `CanvasPreview.tsx`'s box
+    (transform-based escape, a portal, etc.) — verify that before assuming
+    a per-zone/per-item fix is needed.
+Gotchas about the timeline UI, editor state, and the reset menu
+(previously numbered #13-15 here) moved to the root `apps/web/AGENTS.md`
+under "Studio timeline & editor-state gotchas" — that code lives in
+`editor/timeline/*.tsx` and `useEditorState.ts`, siblings of this folder,
+not inside it. See the scope note at the top of this file.
 
 ## Folder map (why each bucket exists)
 
@@ -207,7 +255,15 @@ user feedback, so treat them as rules, not suggestions.
    chrome's `children` (plus `cardZoneClassName` if its vertical
    padding differs from the default py-2). Only bypass the chrome if a
    template genuinely has no header/footer card layout at all.
-4. `registry.ts` — add one entry with `lazy(() => import(...))`.
+4. `registry.ts` — add one entry with `lazy(() => import(...))`, AND a
+   `defaultSlots` object matching your template's own `DEFAULT_LAYOUT.slots`
+   exactly (hand-kept in sync — `registry.ts` can't import the template
+   file itself without breaking the `lazy()` code split). This is what
+   `handleSelectTemplate` (`useEditorState.ts`) uses to reset built-in item
+   zones when the user switches INTO your template — skip it and your
+   template inherits whatever zone the previously-active template left
+   built-in items in. See the root AGENTS.md "Studio timeline &
+   editor-state gotchas" #3.
 5. New category only: add the value to `TemplateCategory` in `types.ts`
    first, matching the `catalog/` subfolder name exactly.
 6. New MULTI-CARD template (renders more than one `[data-canvas-center]`

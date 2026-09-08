@@ -6,6 +6,17 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Pin the rem base to 16px regardless of the browser's own
+     Font size setting (chrome://settings/fonts). Without this, every
+     rem-based Tailwind utility (p-*, gap-*, size-*, text-sm, ...) scales
+     with that per-browser preference while px-locked values (arbitrary
+     text-[Npx], inline styles) don't — so the same UI renders at a
+     different internal proportion per browser/profile even though the
+     code never changed. */
+  font-size: 16px;
+}
+
 html,
 body,
 #app {

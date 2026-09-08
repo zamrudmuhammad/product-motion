@@ -25,7 +25,7 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
 	brandMarkMode: "text",
-	cardPreset: "full_image",
+	cardPreset: "full_gap",
 };
 
 export function ShuffleOneTemplate({

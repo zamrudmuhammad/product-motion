@@ -32,7 +32,9 @@ export function BrandMark({
 						className="h-6 w-auto max-w-[5.5rem] object-contain"
 					/>
 				) : (
-					<span style={css}>{label}</span>
+					<span className="whitespace-pre-line" style={css}>
+						{label}
+					</span>
 				)}
 			</span>
 		);
@@ -48,14 +50,19 @@ export function BrandMark({
 	}
 	if (size === "header") {
 		return (
-			<span className="inline-block rounded bg-white px-2 py-0.5" style={css}>
+			<span
+				className="inline-block whitespace-pre-line rounded bg-white px-2 py-0.5"
+				style={css}
+			>
 				{label}
 			</span>
 		);
 	}
 	return (
 		<div className="inline-flex items-center rounded-full border border-white/15 bg-white/10 px-4 py-1.5 shadow-sm backdrop-blur-xs">
-			<span style={cssAdapted}>{label}</span>
+			<span className="whitespace-pre-line" style={cssAdapted}>
+				{label}
+			</span>
 		</div>
 	);
 }

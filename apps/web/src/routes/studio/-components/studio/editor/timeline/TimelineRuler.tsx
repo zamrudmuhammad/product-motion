@@ -3,7 +3,8 @@ export function TimelineRuler({ durationSec }: { durationSec: number }) {
 	if (totalSeconds <= 0) return null;
 
 	const majorStep = totalSeconds <= 15 ? 1 : totalSeconds <= 30 ? 2 : 5;
-	const minorSubdivisions = totalSeconds <= 15 ? 4 : totalSeconds <= 30 ? 2 : 1;
+	const minorSubdivisions =
+		totalSeconds <= 15 ? 13 : totalSeconds <= 30 ? 6 : 2;
 	const minorStep = 1 / minorSubdivisions;
 
 	const markers: { time: number; type: "major" | "minor" }[] = [];
@@ -33,25 +34,42 @@ export function TimelineRuler({ durationSec }: { durationSec: number }) {
 
 	markers.sort((a, b) => a.time - b.time);
 
+	// Minor ticks within this many percentage points of a major label are
+	// dropped so the label stays legible instead of crowded by tick marks.
+	const MAJOR_CLEARANCE_PERCENT = 0.6;
+	const majorPercents = markers
+		.filter((m) => m.type === "major")
+		.map((m) => (m.time / durationSec) * 100);
+
 	return (
 		<div className="pointer-events-none absolute inset-0 overflow-hidden">
-			{markers.map((m) => (
-				<div
-					key={`${m.type}-${m.time}`}
-					className="absolute top-0 -translate-x-1/2 flex h-full items-center leading-none"
-					style={{ left: `${(m.time / durationSec) * 100}%` }}
-				>
+			{markers.map((m) => {
+				const percent = (m.time / durationSec) * 100;
+				if (m.type === "major") {
+					return (
+						<div
+							key={`major-${m.time}`}
+							className="absolute top-0 -translate-x-1/2 flex h-full items-center leading-none"
+							style={{ left: `${percent}%` }}
+						>
+							<span className="translate-y-[0.5px] text-[9px] font-medium tabular-nums text-muted-foreground/80">
+								{m.time}s
+							</span>
+						</div>
+					);
+				}
+				const nearMajor = majorPercents.some(
+					(mp) => Math.abs(mp - percent) < MAJOR_CLEARANCE_PERCENT,
+				);
+				if (nearMajor) return null;
+				return (
 					<span
-						className={`text-[9px] font-medium tabular-nums ${
-							m.type === "major"
-								? "translate-y-[0.5px] text-muted-foreground/80"
-								: "text-muted-foreground/40"
-						}`}
-					>
-						{m.type === "major" ? `${m.time}s` : "\u2022"}
-					</span>
-				</div>
-			))}
+						key={`minor-${m.time}`}
+						className="-translate-x-1/2 -translate-y-1/2 absolute top-1/2 h-1.5 w-px bg-muted-foreground/45"
+						style={{ left: `${percent}%` }}
+					/>
+				);
+			})}
 		</div>
 	);
 }

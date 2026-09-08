@@ -64,7 +64,11 @@ export function getTimelineDefaultHeight(
 		LAYOUT_ZONES.reduce(
 			(sum: number, zone: { id: CanvasZone; label: string }) =>
 				sum +
-				Math.max(itemsInZone(layoutConfig, zone.id).length * rowH, zoneLabelH),
+				Math.max(
+					itemsInZone(layoutConfig, zone.id).filter((item) => !item.unplaced)
+						.length * rowH,
+					zoneLabelH,
+				),
 			0,
 		) + Math.max(0, lastIndex * zoneGap + lastZoneExtra);
 	return clampTimelineHeight(topH + productTrackH + zonesH + 8);
