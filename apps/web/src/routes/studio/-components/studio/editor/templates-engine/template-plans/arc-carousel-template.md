@@ -54,7 +54,7 @@ Engine sudah dimigrasi ke folder nested per-concern (`timeline/`, `styling/`, `l
 ```
 catalog/
   cards/
-    ArcCarouselTemplate.tsx   # single file dulu, ikut aturan di TEMPLATE_ENGINE.md
+    ArcCarouselCardPack.tsx   # single file dulu, ikut aturan di TEMPLATE_ENGINE.md
 ```
 
 Kalau nanti arc-math logic-nya jadi besar (>~300 baris), baru dipecah ke sub-folder
@@ -64,7 +64,7 @@ Kalau nanti arc-math logic-nya jadi besar (>~300 baris), baru dipecah ke sub-fol
 ## Touchpoint registrasi
 3 file disentuh saat implementasi (2 seperti biasa + 1 karena kategori baru):
 1. `types.ts` — ✅ sudah ditambah `"cards"` ke union `TemplateCategory`.
-2. `catalog/cards/ArcCarouselTemplate.tsx` — komponen baru.
+2. `catalog/cards/ArcCarouselCardPack.tsx` — komponen baru.
 3. `registry.ts` — tambah 1 entry:
 ```ts
 "arc-carousel": {
@@ -75,7 +75,7 @@ Kalau nanti arc-math logic-nya jadi besar (>~300 baris), baru dipecah ke sub-fol
   description: "Cards arranged in a curved arc, rotating carousel transition",
   aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
   tags: ["arc", "carousel", "cards"],
-  Component: lazy(() => import("./catalog/cards/ArcCarouselTemplate")),
+  Component: lazy(() => import("./catalog/cards/ArcCarouselCardPack")),
 },
 ```
 
@@ -90,7 +90,7 @@ Kalau nanti arc-math logic-nya jadi besar (>~300 baris), baru dipecah ke sub-fol
 - **Mood warna default**: putih bersih (background solid/light), sesuai referensi gambar 1
   (di studio tetap mengikuti setting background user, default hitam).
 
-## Implementasi final (arc-math terkini — sumber kebenaran ada di `ArcCarouselTemplate.tsx`)
+## Implementasi final (arc-math terkini — sumber kebenaran ada di `ArcCarouselCardPack.tsx`)
 Transform tiap kartu: `translate(-50%, -50%) translate(xPx, yPx) rotate(θ) scale(distanceScale)`
 dengan:
 - `θ = diff * spreadRad`

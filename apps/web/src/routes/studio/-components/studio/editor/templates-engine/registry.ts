@@ -38,8 +38,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		description: "Cards arranged in a curved arc, rotating carousel transition",
 		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
 		tags: ["arc", "carousel", "cards"],
-		Component: lazy(() => import("./catalog/cards/ArcCarouselTemplate")),
-		// Keep in sync with ArcCarouselTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		Component: lazy(() => import("./catalog/cards/ArcCarouselCardPack")),
+		// Keep in sync with ArcCarouselCardPack.tsx's own DEFAULT_LAYOUT.slots.
 		defaultSlots: {
 			title: "header",
 			logo: "footer",
@@ -47,7 +47,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			clipart_badge: "product_card",
 			cta: "product_card",
 		},
-		// Keep in sync with ArcCarouselTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		// Keep in sync with ArcCarouselCardPack.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",

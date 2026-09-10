@@ -148,7 +148,7 @@ function arcGeometryFor(aspectRatio: AspectRatioType): ArcLayout {
 	}
 }
 
-export function ArcCarouselTemplate({
+export function ArcCarouselCardPack({
 	aspectRatio,
 	products = DEFAULT_PRODUCTS,
 	layoutConfig = DEFAULT_LAYOUT,
@@ -296,4 +296,4 @@ export function ArcCarouselTemplate({
 	);
 }
 
-export default ArcCarouselTemplate;
+export default ArcCarouselCardPack;
