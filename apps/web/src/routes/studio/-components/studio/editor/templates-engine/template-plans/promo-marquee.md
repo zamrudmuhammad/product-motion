@@ -1,6 +1,6 @@
 # Template Plan — Promo Marquee
 
-Status: SHIPPED — implemented in `catalog/ecommerce/PromoMarqueeTemplate.tsx`,
+Status: SHIPPED — implemented in `catalog/ecommerce/PromoMarqueeCardPack.tsx`,
 registered in `registry.ts` (id `promo-marquee`). The template-switch
 slot-safety fix (see "Cross-cutting fix" section) landed in
 `layout-items.ts` (`applyTemplateDefaultSlots`) and `useEditorState.ts`
@@ -51,7 +51,7 @@ we put inside the zone, not by a new layout primitive.
 - **`footer` zone** (~10–15%, smallest): brand mark / CTA, same as every
   other template's footer usage today (`brand_mark`, `cta`).
 
-These proportions are **constants inside `PromoMarqueeTemplate.tsx`**
+These proportions are **constants inside `PromoMarqueeCardPack.tsx`**
 (padding/font-size choices), documented here per the "per-template geometry
 tuning lives in the template plan" rule — not a new shared engine feature.
 If a second template later needs the same "give me an explicit zone

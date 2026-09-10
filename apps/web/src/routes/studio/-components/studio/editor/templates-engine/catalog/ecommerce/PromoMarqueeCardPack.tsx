@@ -90,7 +90,7 @@ const SLOT_STEP_PCT = 32;
 const CENTER_SCALE = 1.18;
 const SIDE_SCALE = 0.92;
 
-export function PromoMarqueeTemplate({
+export function PromoMarqueeCardPack({
 	products = DEFAULT_PRODUCTS,
 	layoutConfig = DEFAULT_LAYOUT,
 	currentTimeSec = 0,
@@ -248,4 +248,4 @@ export function PromoMarqueeTemplate({
 	);
 }
 
-export default PromoMarqueeTemplate;
+export default PromoMarqueeCardPack;

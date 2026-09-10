@@ -199,14 +199,14 @@ user feedback, so treat them as rules, not suggestions.
     `ShuffleOneCardPack`'s `h-[360px]` were both guessed and both wrong by
     ~50-80px). If your fan stage's cards are NOT `ProductCardShell`
     instances and so don't carry `data-canvas-center` (e.g.
-    `PromoMarqueeTemplate`'s plain-`<img>` belt — deliberately has no
+    `PromoMarqueeCardPack`'s plain-`<img>` belt — deliberately has no
     copy items placed in it, see that file's own zone-emptiness comment),
     don't force the attribute onto them just to reuse the hook (it would
     also make hit-testing's `[data-canvas-center]` queries pick up a
     non-card element elsewhere in the tree) — instead measure your own
     "is this the centered one" element with a plain ref + `ResizeObserver`
     reading `offsetHeight`, same reasoning, just inlined (see
-    `PromoMarqueeTemplate.tsx`'s `centerBeltRef`).
+    `PromoMarqueeCardPack.tsx`'s `centerBeltRef`).
 16. **The `product_card` zone's own wrapper div must carry an explicit
     `z-0`, and `header`/`footer`'s wrapper divs an explicit `z-10`
     (`TemplateCardChrome.tsx`) — do not remove these.** A flex ITEM with

@@ -97,8 +97,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			"Big discount headline up top, looping horizontal photo belt below",
 		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
 		tags: ["promo", "discount", "marquee"],
-		Component: lazy(() => import("./catalog/ecommerce/PromoMarqueeTemplate")),
-		// Keep in sync with PromoMarqueeTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		Component: lazy(() => import("./catalog/ecommerce/PromoMarqueeCardPack")),
+		// Keep in sync with PromoMarqueeCardPack.tsx's own DEFAULT_LAYOUT.slots.
 		defaultSlots: {
 			title: "header",
 			product_info: "header",
@@ -106,7 +106,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			cta: "footer",
 			clipart_badge: "footer",
 		},
-		// Keep in sync with PromoMarqueeTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		// Keep in sync with PromoMarqueeCardPack.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",
