@@ -86,7 +86,7 @@ const THUMB_MAX = 5;
  * active progress advances, the outgoing photo exits right and the next
  * one enters from the left. Off-window slides are culled.
  */
-export function FilmstripTemplate({
+export function FilmstripCardPack({
 	products = DEFAULT_PRODUCTS,
 	layoutConfig = DEFAULT_LAYOUT,
 	currentTimeSec = 0,
@@ -254,4 +254,4 @@ export function FilmstripTemplate({
 	);
 }
 
-export default FilmstripTemplate;
+export default FilmstripCardPack;

@@ -66,8 +66,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			"Single hero card, product photos slide across the frame, next-up thumbnail rail",
 		aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
 		tags: ["slide", "hero", "cards"],
-		Component: lazy(() => import("./catalog/cards/FilmstripTemplate")),
-		// Keep in sync with FilmstripTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		Component: lazy(() => import("./catalog/cards/FilmstripCardPack")),
+		// Keep in sync with FilmstripCardPack.tsx's own DEFAULT_LAYOUT.slots.
 		defaultSlots: {
 			title: "header",
 			logo: "footer",
@@ -75,7 +75,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			clipart_badge: "product_card",
 			cta: "product_card",
 		},
-		// Keep in sync with FilmstripTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		// Keep in sync with FilmstripCardPack.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",

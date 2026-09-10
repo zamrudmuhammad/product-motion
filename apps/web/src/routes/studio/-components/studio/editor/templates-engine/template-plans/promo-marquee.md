@@ -66,13 +66,13 @@ its motion from per-product hold/transition seconds, never a raw
 elapsed-time marquee speed constant. To stay consistent with that contract
 (and with how the Timeline UI/duration controls already reason about "how
 long is each product shown"), the belt reuses the exact same primitives
-`FilmstripTemplate.tsx` already uses for its continuous slide:
+`FilmstripCardPack.tsx` already uses for its continuous slide:
 
 1. `productSlotAt(activeProducts, durationSec, currentTimeSec, overrides)` →
    `{ index, phase, localT }` per frame (same call every template makes).
 2. `smoothProgress = (index + (phase === "xfade" ? easing(localT) : 0)) % total`
    — a continuous float across the whole product sequence, exactly like
-   Filmstrip's `smoothProgress` (`FilmstripTemplate.tsx` current pattern).
+   Filmstrip's `smoothProgress` (`FilmstripCardPack.tsx` current pattern).
 3. Render **N product cards side by side** (unlike Filmstrip's single hero
    photo) with `transform: translateX(${(smoothProgress - cardIdx) * stepPct}%)`
    per card — this is Shuffle One's "every card always mounted, position

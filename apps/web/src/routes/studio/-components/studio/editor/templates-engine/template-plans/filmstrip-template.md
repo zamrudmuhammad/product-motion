@@ -85,12 +85,12 @@ Carousel) — tidak ada kategori baru.
 ```
 catalog/
   cards/
-    FilmstripTemplate.tsx   # single file, <300 baris
+    FilmstripCardPack.tsx   # single file, <300 baris
 ```
 
 ## Touchpoint registrasi (3 file, tanpa kategori baru)
 1. `canvas-elements/ProductCardShell.tsx` — tambah prop opsional `renderPhoto`.
-2. `catalog/cards/FilmstripTemplate.tsx` — komponen baru.
+2. `catalog/cards/FilmstripCardPack.tsx` — komponen baru.
 3. `registry.ts` — tambah 1 entry:
 ```ts
 "filmstrip": {
@@ -101,7 +101,7 @@ catalog/
   description: "Single hero card, product photos slide across the frame, next-up thumbnail rail",
   aspectRatios: ["9:16", "1:1", "4:5", "16:9", "21:9"],
   tags: ["slide", "hero", "cards"],
-  Component: lazy(() => import("./catalog/cards/FilmstripTemplate")),
+  Component: lazy(() => import("./catalog/cards/FilmstripCardPack")),
 },
 ```
 
