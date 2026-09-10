@@ -29,18 +29,22 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 		title: "header",
 		product_info: "header",
 		logo: "footer",
-		cta: "footer",
+		cta: "header",
 		clipart_badge: "footer",
 	},
 	clipartBadge: "none",
 	// One field for the whole hero block (template-plans/promo-marquee.md
 	// decision 1) — no forced line break, so the default reads as a single
 	// wrapping headline rather than assuming two distinct sizes.
-	customTitleText: "CLEARANCE SALE — UP TO 15% OFF",
+	customTitleText: "50%\nOFF",
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
 	brandMarkMode: "text",
 	cardPreset: "full_gap",
+	// Promo Marquee's photo belt benefits from a larger footprint and a
+	// slightly lower anchor, leaving more breathing room beneath the hero
+	// headline while keeping the belt centered on the canvas.
+	cardRect: { xPct: 15, yPct: 64, widthPct: 70, heightPct: 30 },
 	// "spread" (not the compact default) pins header to the top and footer
 	// to the bottom instead of centering all three zones as one stack — the
 	// simplest existing knob that lets the header claim real vertical room
@@ -52,10 +56,10 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 		// default (48/700/none) — a per-template STYLE default, not a new
 		// font family (template-plans/promo-marquee.md decision 1).
 		title: {
-			fontSize: 34,
+			fontSize: 96,
 			fontWeight: 800,
+			lineHeight: 1,
 			textCase: "uppercase",
-			lineHeight: 1.05,
 		},
 		// product_headline is the placement id for the `product_info` node
 		// (see placementStyleId in grid-pack.ts). Centered under the headline,
@@ -78,14 +82,15 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
  *  off the centered card's own aspect-ratio-driven size (see
  *  `centerBeltRef` below); this constant only covers the first paint
  *  before that measurement lands. */
-const BELT_HEIGHT_PX = 200;
-const CARD_WIDTH_PCT = 28;
+const BELT_HEIGHT_PX = 240;
+const CARD_WIDTH_PCT = 32;
 /** Horizontal distance between adjacent slot centers, in % of belt width —
- *  leaves the 3 slots fully inside the belt (edge slot spans 2%–30% /
- *  70%–98%) with a small 4% gap between adjacent card edges. */
-const SLOT_STEP_PCT = 32;
-const CENTER_SCALE = 1.18;
-const SIDE_SCALE = 0.92;
+ *  deliberately leaves a generous gap between the three cards. */
+const SLOT_STEP_PCT = 40;
+// Keep all three cards at the same visual size; the center card is no longer
+// enlarged relative to the side cards.
+const CENTER_SCALE = 1;
+const SIDE_SCALE = 1;
 
 export function PromoMarqueeCardPack({
 	products = DEFAULT_PRODUCTS,
@@ -100,7 +105,28 @@ export function PromoMarqueeCardPack({
 	const activeProducts =
 		products && products.length > 0 ? products : DEFAULT_PRODUCTS;
 	const total = activeProducts.length;
-	const committed = layoutConfig ?? DEFAULT_LAYOUT;
+	// Apply Promo Marquee's designed card position when older/saved layouts do
+	// not carry a template-specific cardRect yet.
+	const savedCardRect = layoutConfig?.cardRect;
+	const promoCardRect =
+		!savedCardRect || savedCardRect.yPct === 38
+			? DEFAULT_LAYOUT.cardRect
+			: savedCardRect;
+	const committed = {
+		...DEFAULT_LAYOUT,
+		...(layoutConfig ?? {}),
+		// Full Reset clears copyStyles; re-apply Promo Marquee's own headline
+		// defaults so it does not fall back to the global 48px style.
+		copyStyles: {
+			...DEFAULT_LAYOUT.copyStyles,
+			...(layoutConfig?.copyStyles ?? {}),
+			title: {
+				...DEFAULT_LAYOUT.copyStyles?.title,
+				...(layoutConfig?.copyStyles?.title ?? {}),
+			},
+		},
+		cardRect: promoCardRect,
+	};
 	const canvas = useCanvasLayoutDrag(committed, onUpdateLayout, onSelect);
 	const layout = canvas.liveLayout ?? committed;
 
@@ -118,7 +144,13 @@ export function PromoMarqueeCardPack({
 	// already uses for its stack, just projected onto one axis.
 	const smoothProgress = (currentStep + stepOffset) % total;
 
-	const titleText = layoutConfig?.customTitleText || "Headline";
+	const savedTitleText = layoutConfig?.customTitleText?.trim();
+	const titleText =
+		!savedTitleText ||
+		savedTitleText === "Headline" ||
+		savedTitleText === "CLEARANCE SALE — UP TO 15% OFF"
+			? (DEFAULT_LAYOUT.customTitleText ?? "50%\nOFF")
+			: (layoutConfig?.customTitleText ?? "Headline");
 	const brandText = layoutConfig?.customBrandText || "COMPLEX";
 	const ctaText = layoutConfig?.ctaText ?? "Shop Now";
 	const brandLogoImage = layoutConfig?.brandLogoImage;

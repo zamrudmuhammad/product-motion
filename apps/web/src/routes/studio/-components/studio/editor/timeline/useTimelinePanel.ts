@@ -23,6 +23,7 @@ import {
 	addLayoutNode,
 	cardTopCountAfterMove,
 	clearXfadeSec,
+	defaultFreeRectFor,
 	defaultLayoutPlacement,
 	defaultStyleConfig,
 	defaultTextContent,
@@ -31,11 +32,13 @@ import {
 	moveHoldBoundary,
 	moveLayoutItem,
 	removeLayoutNode,
+	resolveNodes,
 	setXfadeSec,
 	timelineTrack,
 	toggleLayoutItemHidden,
 	zoneIndexFromRowInsert,
 } from "../templates-engine";
+import { TEMPLATE_REGISTRY } from "../templates-engine/registry";
 import {
 	clampTimelineHeight,
 	getTimelineDefaultHeight,
@@ -50,6 +53,7 @@ export interface UseTimelinePanelProps {
 	currentTimeSec: number;
 	durationSec: number;
 	layoutConfig: TemplateElementLayout;
+	activeTemplateId?: string;
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 	products: ProductItemData[];
 	onReplaceProducts: (products: ProductItemData[]) => void;
@@ -62,6 +66,7 @@ export function useTimelinePanel({
 	currentTimeSec,
 	durationSec,
 	layoutConfig,
+	activeTemplateId,
 	onUpdateLayout,
 	products,
 	onReplaceProducts,
@@ -556,7 +561,36 @@ export function useTimelinePanel({
 
 	const handleResetLayout = () => {
 		flipFirstRef.current = snapshotLayoutRows(frameRef.current);
-		onUpdateLayout(defaultLayoutPlacement());
+		const templateDefaults = activeTemplateId
+			? TEMPLATE_REGISTRY[activeTemplateId]?.defaultLook
+			: undefined;
+		const templateMeta = activeTemplateId
+			? TEMPLATE_REGISTRY[activeTemplateId]
+			: undefined;
+		const placement = defaultLayoutPlacement();
+		const nodes = templateMeta?.defaultSlots
+			? resolveNodes({ ...layoutConfig, ...placement }).map((node) => ({
+					...node,
+					zone:
+						templateMeta.defaultSlots?.[
+							node.id as keyof typeof templateMeta.defaultSlots
+						] ?? node.zone,
+					rect:
+						node.rect ??
+						defaultFreeRectFor(
+							templateMeta.defaultSlots?.[
+								node.id as keyof typeof templateMeta.defaultSlots
+							] ?? node.zone,
+							node.id,
+						),
+				}))
+			: (placement.nodes ?? []);
+		onUpdateLayout({
+			...placement,
+			...templateDefaults,
+			nodes,
+			slots: Object.fromEntries(nodes.map((node) => [node.id, node.zone])),
+		});
 	};
 
 	// Canvas background/shader is deliberately untouched — see AGENTS.md

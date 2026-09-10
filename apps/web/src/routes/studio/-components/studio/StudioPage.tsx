@@ -130,6 +130,7 @@ export function StudioPage() {
 						}`}
 					>
 						<TimelinePanel
+							activeTemplateId={editor.activeTemplateId}
 							onOpenLayers={() => {
 								setRightTab("properties");
 								setLayersOpen(true);

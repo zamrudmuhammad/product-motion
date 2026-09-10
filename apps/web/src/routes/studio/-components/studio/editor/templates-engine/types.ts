@@ -362,6 +362,12 @@ export interface TemplateMetadata {
 	 */
 	defaultLook?: Pick<
 		TemplateElementLayout,
-		"copyStyles" | "cardPreset" | "zoneSpacing" | "zoneScale" | "clipartBadge"
+		| "copyStyles"
+		| "cardPreset"
+		| "zoneSpacing"
+		| "zoneScale"
+		| "clipartBadge"
+		| "cardRect"
+		| "customTitleText"
 	>;
 }

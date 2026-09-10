@@ -24,6 +24,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",
+			cardRect: { xPct: 19, yPct: 32, widthPct: 62, heightPct: 56 },
 			zoneSpacing: undefined,
 			zoneScale: undefined,
 			copyStyles: undefined,
@@ -51,6 +52,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",
+			cardRect: { xPct: 19, yPct: 32, widthPct: 62, heightPct: 56 },
 			zoneSpacing: undefined,
 			zoneScale: undefined,
 			copyStyles: undefined,
@@ -79,6 +81,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",
+			cardRect: { xPct: 19, yPct: 32, widthPct: 62, heightPct: 56 },
 			zoneSpacing: undefined,
 			zoneScale: undefined,
 			copyStyles: {
@@ -103,21 +106,23 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			title: "header",
 			product_info: "header",
 			logo: "footer",
-			cta: "footer",
+			cta: "header",
 			clipart_badge: "footer",
 		},
 		// Keep in sync with PromoMarqueeCardPack.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",
+			cardRect: { xPct: 15, yPct: 64, widthPct: 70, heightPct: 30 },
+			customTitleText: "50%\nOFF",
 			zoneSpacing: "spread",
 			zoneScale: undefined,
 			copyStyles: {
 				title: {
-					fontSize: 34,
+					fontSize: 96,
 					fontWeight: 800,
+					lineHeight: 1,
 					textCase: "uppercase",
-					lineHeight: 1.05,
 				},
 				product_headline: {
 					align: "center",

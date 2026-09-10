@@ -62,9 +62,20 @@ function parseZone(
  * directly on top of each other (real user report: badge pill overlapping
  * the headline text after Reset).
  */
-function defaultFreeRectFor(zone: CanvasZone): FreeRect | undefined {
-	if (zone === "header") return { xPct: 8, yPct: 11, widthPct: 84 };
-	if (zone === "footer") return { xPct: 32, yPct: 3, widthPct: 36 };
+export function defaultFreeRectFor(
+	zone: CanvasZone,
+	itemId?: LayoutItemId,
+): FreeRect | undefined {
+	if (zone === "header") {
+		if (itemId === "product_info") return { xPct: 8, yPct: 24, widthPct: 84 };
+		if (itemId === "cta") return { xPct: 32, yPct: 35, widthPct: 36 };
+		return { xPct: 8, yPct: 11, widthPct: 84 };
+	}
+	// Keep the brand/logo below the default card pack on the main canvas.
+	// The card starts around 32% and occupies roughly the middle half of the
+	// canvas, so placing the footer at 84% leaves a clear visual separation
+	// while keeping the logo inside the canvas bounds.
+	if (zone === "footer") return { xPct: 32, yPct: 84, widthPct: 36 };
 	return undefined;
 }
 
@@ -73,7 +84,7 @@ function defaultNodes(): LayoutNode[] {
 		id: item.id,
 		kind: item.kind,
 		zone: item.zone,
-		rect: defaultFreeRectFor(item.zone),
+		rect: defaultFreeRectFor(item.zone, item.id),
 	}));
 }
 
@@ -141,13 +152,15 @@ export function resolveNodes(layout: TemplateElementLayout): LayoutNode[] {
 	return order.map((id) => {
 		const spec = LAYOUT_ITEM_BY_ID[id as BuiltinLayoutId];
 		const raw = layout.slots?.[id];
+		const zone = parseZone(
+			(raw as string) === "hidden" ? spec?.zone : raw,
+			spec?.zone ?? "product_card",
+		);
 		return {
 			id,
 			kind: (spec?.kind ?? id) as LayoutNodeKind,
-			zone: parseZone(
-				(raw as string) === "hidden" ? spec?.zone : raw,
-				spec?.zone ?? "product_card",
-			),
+			zone,
+			rect: defaultFreeRectFor(zone, id),
 			hidden: (raw as string) === "hidden" || undefined,
 		};
 	});

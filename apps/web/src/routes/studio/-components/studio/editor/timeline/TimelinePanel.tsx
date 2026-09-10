@@ -27,6 +27,7 @@ export interface TimelinePanelProps {
 	onDurationChange: (durationSec: number) => void;
 	onSeek: (timeSec: number) => void;
 	layoutConfig: TemplateElementLayout;
+	activeTemplateId?: string;
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void;
 	products: ProductItemData[];
 	onUpdateProduct: (id: string, patch: Partial<ProductItemData>) => void;
@@ -46,6 +47,7 @@ export function TimelinePanel({
 	onDurationChange,
 	onSeek,
 	layoutConfig,
+	activeTemplateId,
 	onUpdateLayout,
 	products,
 	onUpdateProduct,
@@ -71,6 +73,7 @@ export function TimelinePanel({
 		currentTimeSec,
 		durationSec,
 		layoutConfig,
+		activeTemplateId,
 		onUpdateLayout,
 		products,
 		onReplaceProducts,
