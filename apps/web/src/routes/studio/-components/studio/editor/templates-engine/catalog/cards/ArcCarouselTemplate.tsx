@@ -49,7 +49,7 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
  * exactly `cardWidth + gap` apart (real visible gap, never overlap).
  * Size variation across arc positions comes from `scale()` in the
  * transform (paint-time, keeps ProductCardShell's internal layout
- * intact), exactly like ShuffleOneTemplate — never from changing the
+ * intact), exactly like ShuffleOneCardPack — never from changing the
  * box's own width.
  */
 interface ArcLayout {

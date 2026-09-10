@@ -35,7 +35,7 @@ const DEFAULT_LAYOUT: TemplateElementLayout = {
 	cardPreset: "full_gap",
 };
 
-export function ShuffleOneTemplate({
+export function ShuffleOneCardPack({
 	products = DEFAULT_PRODUCTS,
 	layoutConfig = DEFAULT_LAYOUT,
 	currentTimeSec = 0,
@@ -188,4 +188,4 @@ export function ShuffleOneTemplate({
 	);
 }
 
-export default ShuffleOneTemplate;
+export default ShuffleOneCardPack;

@@ -196,7 +196,7 @@ user feedback, so treat them as rules, not suggestions.
     size changes and nothing will tell you — it just shows up as dead
     space above/below the card, easy to misread as "the gap between zones
     is too wide" (real incident: `ArcCarouselTemplate`'s `h-[380px]` and
-    `ShuffleOneTemplate`'s `h-[360px]` were both guessed and both wrong by
+    `ShuffleOneCardPack`'s `h-[360px]` were both guessed and both wrong by
     ~50-80px). If your fan stage's cards are NOT `ProductCardShell`
     instances and so don't carry `data-canvas-center` (e.g.
     `PromoMarqueeTemplate`'s plain-`<img>` belt — deliberately has no

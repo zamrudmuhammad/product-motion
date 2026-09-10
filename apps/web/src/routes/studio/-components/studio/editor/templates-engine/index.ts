@@ -18,7 +18,7 @@
  *   - How products/cards are composed inside the `product_card` zone (1 hero, N-grid,
  *     3D stack, fan carousel, list, ...) and any transition/animation between them.
  *     This varies too much across templates to abstract from one example — see
- *     ShuffleOneTemplate.tsx for the reference implementation (stack transform loop).
+ *     ShuffleOneCardPack.tsx for the reference implementation (stack transform loop).
  *   - `ProductCardShell` is one card SHAPE, not a mandatory wrapper. A template whose
  *     card looks nothing like photo+footer (e.g. an info-row card with a thumbnail,
  *     two text columns, and action buttons) composes its own shape from CanvasItem +

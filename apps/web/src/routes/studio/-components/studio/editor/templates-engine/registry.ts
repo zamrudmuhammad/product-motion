@@ -11,8 +11,8 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		description: "Dynamic 3D card shuffle and staggered product reveal",
 		aspectRatios: ["9:16", "16:9", "1:1", "4:5"],
 		tags: ["popular", "shuffle", "cards"],
-		Component: lazy(() => import("./catalog/ecommerce/ShuffleOneTemplate")),
-		// Keep in sync with ShuffleOneTemplate.tsx's own DEFAULT_LAYOUT.slots.
+		Component: lazy(() => import("./catalog/ecommerce/ShuffleOneCardPack")),
+		// Keep in sync with ShuffleOneCardPack.tsx's own DEFAULT_LAYOUT.slots.
 		defaultSlots: {
 			title: "header",
 			logo: "footer",
@@ -20,7 +20,7 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 			clipart_badge: "product_card",
 			cta: "product_card",
 		},
-		// Keep in sync with ShuffleOneTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
+		// Keep in sync with ShuffleOneCardPack.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
 			cardPreset: "full_gap",

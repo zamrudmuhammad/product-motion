@@ -28,20 +28,20 @@ Saya pakai **`arc-carousel`** sebagai id kerja di plan ini — ganti kalau kamu 
 - **Elemen siap pakai** di `canvas-elements/` kalau butuh logo/CTA/badge di header-footer.
 
 ## Yang HARUS ditulis khusus (identitas visual template ini)
-- **Matematika busur (arc math)**: hitung posisi (x, y), rotate, opacity, z-index tiap kartu berdasarkan `diff = index - activeIndex` — pola ini serupa filosofi `ShuffleOneTemplate` (pakai `diff` untuk transform), tapi rumus geometrinya beda (trig sin/cos sepanjang busur, bukan translate-X depth-stack).
+- **Matematika busur (arc math)**: hitung posisi (x, y), rotate, opacity, z-index tiap kartu berdasarkan `diff = index - activeIndex` — pola ini serupa filosofi `ShuffleOneCardPack` (pakai `diff` untuk transform), tapi rumus geometrinya beda (trig sin/cos sepanjang busur, bukan translate-X depth-stack).
 - Transisi **rotasi busur** saat produk aktif berpindah (interpolasi sudut, bukan interpolasi opacity/scale linear biasa).
 
 Ini satu-satunya bagian baru — sisanya reuse penuh.
 
 ## ⚠️ Gotcha penting (sudah dibayar mahal lewat iterasi user)
-- **JANGAN perbesar kartu lewat `transform: scale(cardScale)`** — teks ikut ter-scale sehingga font tampak lebih besar dari template lain (mis. `ShuffleOneTemplate`). Besarkan lebar aslinya: `width: BASE_CARD_WIDTH * cardScale`, biarkan teks dirender natural. Ini keputusan final dari komplain user "font arc lebih besar dari shuffle one".
+- **JANGAN perbesar kartu lewat `transform: scale(cardScale)`** — teks ikut ter-scale sehingga font tampak lebih besar dari template lain (mis. `ShuffleOneCardPack`). Besarkan lebar aslinya: `width: BASE_CARD_WIDTH * cardScale`, biarkan teks dirender natural. Ini keputusan final dari komplain user "font arc lebih besar dari shuffle one".
 - **JANGAN mengecilkan kartu sisi** (`scaleDecay = 0`) — user minta semua kartu sama besar. Kedalaman cukup dari opacity/brightness/z-index.
 - **JANGAN sembunyikan copy items di default layout** — user minta arsitektur kartu (`ProductCardShell` + produk info/CTA) tetap sama seperti template lain. Default layout pakai slots standar (`title` header, `logo` footer, `product_info`/`clipart_badge`/`cta` product_card), `cardPreset: "full_image"`.
 - **Model visual final = 2D photo fan** (translate + rotate di busur). Bukan 3D cylinder (`rotateY/translateZ/perspective`) — user menolak 3D karena terlihat "dipaksakan". Jangan balik ke 3D tanpa konfirmasi.
 - Di **9:16** kartu sisi otomatis terpotong tepi layar kalau kartu dibuat besar & sama rata — konsekuensi lebar kanvas 405px, bukan bug. Jangan "perbaiki" dengan mengecilkan kartu tanpa bilang ke user.
 
 ## YAGNI — sengaja TIDAK dibangun dulu
-- ❌ Radius/sudut busur bisa diatur user via UI slider — hardcode konstanta dulu (radius, sudut sebar, max kartu terlihat), sama seperti template lain yang hardcode geometrinya (`ShuffleOneTemplate` juga begitu).
+- ❌ Radius/sudut busur bisa diatur user via UI slider — hardcode konstanta dulu (radius, sudut sebar, max kartu terlihat), sama seperti template lain yang hardcode geometrinya (`ShuffleOneCardPack` juga begitu).
 - ❌ Freeform drag-position kartu individual di busur — busur dihitung otomatis dari index, bukan draggable per-card.
 - ❌ Animasi/motion per elemen teks (headline/logo/footer) — sudah disepakati sebelumnya: belum digarap sampai diminta eksplisit.
 - ❌ Direction toggle (busur ke atas vs ke bawah) — cukup satu arah dulu, bisa expand kalau memang dipakai.

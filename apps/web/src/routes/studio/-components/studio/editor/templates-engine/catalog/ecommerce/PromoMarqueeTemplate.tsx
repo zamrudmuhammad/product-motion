@@ -117,7 +117,7 @@ export function PromoMarqueeTemplate({
 	// `diff` below decreases, so every card visibly drifts leftward and
 	// wraps via the shortest-path modulo below — no clone-at-boundary
 	// trick needed (unlike Filmstrip's single-photo slide) because the
-	// wraparound here is the same shortest-distance math ShuffleOneTemplate
+	// wraparound here is the same shortest-distance math ShuffleOneCardPack
 	// already uses for its stack, just projected onto one axis.
 	const smoothProgress = (currentStep + stepOffset) % total;
 
@@ -194,7 +194,7 @@ export function PromoMarqueeTemplate({
 					// block for this absolutely-positioned card) — unlike a
 					// percentage inside `transform`, which resolves against the
 					// element's OWN box. Using transform for the slot offset (as
-					// ShuffleOneTemplate does, by design, for its overlapping
+					// ShuffleOneCardPack does, by design, for its overlapping
 					// stack) was the actual bug here: it scaled with each card's
 					// own width instead of the belt's width, so adjacent slots
 					// collapsed into an overlapping deck no matter how the step
