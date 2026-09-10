@@ -209,7 +209,7 @@ user feedback, so treat them as rules, not suggestions.
     `PromoMarqueeCardPack.tsx`'s `centerBeltRef`).
 16. **The `product_card` zone's own wrapper div must carry an explicit
     `z-0`, and `header`/`footer`'s wrapper divs an explicit `z-10`
-    (`TemplateCardChrome.tsx`) — do not remove these.** A flex ITEM with
+    (`CardPackChrome.tsx`) — do not remove these.** A flex ITEM with
     a non-`auto` `z-index` becomes its own stacking context per the
     flexbox spec, even without `position` set. Fan-stage templates give
     their individual cards a big internal `z-index` (Arc up to ~100,
@@ -310,7 +310,7 @@ not inside it. See the scope note at the top of this file.
    `timeline/`, `styling/`, `layout/`, `canvas-engine/`, `canvas-elements/`
    for everything generic. Only write what's genuinely unique to this
    template's visual composition/animation.
-3. **Card templates use `TemplateCardChrome`** (`canvas-elements/`) for
+3. **Card templates use `CardPackChrome`** (`canvas-elements/`) for
    the shared scaffold: root pointer handlers (click-to-deselect + drag
    plumbing), cursor-style injection, and the header/footer zones. Do
    NOT copy-paste that JSX into a new template — it was duplicated

@@ -1,7 +1,7 @@
 import {
+	CardPackChrome,
 	type MediaItemContext,
 	ProductCardShell,
-	TemplateCardChrome,
 } from "../../canvas-elements";
 import {
 	useCanvasLayoutDrag,
@@ -217,7 +217,7 @@ export function ArcCarouselCardPack({
 	const { stageRef, height: stageHeight } = useFanStageHeight(fallbackHeightPx);
 
 	return (
-		<TemplateCardChrome
+		<CardPackChrome
 			canvas={canvas}
 			layout={layout}
 			products={activeProducts}
@@ -292,7 +292,7 @@ export function ArcCarouselCardPack({
 					);
 				})}
 			</div>
-		</TemplateCardChrome>
+		</CardPackChrome>
 	);
 }
 

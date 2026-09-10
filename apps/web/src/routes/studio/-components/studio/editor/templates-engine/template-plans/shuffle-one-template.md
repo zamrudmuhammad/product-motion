@@ -13,7 +13,7 @@ Aspect ratios: **9:16, 16:9, 1:1, 4:5** (tanpa 21:9 — satu-satunya template
 yang tidak mendukung kelima ratio).
 
 ## Yang di-reuse dari engine (tidak ditulis ulang)
-- **`TemplateCardChrome`** — scaffold bersama semua template kartu (root pointer
+- **`CardPackChrome`** — scaffold bersama semua template kartu (root pointer
   handlers, cursor injection, zona header/footer + `zoneScale`). Shuffle One
   hanya mengisi body zona `product_card` (tumpukan kartu) sebagai `children`.
 - **`ProductCardShell`** preset `full_image` + slots standar (`title` header,

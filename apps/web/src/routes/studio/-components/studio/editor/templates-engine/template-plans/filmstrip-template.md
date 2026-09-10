@@ -28,7 +28,7 @@ Ya. Satu referensi gambar (9:16, background hitam):
 Id kerja di plan ini: **`filmstrip`** — ganti kalau mau nama lain.
 
 ## Yang di-reuse dari engine (tidak ditulis ulang)
-- **`TemplateCardChrome`** — scaffold bersama semua template kartu (root
+- **`CardPackChrome`** — scaffold bersama semua template kartu (root
   pointer handlers, cursor injection, zona header/footer). Setelah template
   ke-3, duplikasi ±200 baris ini diekstrak; Filmstrip hanya mengisi body
   zona `product_card` sebagai `children` (`cardZoneClassName="py-1"`).

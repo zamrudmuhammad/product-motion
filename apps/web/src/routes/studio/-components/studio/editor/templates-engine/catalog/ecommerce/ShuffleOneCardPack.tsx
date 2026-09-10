@@ -1,7 +1,7 @@
 import {
+	CardPackChrome,
 	type MediaItemContext,
 	ProductCardShell,
-	TemplateCardChrome,
 } from "../../canvas-elements";
 import {
 	useCanvasLayoutDrag,
@@ -90,7 +90,7 @@ export function ShuffleOneCardPack({
 	const { stageRef, height: stageHeight } = useFanStageHeight(360);
 
 	return (
-		<TemplateCardChrome
+		<CardPackChrome
 			canvas={canvas}
 			layout={layout}
 			products={activeProducts}
@@ -184,7 +184,7 @@ export function ShuffleOneCardPack({
 					);
 				})}
 			</div>
-		</TemplateCardChrome>
+		</CardPackChrome>
 	);
 }
 

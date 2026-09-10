@@ -77,7 +77,7 @@ function sanitizeCardRect(rect: FreeRect): FreeRect {
  * "zone" concept on this surface, only free `rect`s and a 4-column snap
  * guide shown while dragging one.
  */
-export function TemplateCardChrome({
+export function CardPackChrome({
 	canvas,
 	layout,
 	products,

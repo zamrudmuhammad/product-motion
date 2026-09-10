@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-	type MediaItemContext,
-	TemplateCardChrome,
-} from "../../canvas-elements";
+import { CardPackChrome, type MediaItemContext } from "../../canvas-elements";
 import { useCanvasLayoutDrag } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import {
@@ -158,7 +155,7 @@ export function PromoMarqueeCardPack({
 	});
 
 	return (
-		<TemplateCardChrome
+		<CardPackChrome
 			canvas={canvas}
 			layout={layout}
 			products={activeProducts}
@@ -244,7 +241,7 @@ export function PromoMarqueeCardPack({
 					);
 				})}
 			</div>
-		</TemplateCardChrome>
+		</CardPackChrome>
 	);
 }
 

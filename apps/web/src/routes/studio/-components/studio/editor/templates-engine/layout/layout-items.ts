@@ -57,7 +57,7 @@ function parseZone(
  * ever reach `defaultNodes()` as free items (`product_card` items live
  * inside the Card, positioned by the card-interior engine instead, not by
  * `rect` at all). Without this, both fell back to the SAME
- * `TemplateCardChrome.DEFAULT_FREE_RECT` after every template switch/reset
+ * `CardPackChrome.DEFAULT_FREE_RECT` after every template switch/reset
  * — title and the brand badge landed on the exact same box and rendered
  * directly on top of each other (real user report: badge pill overlapping
  * the headline text after Reset).

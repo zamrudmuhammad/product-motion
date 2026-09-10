@@ -1,7 +1,7 @@
 import {
+	CardPackChrome,
 	type MediaItemContext,
 	ProductCardShell,
-	TemplateCardChrome,
 } from "../../canvas-elements";
 import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
@@ -210,7 +210,7 @@ export function FilmstripCardPack({
 	);
 
 	return (
-		<TemplateCardChrome
+		<CardPackChrome
 			canvas={canvas}
 			layout={layout}
 			products={activeProducts}
@@ -226,7 +226,7 @@ export function FilmstripCardPack({
 				// hit-testing can find its photo/footer regions for placement.
 				data-canvas-center=""
 				// Fills the Card's own box (`cardRect.widthPct`, via
-				// TemplateCardChrome's wrapper) instead of a fixed px width
+				// CardPackChrome's wrapper) instead of a fixed px width
 				// computed from a hardcoded canvas-height assumption — that
 				// fixed-width math predates the free-position `cardRect` system
 				// and overflowed past the wrapper whenever the two disagreed
@@ -250,7 +250,7 @@ export function FilmstripCardPack({
 					renderPhoto={renderPhoto}
 				/>
 			</div>
-		</TemplateCardChrome>
+		</CardPackChrome>
 	);
 }
 

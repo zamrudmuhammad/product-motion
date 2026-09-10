@@ -986,7 +986,7 @@ export function useCanvasLayoutDrag(
 		isFreeDragging,
 		/** Which 4-col grid line is lit during a free-position drag — `null` whenever the pointer isn't close enough to a line to snap right now. Consumed by `GridSnapGuide`. */
 		activeGridCol,
-		/** True while the dragged item/Card is currently snapped to the canvas's horizontal center. Consumed by the centerline guide in `TemplateCardChrome`. */
+		/** True while the dragged item/Card is currently snapped to the canvas's horizontal center. Consumed by the centerline guide in `CardPackChrome`. */
 		centerSnappedX,
 		/** Which free item's CONTENT (font/image) is currently being scaled in place — `null` otherwise. Separate from `draggingId` (box move/resize). */
 		scalingId,

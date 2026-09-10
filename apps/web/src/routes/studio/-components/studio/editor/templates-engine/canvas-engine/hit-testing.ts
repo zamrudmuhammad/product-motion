@@ -33,7 +33,7 @@ export const RIGHT_AIM_ZONE_RATIO = 0.3;
  * inside, this still resolves which target the pointer is over. Its
  * `"header"`/`"footer"` branch is effectively unreachable post-migration
  * (those `[data-canvas-zone]` elements no longer render — see
- * `TemplateCardChrome`) but is left as-is rather than special-cased, since
+ * `CardPackChrome`) but is left as-is rather than special-cased, since
  * removing it risks touching interior logic. The Layers panel's own,
  * separate zone-based reorder also still calls this directly — see plan doc
  * Fase 9/11 for eventual full removal.

@@ -18,7 +18,7 @@ Ya. Dari 2 referensi gambar:
 Saya pakai **`arc-carousel`** sebagai id kerja di plan ini — ganti kalau kamu mau nama lain.
 
 ## Yang di-reuse dari engine (tidak ditulis ulang)
-- **`TemplateCardChrome`** — scaffold bersama semua template kartu (root
+- **`CardPackChrome`** — scaffold bersama semua template kartu (root
   pointer handlers, cursor injection, zona header/footer + `zoneScale`).
   Diekstrak setelah template ke-3; Arc hanya mengisi body zona
   `product_card` (busur kartu) sebagai `children`.

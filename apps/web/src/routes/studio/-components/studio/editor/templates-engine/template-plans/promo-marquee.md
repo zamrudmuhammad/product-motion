@@ -31,7 +31,7 @@ other templates), and a small footer.
 
 ## Zone allocation (why header is bigger — hardcoded per-template constants)
 The engine has **no per-zone height/width-ratio field** today — zone box
-size in `TemplateCardChrome` is plain flex layout, sized by its own content
+size in `CardPackChrome` is plain flex layout, sized by its own content
 (confirmed: no `flex-grow`/height-ratio constant exists in any current
 template or in the chrome itself). "Header bigger than content/footer" is
 achieved the same way every other template achieves its geometry: by what
@@ -98,7 +98,7 @@ most centered/frontmost in the belt (same `diff` used for position math
 already tells you this).
 
 ## Reused building blocks (nothing template-specific reinvented)
-- `TemplateCardChrome` (`canvas-elements/`) — root scaffold, header/footer
+- `CardPackChrome` (`canvas-elements/`) — root scaffold, header/footer
   zones, pointer/drag plumbing. Confirmed it does NOT assume a single
   card — it just renders whatever `children` the template gives it inside
   the `product_card` zone, so the multi-card belt goes there.
