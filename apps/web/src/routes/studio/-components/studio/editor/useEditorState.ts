@@ -118,6 +118,9 @@ const STORAGE_KEY_LAYOUT = "product_show_studio_layout";
 const STORAGE_KEY_BG_SHADER = "product_show_studio_bg_shader";
 const STORAGE_KEY_BG_STYLE = "product_show_studio_bg_style";
 const STORAGE_KEY_BASE_BG = "product_show_studio_base_bg";
+const STORAGE_KEY_ACTIVE_TEMPLATE = "product_show_studio_active_template";
+const STORAGE_KEY_SNAPSHOT_BY_TEMPLATE =
+	"product_show_studio_snapshot_by_template";
 
 type EditorSnap = {
 	products: ProductItemData[];
@@ -167,8 +170,13 @@ export function useEditorState({
 	const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("9:16");
 	const [canUndo, setCanUndo] = useState(false);
 	const [canRedo, setCanRedo] = useState(false);
-	// Per-template placement + look memory — session-only (not persisted to
-	// localStorage; a reload falls back to each template's own defaults).
+	// Per-template placement + look memory — persisted to localStorage (see
+	// the hydrate/auto-sync effects below) so a reload keeps every visited
+	// template's own state instead of falling back to defaults. Only an
+	// explicit reset action (Timeline reset menu) clears a template's
+	// CURRENT `layoutConfig`; it never touches this map or localStorage
+	// directly — the reset value simply becomes what gets snapshotted the
+	// next time the user switches away from that template.
 	// See TemplateSnapshot's doc comment and handleSelectTemplate.
 	const [snapshotByTemplate, setSnapshotByTemplate] = useState<
 		Record<string, TemplateSnapshot>
@@ -219,6 +227,25 @@ export function useEditorState({
 		if (baseBgResult.data) setBaseBackground(baseBgResult.data);
 		else if (baseBgResult.error)
 			console.warn("Gagal membaca base background:", baseBgResult.error);
+
+		const activeTemplateResult = parseStored<string>(
+			localStorage.getItem(STORAGE_KEY_ACTIVE_TEMPLATE),
+		);
+		if (activeTemplateResult.data)
+			setActiveTemplateId(activeTemplateResult.data);
+		else if (activeTemplateResult.error)
+			console.warn("Gagal membaca template aktif:", activeTemplateResult.error);
+
+		const snapshotByTemplateResult = parseStored<
+			Record<string, TemplateSnapshot>
+		>(localStorage.getItem(STORAGE_KEY_SNAPSHOT_BY_TEMPLATE));
+		if (snapshotByTemplateResult.data)
+			setSnapshotByTemplate(snapshotByTemplateResult.data);
+		else if (snapshotByTemplateResult.error)
+			console.warn(
+				"Gagal membaca memori per-template:",
+				snapshotByTemplateResult.error,
+			);
 	}, []);
 
 	const snapRef = useRef<EditorSnap>({
@@ -343,6 +370,28 @@ export function useEditorState({
 			console.warn("Gagal menyimpan base background ke LocalStorage", e);
 		}
 	}, [baseBackground]);
+
+	useEffect(() => {
+		try {
+			localStorage.setItem(
+				STORAGE_KEY_ACTIVE_TEMPLATE,
+				serialize(activeTemplateId),
+			);
+		} catch (e) {
+			console.warn("Gagal menyimpan template aktif ke LocalStorage", e);
+		}
+	}, [activeTemplateId]);
+
+	useEffect(() => {
+		try {
+			localStorage.setItem(
+				STORAGE_KEY_SNAPSHOT_BY_TEMPLATE,
+				serialize(snapshotByTemplate),
+			);
+		} catch (e) {
+			console.warn("Gagal menyimpan memori per-template ke LocalStorage", e);
+		}
+	}, [snapshotByTemplate]);
 
 	const handleUpdateProduct = (id: string, patch: Partial<ProductItemData>) => {
 		commitHistory();

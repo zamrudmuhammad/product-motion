@@ -271,8 +271,14 @@ TEMPLATE_ENGINE.md gotcha once it's built and its pitfalls are known.
    `defaultLook` would leak the outgoing template's value through the
    `{...prev, ...defaultLook}` spread instead of clearing it, since a
    key with an `undefined` value still overwrites on spread but a MISSING
-   key does not. Not persisted to `localStorage` — a page reload starts every
-   template fresh at its own defaults again (a deliberate v1 scope cut).
+   key does not. `activeTemplateId`/`snapshotByTemplate` ARE persisted to
+   `localStorage` (`STORAGE_KEY_ACTIVE_TEMPLATE`/
+   `STORAGE_KEY_SNAPSHOT_BY_TEMPLATE` in `useEditorState.ts`) — a page
+   reload restores whichever template was active and every visited
+   template's own remembered state, per explicit user decision (the
+   original "session-only, v1 scope cut" behavior was reversed; only an
+   explicit Timeline reset action clears a template's CURRENT state, never
+   a page reload).
    **`defaultSlots` only covers built-in items (`BuiltinLayoutId`)** —
    a custom text/image node (UUID id, added via "+ Add item") has no
    registry entry to fall back to, so on a template's first-ever visit
