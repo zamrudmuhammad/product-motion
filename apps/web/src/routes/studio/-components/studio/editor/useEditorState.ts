@@ -34,22 +34,28 @@ const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
  * The subset of `TemplateElementLayout` that's this template's own VISUAL
  * IDENTITY — both structure (`nodes`/`slots`/`layoutOrder`/`cardTopCount`,
  * "which zone each item sits in") and look (`copyStyles`/`cardPreset`/
- * `zoneSpacing`/`zoneScale`/`clipartBadge`/`brandMarkMode` — a badge's
- * Position/Align, a card's corner treatment, etc). This is what gets
- * remembered PER TEMPLATE — see `snapshotByTemplate` below and the root
- * AGENTS.md gotcha.
+ * `zoneSpacing`/`zoneScale`/`clipartBadge` — a badge's Position/Align, a
+ * card's corner treatment, etc). This is what gets remembered PER TEMPLATE
+ * — see `snapshotByTemplate` below and the root AGENTS.md gotcha.
  *
  * Deliberately EXCLUDES project-level content that should survive a
  * template switch instead of resetting: `customTitleText`/`customBrandText`/
  * `ctaText` (the user's own copy), `currency`, `productInfoHidden`,
  * `cardTransition` (explicitly a project-level default, not per-template —
- * see its doc comment on `TemplateElementLayout`), `brandLogoImage`, and
- * `cardRadius` (no template currently opinion-izes it). Real user report
- * this fixes: editing a badge's Position while on template B, then
- * switching to template A or C (visited or not) showed B's Position/style
- * bleeding through — because only structure was ever remembered per
- * template; `copyStyles` etc lived directly on the single shared
- * `layoutConfig` with no per-template memory at all.
+ * see its doc comment on `TemplateElementLayout`), `brandLogoImage`/
+ * `brandMarkMode`, and `cardRadius` (no template currently opinion-izes it).
+ * Real user reports this fixes:
+ * - Editing a badge's Position while on template B, then switching to
+ *   template A or C (visited or not) showed B's Position/style bleeding
+ *   through — because only structure was ever remembered per template;
+ *   `copyStyles` etc lived directly on the single shared `layoutConfig`
+ *   with no per-template memory at all.
+ * - `brandMarkMode` used to be tracked HERE (per-template) instead of
+ *   alongside `brandLogoImage`: switching to a template not yet customized
+ *   this session fell back to that template's own `registry.ts` default —
+ *   always `"text"` — silently flipping a user-uploaded logo back to the
+ *   text badge even though `brandLogoImage` itself was untouched, reading
+ *   as "the logo changed/disappeared" on template switch.
  */
 type TemplateSnapshot = Pick<
 	TemplateElementLayout,
@@ -62,7 +68,9 @@ type TemplateSnapshot = Pick<
 	| "zoneSpacing"
 	| "zoneScale"
 	| "clipartBadge"
-	| "brandMarkMode"
+	| "cardRect"
+	| "cardScale"
+	| "cardHidden"
 >;
 
 function extractTemplateSnapshot(
@@ -78,7 +86,13 @@ function extractTemplateSnapshot(
 		zoneSpacing: layout.zoneSpacing,
 		zoneScale: layout.zoneScale,
 		clipartBadge: layout.clipartBadge,
-		brandMarkMode: layout.brandMarkMode,
+		// The Card Pack's own free position/size on the main canvas — part of
+		// this template's structural identity now, same reasoning as `nodes`
+		// (which already carries each free item's own `rect`). See plan doc
+		// ~/.claude/plans/zazzy-waddling-summit.md Fase 8.
+		cardRect: layout.cardRect,
+		cardScale: layout.cardScale,
+		cardHidden: layout.cardHidden,
 	};
 }
 
@@ -403,8 +417,9 @@ export function useEditorState({
 	 * the shared `layoutConfig`:
 	 *   1. Snapshot the OUTGOING template's current `TemplateSnapshot`
 	 *      (zones/order/card-top-split AND copyStyles/cardPreset/zoneSpacing/
-	 *      zoneScale/clipartBadge/brandMarkMode) into
-	 *      `snapshotByTemplate[activeTemplateId]`.
+	 *      zoneScale/clipartBadge) into `snapshotByTemplate[activeTemplateId]`
+	 *      — `brandMarkMode` is deliberately NOT in here, see
+	 *      `TemplateSnapshot`'s doc comment.
 	 *   2. Look up the INCOMING template's own remembered snapshot — if the
 	 *      user visited it before this session, restore EXACTLY what they
 	 *      left there (placement AND look).

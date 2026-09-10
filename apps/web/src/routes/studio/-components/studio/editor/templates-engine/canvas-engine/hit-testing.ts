@@ -25,6 +25,19 @@ export interface FrozenCards {
  * "aim right" (same-row, beside-it placement) rather than "aim at this slot". */
 export const RIGHT_AIM_ZONE_RATIO = 0.3;
 
+/**
+ * Still used by the (unchanged) card-interior drag path — `useCanvasLayoutDrag`
+ * now ENTERS that path via a dedicated pointer-down handler rather than
+ * hit-testing zone membership (interior items are always `zone:
+ * "product_card"` now, there's nothing else to migrate into), but once
+ * inside, this still resolves which target the pointer is over. Its
+ * `"header"`/`"footer"` branch is effectively unreachable post-migration
+ * (those `[data-canvas-zone]` elements no longer render — see
+ * `TemplateCardChrome`) but is left as-is rather than special-cased, since
+ * removing it risks touching interior logic. The Layers panel's own,
+ * separate zone-based reorder also still calls this directly — see plan doc
+ * Fase 9/11 for eventual full removal.
+ */
 export function zoneAtPoint(
 	root: HTMLElement | null,
 	x: number,
@@ -169,25 +182,31 @@ export function placeHitAtPoint(
 	return rect ? { rect, target: "card_photo" } : null;
 }
 
-export function dropIndex(
+/**
+ * Card-interior drop-index resolution — verbatim extraction of `dropIndex`'s
+ * former `zone === "product_card"` branch (see plan doc Fase 2). Logic is
+ * byte-for-byte unchanged; `dropIndex` below still delegates to this for
+ * `zone === "product_card"` (the only zone interior items ever have now),
+ * kept as its own function so the interior math is easy to audit in
+ * isolation from the (now practically dead, see `zoneAtPoint`'s doc
+ * comment) header/footer branch.
+ */
+export function cardInteriorDropIndex(
 	root: HTMLElement | null,
 	layout: TemplateElementLayout,
 	frozen: FrozenCards | null,
 	start: { x: number; y: number } | null,
-	zone: CanvasZone,
 	x: number,
 	y: number,
 	draggedId: LayoutItemId,
 ): { index: number; cardTopCount: number | undefined; aimsRight?: boolean } {
-	const all = itemsInZone(layout, zone).filter((item) => item.id !== draggedId);
 	// Beside-right placement requires HORIZONTAL intent: a mostly-vertical
 	// drag means "above/below" (its column choice is the pointer's column),
 	// while a sideways sweep past a wide sibling means "same row, beside".
 	const horizontalIntent = start
 		? Math.abs(x - start.x) > Math.abs(y - start.y)
 		: false;
-
-	if (zone === "product_card") {
+	{
 		const cardIds = itemsInZone(layout, "product_card")
 			.filter((item) => !item.hidden && !item.unplaced)
 			.map((item) => item.id);
@@ -265,7 +284,28 @@ export function dropIndex(
 		}
 		return { index: remaining.length, cardTopCount: remainingTop };
 	}
+}
 
+export function dropIndex(
+	root: HTMLElement | null,
+	layout: TemplateElementLayout,
+	frozen: FrozenCards | null,
+	start: { x: number; y: number } | null,
+	zone: CanvasZone,
+	x: number,
+	y: number,
+	draggedId: LayoutItemId,
+): { index: number; cardTopCount: number | undefined; aimsRight?: boolean } {
+	if (zone === "product_card") {
+		return cardInteriorDropIndex(root, layout, frozen, start, x, y, draggedId);
+	}
+	const all = itemsInZone(layout, zone).filter((item) => item.id !== draggedId);
+	// Beside-right placement requires HORIZONTAL intent: a mostly-vertical
+	// drag means "above/below" (its column choice is the pointer's column),
+	// while a sideways sweep past a wide sibling means "same row, beside".
+	const horizontalIntent = start
+		? Math.abs(x - start.x) > Math.abs(y - start.y)
+		: false;
 	const scope = root?.querySelector(`[data-canvas-zone="${zone}"]`);
 	const indexById = new Map(all.map((item, i) => [item.id, i]));
 	const seen = new Set<string>();

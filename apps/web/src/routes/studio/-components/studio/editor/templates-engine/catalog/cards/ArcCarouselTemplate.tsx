@@ -9,7 +9,10 @@ import {
 	visibleZoneItems,
 } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
-import { shouldShowBrandLogo } from "../../layout/layout-items";
+import {
+	shouldShowBrandLogo,
+	visibleFreeItems,
+} from "../../layout/layout-items";
 import { resolveEasing } from "../../timeline/motion";
 import { productSlotAt } from "../../timeline/product-timing";
 import type {
@@ -178,8 +181,7 @@ export function ArcCarouselTemplate({
 	const showBrandLogo = layoutConfig
 		? shouldShowBrandLogo(layoutConfig)
 		: false;
-	const headerItems = visibleZoneItems(layout, "header");
-	const footerItems = visibleZoneItems(layout, "footer");
+	const freeItems = visibleFreeItems(layout);
 	const contentItems = visibleZoneItems(layout, "product_card");
 
 	const currentProduct = activeProducts[currentStep % total];
@@ -220,8 +222,7 @@ export function ArcCarouselTemplate({
 			layout={layout}
 			products={activeProducts}
 			mediaCtx={mediaCtx}
-			headerItemIds={headerItems.map((item) => item.id)}
-			footerItemIds={footerItems.map((item) => item.id)}
+			freeItemIds={freeItems.map((item) => item.id)}
 			onUpdateLayout={onUpdateLayout}
 			onUpdateProduct={onUpdateProduct}
 			onSelect={onSelect}

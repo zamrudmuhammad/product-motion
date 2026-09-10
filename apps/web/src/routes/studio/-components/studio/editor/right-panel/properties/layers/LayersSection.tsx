@@ -1,3 +1,4 @@
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { LAYOUT_ZONES } from "../../../layout-helpers";
 import type {
@@ -70,6 +71,42 @@ export function LayersSection({
 					</div>
 				</div>
 			)}
+			{/*
+				The Card Pack itself — not a `LayoutNode` (there's only ever one,
+				it can't be reordered/deleted like a real item), so it gets its
+				own static row instead of going through `LayerRow`/the zone reorder
+				machinery below. Only a visibility toggle (`cardHidden`) — matches
+				what the user asked for: the Card shows up here like other items,
+				it doesn't need to be addable/removable.
+			*/}
+			<div>
+				<p className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+					Card
+				</p>
+				<div className="flex items-center gap-2 rounded-md border border-border/60 bg-background px-2 py-1.5">
+					<span className="min-w-0 flex-1 truncate text-xs">Card Pack</span>
+					<button
+						type="button"
+						onClick={() =>
+							onUpdateLayout({ cardHidden: !layoutConfig.cardHidden })
+						}
+						className={`inline-flex size-5 shrink-0 items-center justify-center rounded-sm ${
+							layoutConfig.cardHidden
+								? "text-rose-400"
+								: "text-muted-foreground hover:text-foreground"
+						}`}
+						aria-label={
+							layoutConfig.cardHidden ? "Tampilkan Card" : "Sembunyikan Card"
+						}
+					>
+						{layoutConfig.cardHidden ? (
+							<EyeSlash className="size-3.5" />
+						) : (
+							<Eye className="size-3.5" />
+						)}
+					</button>
+				</div>
+			</div>
 			{LAYOUT_ZONES.map((zone) => {
 				const items = itemsInZone(layoutConfig, zone.id as CanvasZone).filter(
 					(item) => !item.unplaced,

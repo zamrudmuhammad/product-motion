@@ -6,6 +6,21 @@ export type TemplateCategory = "all" | "ecommerce" | "cards";
 
 export type CanvasZone = "header" | "product_card" | "footer";
 
+/**
+ * Free-position box on the MAIN canvas, in percent-of-canvas units (not px)
+ * so it stays proportional across aspect ratios without any per-ratio
+ * conversion — same reasoning as `ZoneScale`. `heightPct` is optional since
+ * most free items (text, logo) auto-size from their own content; only the
+ * Card addon (`TemplateElementLayout.cardRect`) and any node the user has
+ * explicitly resized set it.
+ */
+export interface FreeRect {
+	xPct: number;
+	yPct: number;
+	widthPct: number;
+	heightPct?: number;
+}
+
 export type BuiltinLayoutId =
 	| "title"
 	| "clipart_badge"
@@ -35,6 +50,25 @@ export interface LayoutNode {
 	unplaced?: boolean;
 	text?: string;
 	imageUrl?: string;
+	/**
+	 * Free position on the main canvas — additive alongside `zone` during the
+	 * zone→free-position migration (see plan doc); once every consumer reads
+	 * `rect` instead of `zone`, `zone` itself gets removed. Absent for a node
+	 * that has never been dragged under the new engine (falls back to its
+	 * template's default `rect`, same pattern as `defaultSlots` today).
+	 */
+	rect?: FreeRect;
+	/**
+	 * Visual scale of this item's CONTENT (font/image), independent of
+	 * `rect` (its position/box width) — a `transform: scale()` multiplier
+	 * applied around the content's own center, `1` meaning unscaled.
+	 * Deliberately separate from `rect.widthPct`: resizing the box (the
+	 * diamond/edge handles) repositions/restretches the box the content
+	 * flows into, while this scales the content itself in place (e.g. a
+	 * text item's font visually grows/shrinks) — two different gestures for
+	 * two different intents. Absent means `1` (unscaled).
+	 */
+	contentScale?: number;
 }
 
 export interface LayoutItemDescriptor {
@@ -177,6 +211,35 @@ export interface CopyStyle {
 export interface TemplateElementLayout {
 	nodes?: LayoutNode[];
 	slots?: Partial<Record<string, CanvasZone>>;
+	/**
+	 * The Card Pack's own free position/size on the main canvas — it isn't a
+	 * `LayoutNode` (there's only ever one Card per template, and its interior
+	 * placement engine — `cardTopCount`/`copyStyles`/photo-footer split —
+	 * stays completely separate), so it gets one dedicated field instead.
+	 * Additive during the zone→free-position migration (see plan doc);
+	 * absent = falls back to the template's default `cardRect`.
+	 */
+	cardRect?: FreeRect;
+	/**
+	 * The Card Pack's own CONTENT scale — a `transform: scale()` multiplier
+	 * applied to the whole card (photo, text, price, button) together, in
+	 * place, independent of `cardRect` (the box's position/design width).
+	 * This is what the Card's resize icon actually drives: dragging it grows
+	 * or shrinks everything inside the card proportionally, the same "scale
+	 * the content itself" gesture `LayoutNode.contentScale` gives free items
+	 * — NOT a box-resize that just changes CSS width (that reads as
+	 * adjusting a selection box, not the card itself). Unset/1 = unscaled.
+	 */
+	cardScale?: number;
+	/**
+	 * The Card Pack's own visibility — lets it be hidden/shown as ONE entry
+	 * from the Layers panel, same affordance every other item already has
+	 * (`LayoutNode.hidden`), without making the Card a real `LayoutNode`
+	 * (its interior placement engine — `cardTopCount`/`copyStyles`/photo-
+	 * footer split — stays keyed off it being the one permanent Card, not an
+	 * addable/removable item). Unset = visible.
+	 */
+	cardHidden?: boolean;
 	customTitleText?: string;
 	customBrandText?: string;
 	ctaText?: string;
@@ -272,10 +335,10 @@ export interface TemplateMetadata {
 	defaultSlots?: Partial<Record<BuiltinLayoutId, CanvasZone>>;
 	/**
 	 * This template's own default LOOK — `copyStyles`/`cardPreset`/
-	 * `zoneSpacing`/`zoneScale`/`clipartBadge`/`brandMarkMode`, MUST be kept
-	 * in sync by hand with the matching fields of `DEFAULT_LAYOUT` inside
-	 * the template's own file (same duplication trade-off as `defaultSlots`
-	 * above — `registry.ts` stays import-light on purpose). Used by
+	 * `zoneSpacing`/`zoneScale`/`clipartBadge`, MUST be kept in sync by hand
+	 * with the matching fields of `DEFAULT_LAYOUT` inside the template's own
+	 * file (same duplication trade-off as `defaultSlots` above —
+	 * `registry.ts` stays import-light on purpose). Used by
 	 * `handleSelectTemplate` (`useEditorState.ts`) to reset a template's
 	 * VISUAL IDENTITY to its own defaults the first time it's visited this
 	 * session, instead of silently inheriting whatever the previously-active
@@ -285,14 +348,20 @@ export interface TemplateMetadata {
 	 * "Reset style" button's single GLOBAL target, same for every template;
 	 * this one is per-template and only applies on a template's first visit
 	 * this session).
+	 *
+	 * Deliberately does NOT include `brandMarkMode`: it used to, and every
+	 * template's first-visit-this-session default was `"text"` — switching
+	 * to a template you hadn't customized yet in this session silently
+	 * flipped a user-uploaded logo (`brandLogoImage`, itself correctly
+	 * project-level/never reset) back to the text badge, which read as "the
+	 * logo changed/disappeared" even though the uploaded file was still
+	 * there (real user report). `brandMarkMode` now lives alongside
+	 * `brandLogoImage` as project-level content in `useEditorState.ts` — a
+	 * content-mode switch a user makes ONCE for the whole project, not a
+	 * per-template style choice.
 	 */
 	defaultLook?: Pick<
 		TemplateElementLayout,
-		| "copyStyles"
-		| "cardPreset"
-		| "zoneSpacing"
-		| "zoneScale"
-		| "clipartBadge"
-		| "brandMarkMode"
+		"copyStyles" | "cardPreset" | "zoneSpacing" | "zoneScale" | "clipartBadge"
 	>;
 }

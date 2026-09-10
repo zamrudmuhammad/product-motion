@@ -6,6 +6,7 @@ import {
 	Stack,
 	TextAa,
 	Timer,
+	Warning,
 	X,
 } from "@phosphor-icons/react";
 import {
@@ -22,6 +23,7 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@product-show/ui/components/dropdown-menu";
 import { useState } from "react";
@@ -43,6 +45,8 @@ interface ResetOption {
 	resets: string[];
 	keeps: string[];
 	onConfirm: () => void;
+	/** Red/danger styling in both the dropdown row and the confirm dialog's action button — reserved for "Full Reset" (combines every OTHER reset action at once), not any single-purpose reset. */
+	destructive?: boolean;
 }
 
 export function TimelineResetMenu({
@@ -115,6 +119,28 @@ export function TimelineResetMenu({
 			keeps: ["Urutan produk", "Style", "Teks", "Item & posisinya"],
 			onConfirm: onResetClipDuration,
 		},
+		{
+			id: "full",
+			label: "Full Reset",
+			icon: Warning,
+			hint: "Kembalikan style, teks, & item ke default sekaligus",
+			resets: [
+				"Radius kartu, skala zona, badge, & transisi kartu",
+				"Headline, nama brand, & label CTA",
+				"Posisi semua item, item custom yang ditambahkan — dihapus",
+			],
+			keeps: ["Durasi tampil & transisi tiap produk", "Background"],
+			// Combines the three OTHER resets — deliberately excludes
+			// `onResetClipDuration` per an explicit user decision (clip
+			// duration/timing is project pacing the user tuned by hand, not
+			// something a "reset everything" action should touch).
+			onConfirm: () => {
+				onResetStyle();
+				onResetText();
+				onResetItems();
+			},
+			destructive: true,
+		},
 	];
 
 	return (
@@ -132,22 +158,34 @@ export function TimelineResetMenu({
 					{options.map((option) => {
 						const OptionIcon = option.icon;
 						return (
-							<DropdownMenuItem
-								key={option.id}
-								className="flex-col items-start gap-0.5 py-2"
-								onSelect={() => {
-									setMenuOpen(false);
-									setPending(option);
-								}}
-							>
-								<span className="flex items-center gap-1.5 font-medium text-foreground">
-									<OptionIcon className="size-3.5 shrink-0" />
-									{option.label}
-								</span>
-								<span className="pl-5 text-[10px] leading-tight text-muted-foreground">
-									{option.hint}
-								</span>
-							</DropdownMenuItem>
+							<div key={option.id}>
+								{option.destructive && <DropdownMenuSeparator />}
+								<DropdownMenuItem
+									className={`flex-col items-start gap-0.5 py-2 ${
+										option.destructive
+											? "text-destructive focus:text-destructive"
+											: ""
+									}`}
+									onSelect={() => {
+										setMenuOpen(false);
+										setPending(option);
+									}}
+								>
+									<span
+										className={`flex items-center gap-1.5 font-medium ${
+											option.destructive
+												? "text-destructive"
+												: "text-foreground"
+										}`}
+									>
+										<OptionIcon className="size-3.5 shrink-0" />
+										{option.label}
+									</span>
+									<span className="pl-5 text-[10px] leading-tight text-muted-foreground">
+										{option.hint}
+									</span>
+								</DropdownMenuItem>
+							</div>
 						);
 					})}
 				</DropdownMenuContent>
@@ -194,6 +232,7 @@ export function TimelineResetMenu({
 					<AlertDialogFooter>
 						<AlertDialogCancel>Batal</AlertDialogCancel>
 						<AlertDialogAction
+							variant={pending?.destructive ? "destructive" : "default"}
 							onClick={() => {
 								pending?.onConfirm();
 								setPending(null);

@@ -5,11 +5,13 @@ import {
 } from "../../canvas-elements";
 import { useCanvasLayoutDrag, visibleZoneItems } from "../../canvas-engine";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
-import { shouldShowBrandLogo } from "../../layout/layout-items";
+import {
+	shouldShowBrandLogo,
+	visibleFreeItems,
+} from "../../layout/layout-items";
 import { resolveEasing } from "../../timeline/motion";
 import { productSlotAt } from "../../timeline/product-timing";
 import type {
-	AspectRatioType,
 	ProductItemData,
 	TemplateElementLayout,
 	TemplateProps,
@@ -70,43 +72,10 @@ function withCenteredCopyDefaults(
 	};
 }
 
-/**
- * Card box size — the card FILLS the canvas width minus the root padding
- * and a small edge gap on each side (user decision), capped by the canvas
- * height (shell is `aspect-[3/4]`, so width × 4/3 + header/footer zones
- * must fit in 720px). The box gets its REAL width — never a
- * `transform: scale()` — so text renders at the same size as every other
- * template (see TEMPLATE_ENGINE.md gotcha #1).
- */
-const CANVAS_HEIGHT_PX = 720;
-/** Root p-6 = 24px per side. */
-const ROOT_PADDING_PX = 48;
-/** Small gap kept between the card edge and the canvas edge. */
-const CARD_EDGE_GAP_PX = 8;
-/**
- * Vertical overhead around the card: header zone (min-h-12 + pt-2),
- * footer zone (min-h-12 + pb-2), product_card py-1, and two flex gaps.
- */
-const CARD_OVERHEAD_HEIGHT_PX = 152;
-
 /** Next-up thumbnail rail (top-left of the photo well). */
 const THUMB_SIZE_PX = 34;
 const THUMB_GAP_PX = 8;
 const THUMB_MAX = 5;
-
-function canvasWidthFor(aspectRatio: AspectRatioType): number {
-	const [w, h] = aspectRatio.split(":").map(Number);
-	return (CANVAS_HEIGHT_PX * w) / h;
-}
-
-function cardWidthFor(aspectRatio: AspectRatioType): number {
-	// Measured from the full canvas width — the card intentionally extends
-	// past the root p-6 padding so only the small edge gap remains per side.
-	const maxByCanvas = canvasWidthFor(aspectRatio) - CARD_EDGE_GAP_PX * 2;
-	const maxByHeight =
-		(CANVAS_HEIGHT_PX - ROOT_PADDING_PX - CARD_OVERHEAD_HEIGHT_PX) * (3 / 4);
-	return Math.min(maxByCanvas, maxByHeight);
-}
 
 /**
  * Single hero card whose PHOTO slides horizontally while the card frame,
@@ -118,7 +87,6 @@ function cardWidthFor(aspectRatio: AspectRatioType): number {
  * one enters from the left. Off-window slides are culled.
  */
 export function FilmstripTemplate({
-	aspectRatio,
 	products = DEFAULT_PRODUCTS,
 	layoutConfig = DEFAULT_LAYOUT,
 	currentTimeSec = 0,
@@ -150,8 +118,7 @@ export function FilmstripTemplate({
 	const showBrandLogo = layoutConfig
 		? shouldShowBrandLogo(layoutConfig)
 		: false;
-	const headerItems = visibleZoneItems(layout, "header");
-	const footerItems = visibleZoneItems(layout, "footer");
+	const freeItems = visibleFreeItems(layout);
 	const contentItems = visibleZoneItems(layout, "product_card");
 
 	const currentProduct = activeProducts[currentStep % total];
@@ -248,20 +215,23 @@ export function FilmstripTemplate({
 			layout={layout}
 			products={activeProducts}
 			mediaCtx={mediaCtx}
-			headerItemIds={headerItems.map((item) => item.id)}
-			footerItemIds={footerItems.map((item) => item.id)}
+			freeItemIds={freeItems.map((item) => item.id)}
 			onUpdateLayout={onUpdateLayout}
 			onUpdateProduct={onUpdateProduct}
 			onSelect={onSelect}
 			highlightedCopyId={highlightedCopyId}
-			cardZoneClassName="py-1"
 		>
 			<div
 				// Required by useCanvasLayoutDrag: marks the card so drag
 				// hit-testing can find its photo/footer regions for placement.
 				data-canvas-center=""
-				className="relative flex items-center justify-center"
-				style={{ width: cardWidthFor(aspectRatio) }}
+				// Fills the Card's own box (`cardRect.widthPct`, via
+				// TemplateCardChrome's wrapper) instead of a fixed px width
+				// computed from a hardcoded canvas-height assumption — that
+				// fixed-width math predates the free-position `cardRect` system
+				// and overflowed past the wrapper whenever the two disagreed
+				// (visible as the card's right edge getting cut off).
+				className="relative flex w-full items-center justify-center"
 			>
 				<ProductCardShell
 					item={currentProduct}

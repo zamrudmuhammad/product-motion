@@ -23,7 +23,6 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		// Keep in sync with ShuffleOneTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
-			brandMarkMode: "text",
 			cardPreset: "full_gap",
 			zoneSpacing: undefined,
 			zoneScale: undefined,
@@ -51,7 +50,6 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		// Keep in sync with ArcCarouselTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
-			brandMarkMode: "text",
 			cardPreset: "full_gap",
 			zoneSpacing: undefined,
 			zoneScale: undefined,
@@ -80,7 +78,6 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		// Keep in sync with FilmstripTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
-			brandMarkMode: "text",
 			cardPreset: "full_gap",
 			zoneSpacing: undefined,
 			zoneScale: undefined,
@@ -112,7 +109,6 @@ export const TEMPLATE_REGISTRY: Record<string, TemplateMetadata> = {
 		// Keep in sync with PromoMarqueeTemplate.tsx's own DEFAULT_LAYOUT (minus slots).
 		defaultLook: {
 			clipartBadge: "none",
-			brandMarkMode: "text",
 			cardPreset: "full_gap",
 			zoneSpacing: "spread",
 			zoneScale: undefined,

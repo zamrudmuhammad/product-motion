@@ -1,6 +1,5 @@
 import { Gear, PencilSimple } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { PropertiesPanel } from "../right-panel/properties";
 import type {
 	LayoutItemId,
 	ProductItemData,
@@ -15,7 +14,6 @@ import {
 } from "../templates-engine";
 import { CopyStylePopover } from "./CopyStylePopover";
 import { configKind } from "./canvas-item-helpers";
-import { SidePopover } from "./SidePopover";
 
 function isHighlighted(
 	itemId: LayoutItemId,
@@ -63,8 +61,8 @@ export function CanvasItemFrame({
 	itemId,
 	layout,
 	onUpdateLayout,
-	onUpdateProduct,
-	products,
+	onUpdateProduct: _onUpdateProduct,
+	products: _products,
 	highlightedCopyId,
 	onSelect,
 	fill = false,
@@ -174,25 +172,39 @@ export function CanvasItemFrame({
 								<PencilSimple className="size-3" weight="bold" />
 							</button>
 						)}
-						<button
-							ref={gearRef}
-							type="button"
-							onPointerDown={(event) => event.stopPropagation()}
-							onClick={(event) => {
-								event.stopPropagation();
-								onSelect?.(itemId);
-								setEditing(false);
-								if (kind === "image") {
-									fileRef.current?.click();
-									return;
-								}
-								setOpen((prev) => !prev);
-							}}
-							className={`${CHROME_BTN} rounded-none`}
-							aria-label="Configure item"
-						>
-							<Gear className="size-3" weight="bold" />
-						</button>
+						{/*
+							Only rendered for kinds where the gear does something the
+							main right panel's Properties tab (auto-opened on select,
+							see `RightPanel.tsx`) doesn't already cover: "copy" opens
+							`CopyStylePopover` (a distinct UI), "image" triggers the
+							file picker (an action, not a panel). Every other kind
+							(logo, product_info, badge) used to open a `PropertiesPanel`
+							popover here that was IDENTICAL to what the right panel now
+							shows automatically on select — a genuine duplicate, removed
+							rather than kept as a redundant second way to see the same
+							thing.
+						*/}
+						{(kind === "copy" || kind === "image") && (
+							<button
+								ref={gearRef}
+								type="button"
+								onPointerDown={(event) => event.stopPropagation()}
+								onClick={(event) => {
+									event.stopPropagation();
+									onSelect?.(itemId);
+									setEditing(false);
+									if (kind === "image") {
+										fileRef.current?.click();
+										return;
+									}
+									setOpen((prev) => !prev);
+								}}
+								className={`${CHROME_BTN} rounded-none`}
+								aria-label="Configure item"
+							>
+								<Gear className="size-3" weight="bold" />
+							</button>
+						)}
 					</div>
 					{kind === "image" && (
 						<input
@@ -229,26 +241,6 @@ export function CanvasItemFrame({
 								onClose={() => setOpen(false)}
 								preferRight
 							/>
-						)}
-					{open &&
-						gearRef.current &&
-						layout &&
-						onUpdateLayout &&
-						kind !== "copy" &&
-						kind !== "image" && (
-							<SidePopover
-								anchor={gearRef.current}
-								onClose={() => setOpen(false)}
-								preferRight
-							>
-								<PropertiesPanel
-									selectedItemId={itemId}
-									layoutConfig={layout}
-									products={products ?? []}
-									onUpdateLayout={onUpdateLayout}
-									onUpdateProduct={onUpdateProduct ?? (() => {})}
-								/>
-							</SidePopover>
 						)}
 				</>
 			)}

@@ -327,3 +327,42 @@ Before adding, moving, or restructuring anything under
 registration recipe, scaling triggers, visual/responsive rules).
 When editing a specific template, also read
 `templates-engine/template-plans/<template-id>.md`.
+
+---
+
+# Penemuan Penting Dalam Iterasi
+
+Agent: tambahkan entry baru ke sini SETIAP KALI kamu menemukan & memperbaiki
+bug/gotcha non-trivial (bukan typo/style kecil) DAN user sudah eksplisit
+mengonfirmasi perbaikannya bekerja — bukan asumsi sepihak tanpa konfirmasi.
+Satu bullet = satu paragraf ringkas (root cause + fix-nya), tanpa sub-bullet,
+ditambahkan di
+akhir list ini — jangan menulis ulang/reorganisasi entry lama.
+
+* Grid 4-kolom di canvas utama adalah snap HELPER, bukan pembatas — jangan clamp index kolom ke `[0, cols]` dan jangan snap kalau posisi belum dekat ke garis (`SNAP_THRESHOLD_PCT` di `geometry.ts`); tanpa threshold ini grid terasa seperti magnet yang menarik dari jarak jauh.
+
+* `GridSnapGuide` menghighlight cell berdasarkan garis di sisi KIRI cell itu. Untuk resize tepi kanan, tepi item nempel ke garis yang justru sisi KANAN cell sebelumnya — kalau index garis dipakai apa adanya untuk highlight, cell yang menyala selalu satu cell kegeseran dari tempat tepi item benar-benar mendarat (kurangi 1 khusus untuk edge kanan).
+
+* Gesture "scale" (content-scale item free maupun `cardScale` Card Pack) jangan dihitung dari jarak Euclidean ke titik tengah — jarak selalu positif, jadi begitu pointer melewati titik tengah, jaraknya mengecil dulu lalu membesar lagi di sisi lain dan terasa seperti resize "kebalik arah". Solusi yang benar-benar simpel dan sesuai ekspektasi user: hitung dari DELTA HORIZONTAL murni sejak drag mulai (kanan = besar, kiri = kecil), bukan dari titik tumpu atau proyeksi diagonal manapun.
+
+* Card Pack resize BUKAN box-resize (mengubah `cardRect.widthPct`) — itu terasa seperti mengubah kotak seleksi, bukan card-nya. Resize Card Pack sekarang murni scale konten (`cardScale`, `transform: scale()` di wrapper INNER, bukan di box luar yang pegang posisi/hit-area) — pola ini aman karena tidak butuh mengukur ulang ukuran asli konten (akar masalah yang bikin 3× regresi di percobaan-percobaan sebelumnya).
+
+* Karena Card Pack di-scale tanpa mengubah box luarnya, outline seleksi biru jadi tidak pernah representasikan ukuran visual sebenarnya begitu di-scale — daripada terasa "meleset"/buggy, outline itu dihapus total untuk Card Pack (resize icon saja sudah cukup jadi penanda).
+
+* Saat drag item/Card dimulai, jangan pernah paksa TITIK TENGAH item pindah ke posisi pointer (`freeRectFromPointer` lama melakukan ini) — kalau user mulai grab dari tepi/sudut (bukan tengah persis), item akan "melompat" saat drag pertama kali digerakkan. Simpan grab-offset (jarak pointer ke pojok kiri-atas item, dalam persen kanvas) di pointer-down, lalu selama drag hitung posisi dari `pointer - offset`, bukan dari titik tengah.
+
+* `ShuffleOneTemplate`'s stage punya `max-w-[270px]` internal — kalau `cardRect.widthPct` (box luar Card Pack) di-resize lebih lebar dari 270px, konten stage mentok di 270px tapi nempel rata KIRI (block-level tanpa `mx-auto`), sedangkan outline/box luar tetap selebar aslinya — muncul gap kosong di sisi kanan. Tambahkan `mx-auto` di elemen stage supaya konten center kalau box luarnya lebih lebar dari cap internal.
+
+* Setiap kali menambah field baru ke `TemplateElementLayout` yang sifatnya placement/structure (seperti `cardScale`), field itu harus di-wire ke DUA whitelist terpisah, bukan cuma tipe-nya saja: `useEditorState.ts`'s `TemplateSnapshot`/`extractTemplateSnapshot` (biar ikut tersimpan per-template saat ganti-template) DAN `layout-items.ts`'s `defaultLayoutPlacement` (biar ikut ke-reset oleh tombol "Reset Semua Elemen Item"). Lupa salah satu berarti field itu "nyangkut" (tidak ikut reset atau hilang saat ganti-template balik).
+
+* `defaultNodes()` di `layout-items.ts` tidak pernah kasih `rect` ke title/logo, jadi keduanya jatuh ke fallback yang SAMA PERSIS (`TemplateCardChrome`'s `DEFAULT_FREE_RECT`) — setelah Reset atau di dokumen baru, badge brand selalu numpuk pas di atas headline karena dua item beda itu kebetulan mendarat di koordinat yang sama. Fix: beri default `rect` per-zone (`defaultFreeRectFor`), bukan satu fallback generik untuk semua free item.
+
+* Jangan asumsikan sebuah gap/box-terlalu-besar itu soal grid/snap — `FilmstripTemplate` overflow ke kanan karena kartunya masih pakai LEBAR FIXED DALAM PX (`cardWidthFor`, dihitung dari asumsi canvas 720px), sisa arsitektur dari SEBELUM sistem `cardRect` free-position ada, sudah tidak nyambung dengan lebar box asli (`cardRect.widthPct`). Kalau sebuah template terasa "beda sendiri" dari 3 template lain yang seragam, curigai dulu apakah dia masih pakai pola lama yang belum dimigrasikan.
+
+* `DEFAULT_CARD_RECT`/`DEFAULT_CARD_WIDTH_PCT`: jangan hardcode `xPct` terpisah dari `widthPct` untuk memposisikan sesuatu di tengah (`xPct: 15, widthPct: 70` itu SECARA KEBETULAN center karena `15+70/2=50`) — turunkan `xPct` dari `widthPct` (`(100-widthPct)/2`) supaya tetap center-by-construction walau `widthPct` diubah nanti, bukan "kebetulan" yang gampang lupa disinkronkan.
+
+* Kalau elemen kelihatan "ketutup"/hilang di belakang elemen lain, JANGAN langsung asumsikan itu bug z-index — cek dulu pakai `elementFromPoint` di devtools (klik di titik yang katanya "ketutup", lihat elemen apa yang kena). Kasus resize icon Card Pack yang kelihatan "kepotong card": z-index-nya sebenarnya SUDAH benar (icon selalu topmost di setiap titik, terbukti lewat `elementFromPoint`) — itu cuma separuh badannya sengaja overlap ke background putih card (`-bottom-2` vs tinggi icon 20px), bikin ilusi visual "kepotong" padahal render-nya utuh. Fix aslinya cuma geser offset (`-bottom-6`) supaya tidak overlap sama sekali, bukan naikkan z-index (yang tidak akan mengubah apa-apa karena bukan itu masalahnya).
+
+* `brandMarkMode` (toggle teks vs logo-gambar) JANGAN pernah ikut jadi bagian per-template snapshot/`defaultLook` — dia harus jadi PROJECT-LEVEL persis seperti `brandLogoImage` (sudah ada precedent regresi yang sama persis untuk tombol Reset, lihat gotcha #4 di atas). Kalau `brandMarkMode` ikut disimpan per-template, ganti ke template yang belum pernah dibuka di sesi ini akan jatuh ke default template itu (`"text"`), menimpa mode "Logo" yang user pilih — logo gambar kelihatan "hilang/berubah" padahal `brandLogoImage`-nya sendiri tidak pernah kesentuh. Pola umum: kalau sebuah field adalah TOGGLE MODE konten (bukan structural placement atau visual style knob murni), taruh dia di project-level, bukan per-template.
+
+* Mental model pasca migrasi free-position (jangan salah paham lagi ke depannya): dulu tiap "template" (`ShuffleOneTemplate`, `ArcCarouselTemplate`, dst) punya struktur canvas-nya SENDIRI-SENDIRI (zona header/product_card/footer kaku) — praktis 4 canvas berbeda. Sekarang cuma ada SATU canvas utama yang sama (`TemplateCardChrome` — surface free-position, title/logo, grid snap 4-kolom, semuanya seragam) dipakai bareng oleh keempatnya. Yang membedakan satu "template" dari yang lain sekarang murni Card Pack (produk) yang di-plug-in sebagai `children` ke canvas yang sama itu — Shuffle Pack (tumpukan animasi shuffle), Arc Pack (fan melengkung), Filmstrip Pack (foto geser + rail thumbnail), Promo Marquee Pack (belt foto looping). Card Pack sendiri adalah SATU OBJEK ADDON free-position (`cardRect`/`cardScale`/`cardHidden` di `TemplateElementLayout`), bisa digeser/resize/scale bebas di canvas itu sama seperti title/logo — bukan lagi bagian struktural kaku milik template seperti dulu.

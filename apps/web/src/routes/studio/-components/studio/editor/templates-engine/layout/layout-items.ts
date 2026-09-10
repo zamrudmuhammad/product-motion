@@ -5,6 +5,7 @@ import type {
 	BrandMarkMode,
 	BuiltinLayoutId,
 	CanvasZone,
+	FreeRect,
 	LayoutItemDescriptor,
 	LayoutItemId,
 	LayoutNode,
@@ -50,11 +51,29 @@ function parseZone(
 	return fallback;
 }
 
+/**
+ * Default free-position `rect` for a builtin catalog item on the MAIN
+ * canvas, keyed by `zone` — only "header" (title) and "footer" (logo/brand)
+ * ever reach `defaultNodes()` as free items (`product_card` items live
+ * inside the Card, positioned by the card-interior engine instead, not by
+ * `rect` at all). Without this, both fell back to the SAME
+ * `TemplateCardChrome.DEFAULT_FREE_RECT` after every template switch/reset
+ * — title and the brand badge landed on the exact same box and rendered
+ * directly on top of each other (real user report: badge pill overlapping
+ * the headline text after Reset).
+ */
+function defaultFreeRectFor(zone: CanvasZone): FreeRect | undefined {
+	if (zone === "header") return { xPct: 8, yPct: 11, widthPct: 84 };
+	if (zone === "footer") return { xPct: 32, yPct: 3, widthPct: 36 };
+	return undefined;
+}
+
 function defaultNodes(): LayoutNode[] {
 	return LAYOUT_ITEMS.map((item) => ({
 		id: item.id,
 		kind: item.kind,
 		zone: item.zone,
+		rect: defaultFreeRectFor(item.zone),
 	}));
 }
 
@@ -177,6 +196,28 @@ export function itemsInZone(layout: TemplateElementLayout, zone: CanvasZone) {
 }
 
 /**
+ * Every visible item that is NOT inside the Card Pack — the main canvas's
+ * free-position items (title, logo, any custom node placed outside the
+ * card), positioned via its own `LayoutNode.rect` rather than zone/column
+ * placement. `product_card` items (badge/product_info/cta) are excluded —
+ * they stay under `visibleZoneItems(layout, "product_card")` and the
+ * card-interior drag engine, unchanged. `header`/`footer` are no longer
+ * distinct canvas regions (see plan doc), so both collapse into this one
+ * list — a node's `zone` value still happens to read "header" or "footer"
+ * internally (an implementation detail carried over for now, see plan doc
+ * Fase 6/11), but nothing renders that distinction anymore.
+ */
+export function visibleFreeItems(layout: TemplateElementLayout) {
+	const result: ReturnType<typeof toDescriptor>[] = [];
+	for (const node of resolveNodes(layout)) {
+		if (node.zone === "product_card") continue;
+		if (node.hidden || node.unplaced) continue;
+		result.push(toDescriptor(node));
+	}
+	return result;
+}
+
+/**
  * "Reset semua element item" (Timeline reset menu) — rebuilds nodes from
  * the builtin `LAYOUT_ITEMS` catalog, which drops any custom text/image
  * items the user added via "+Add item". Owns item PLACEMENT/STRUCTURE only.
@@ -193,6 +234,9 @@ export function defaultLayoutPlacement(): Pick<
 	| "cardTopCount"
 	| "cardPreset"
 	| "zoneSpacing"
+	| "cardRect"
+	| "cardScale"
+	| "cardHidden"
 > {
 	return {
 		...syncFromNodes(defaultNodes()),
@@ -200,6 +244,9 @@ export function defaultLayoutPlacement(): Pick<
 		cardTopCount: undefined,
 		cardPreset: "full_gap",
 		zoneSpacing: "compact",
+		cardRect: undefined,
+		cardScale: undefined,
+		cardHidden: undefined,
 	};
 }
 
