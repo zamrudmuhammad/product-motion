@@ -12,7 +12,7 @@ import { BrandLogo } from "./BrandLogo";
 
 export function Shell({ children }: { children: React.ReactNode }) {
 	const location = useLocation();
-	const isStudio = location.pathname.startsWith("/studio");
+	const isStudio = location.pathname === "/";
 
 	return (
 		<div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -49,7 +49,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 						{/* Folder link (grey badge) */}
 						<Link
-							to="/studio"
+							to="/"
 							className="inline-flex items-center gap-1.5 rounded-full bg-black/5 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-black/10 hover:text-foreground"
 							title="Folder project"
 						>

@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSession } from "../lib/auth";
-import { HomePage } from "./-components/home/HomePage";
+
+import { StudioPage } from "./studio/-components/studio/StudioPage";
 
 export const Route = createFileRoute("/")({
-	loader: () => getSession(),
-	component: HomePage,
+	component: StudioPage,
 });
