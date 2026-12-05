@@ -6,7 +6,7 @@
 
 ## 1. Latar Belakang
 
-Produk yang sedang dibangun adalah aplikasi web-based untuk "product show" (showcase animasi/motion produk, sejenis similar product-video tools tapi untuk kebutuhan menampilkan produk). Rencana awal (Turn 6) adalah langsung membangun arsitektur **Vertical Microfrontends (VMFE)** di Cloudflare Workers dengan 4 app terpisah (`home`, `account`, `studio`, `blog`) yang di-router lewat satu entry Worker menggunakan Auxiliary Workers.
+Produk yang sedang dibangun adalah aplikasi web-based untuk "product show" (showcase animasi/motion produk). Rencana awal (Turn 6) adalah langsung membangun arsitektur **Vertical Microfrontends (VMFE)** di Cloudflare Workers dengan 4 app terpisah (`home`, `account`, `studio`, `blog`) yang di-router lewat satu entry Worker menggunakan Auxiliary Workers.
 
 Setelah riset lebih lanjut (Turn 8), rencana ini dikoreksi karena tiga temuan penting:
 

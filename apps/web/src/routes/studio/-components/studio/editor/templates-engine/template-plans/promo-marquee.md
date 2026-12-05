@@ -10,8 +10,8 @@ the root `AGENTS.md` gotcha it points to.
 
 ## Reference
 User-provided screenshot: light-blue vertical promo banner. Big campaign
-headline ("brand") near the top, then a large "CLEARANCE SALE / UP TO 15% OFF /
-MARKETPLACE EXCLUSIVE" hero text block dominating the upper half, then 3 product
+headline near the top, then a large "CLEARANCE SALE / UP TO 15% OFF /
+EXCLUSIVE" hero text block dominating the upper half, then 3 product
 photos side by side lower on the canvas, small brand logo/handle at the
 bottom. Product identity in the screenshot is irrelevant — only the
 **layout proportions and the idea of a moving product row** matter.

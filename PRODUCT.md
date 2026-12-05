@@ -16,7 +16,7 @@ Product marketers, creators, and solo founders who need to turn product assets i
 
 ## Product Purpose
 
-A web-based product-show studio (comparable to similar product-video tools for product videos) that lets users pick motion templates, drop in product media, and generate shareable product videos.
+A web-based product-show studio that lets users pick motion templates, drop in product media, and generate shareable product videos.
 
 ## Positioning
 
