@@ -129,21 +129,56 @@ export function toneAtPos(baseHex: string, t: number): string {
 	return rgbToHex(rgb[0], rgb[1], rgb[2]);
 }
 
-export const GRADIENT_PRESETS = [
-	"linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)",
-	"linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)",
-	"linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)",
-	"linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%)",
+/**
+ * A dedicated first row of darker, colorful gradients for common
+ * campaign/editorial backgrounds. Keep this separate from the original
+ * palette so adding future themed rows does not disturb the existing order.
+ */
+const FEATURED_GRADIENT_PRESETS = [
+	"linear-gradient(135deg, #232526 0%, #414345 100%)",
+	"linear-gradient(135deg, #0f9b0f 0%, #000000 100%)",
+	"linear-gradient(135deg, #4b0000 0%, #b31217 100%)",
+	"linear-gradient(135deg, #42275a 0%, #734b6d 100%)",
+	"linear-gradient(135deg, #7f3b00 0%, #f6b73c 100%)",
+	"linear-gradient(135deg, #134e5e 0%, #71b280 100%)",
+	"linear-gradient(135deg, #3e5151 0%, #decba4 100%)",
+];
+
+const BRIGHT_GRADIENT_PRESETS = [
+	"linear-gradient(135deg, #36d1dc 0%, #5b86e5 100%)",
+	"linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%)",
+	"linear-gradient(135deg, #c471ed 0%, #f64f59 100%)",
+	"linear-gradient(135deg, #f6d365 0%, #fda085 100%)",
+	"linear-gradient(135deg, #f7971e 0%, #ffd200 100%)",
+	"linear-gradient(135deg, #56ab2f 0%, #a8e063 100%)",
+	"linear-gradient(135deg, #43cea2 0%, #185a9d 100%)",
+];
+
+const SOFT_PASTEL_GRADIENT_PRESETS = [
 	"linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
-	"linear-gradient(135deg, #ff8177 0%, #b12a5b 100%)",
-	"linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
-	"linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
-	"linear-gradient(135deg, #30cfd0 0%, #330867 100%)",
-	"linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-	"linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
-	"linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
-	"linear-gradient(135deg, #0ba360 0%, #3cba92 100%)",
-	"linear-gradient(135deg, #0c3483 0%, #a2b6df 100%)",
+	"linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)",
+	"linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)",
+	"linear-gradient(135deg, #d4fc79 0%, #96e6a1 100%)",
+	"linear-gradient(135deg, #fceabb 0%, #f8b500 100%)",
+	"linear-gradient(135deg, #e6dee9 0%, #d8b5ff 100%)",
+	"linear-gradient(135deg, #fdfcfb 0%, #e2d1c3 100%)",
+];
+
+const WARM_NEUTRAL_GRADIENT_PRESETS = [
+	"linear-gradient(135deg, #fffaf0 0%, #e9dcc9 100%)",
+	"linear-gradient(135deg, #f5f5f5 0%, #cfcfcf 100%)",
+	"linear-gradient(135deg, #f1ece6 0%, #c8b6a6 100%)",
+	"linear-gradient(135deg, #f8f1e7 0%, #d8c3a5 100%)",
+	"linear-gradient(135deg, #f3e7e1 0%, #c9ada7 100%)",
+	"linear-gradient(135deg, #eef2f3 0%, #c8d0d3 100%)",
+	"linear-gradient(135deg, #fdfcfb 0%, #d9d0c7 100%)",
+];
+
+export const GRADIENT_PRESETS = [
+	...FEATURED_GRADIENT_PRESETS,
+	...BRIGHT_GRADIENT_PRESETS,
+	...SOFT_PASTEL_GRADIENT_PRESETS,
+	...WARM_NEUTRAL_GRADIENT_PRESETS,
 ];
 
 export interface GradientStop {
