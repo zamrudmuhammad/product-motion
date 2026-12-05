@@ -1,5 +1,5 @@
 {
-  "name": "product-show",
+  "name": "product-motion",
   "private": true,
   "scripts": {
     "dev": "turbo run dev",

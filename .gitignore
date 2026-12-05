@@ -35,3 +35,4 @@ dist-ssr
 # Logs
 *.log
 *.cpuprofile
+opencode.json
