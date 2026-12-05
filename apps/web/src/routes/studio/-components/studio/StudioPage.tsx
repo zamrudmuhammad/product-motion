@@ -8,7 +8,6 @@ import {
 	useEditorState,
 	usePlayback,
 } from "./editor";
-import { TEMPLATE_REGISTRY } from "./editor/templates-engine";
 import { FeedbackView } from "./feedback/FeedbackView";
 import { OverviewView } from "./overview/OverviewView";
 import { ProjectsView } from "./projects";
@@ -17,7 +16,7 @@ import { useDeselectOnOutsideClick } from "./useDeselectOnOutsideClick";
 import { useStudioKeyboardShortcuts } from "./useStudioKeyboardShortcuts";
 import { useStudioShellTabs } from "./useStudioShellTabs";
 
-const INITIAL_DURATION_SEC = TEMPLATE_REGISTRY["shuffle-one"]?.durationSec ?? 6;
+const INITIAL_DURATION_SEC = 6;
 
 export function StudioPage() {
 	const { activeTab, displayTab, fadeState, handleSelectTab } =

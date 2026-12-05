@@ -33,7 +33,7 @@ import {
 // placeholders (notably Promo Marquee's `50%\nOFF`) must not be written here;
 // legacy placeholder values are normalized during layout migration.
 
-const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
+const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS.slice(0, 6);
 
 /**
  * The subset of `TemplateElementLayout` that's this template's own VISUAL
