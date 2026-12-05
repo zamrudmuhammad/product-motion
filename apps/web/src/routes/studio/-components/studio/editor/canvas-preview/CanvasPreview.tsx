@@ -113,6 +113,7 @@ export function CanvasPreview({
 		>
 			{displayScale > 0 && (
 				<div
+					data-export-stage=""
 					className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border transition-all duration-200"
 					style={{
 						...(backgroundShader?.enabled

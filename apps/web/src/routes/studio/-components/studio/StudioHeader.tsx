@@ -53,9 +53,11 @@ export function StudioHeaderUndoRedo({
 export function StudioHeaderRight({
 	value,
 	onChange,
+	onExport,
 }: {
 	value: AspectRatioType;
 	onChange: (next: AspectRatioType) => void;
+	onExport: () => void;
 }) {
 	const [host, setHost] = useState<HTMLElement | null>(null);
 	useLayoutEffect(() => {
@@ -72,6 +74,7 @@ export function StudioHeaderRight({
 			/>
 			<Button
 				size="default"
+				onClick={onExport}
 				className="shrink-0 h-9 rounded-none rounded-r-md border-0 bg-blue-600 px-4 text-[11px] font-medium text-white transition-colors hover:bg-blue-700 focus-visible:ring-0"
 			>
 				<span>Export</span>

@@ -8,6 +8,7 @@ import {
 	useEditorState,
 	usePlayback,
 } from "./editor";
+import { ExportDialog } from "./editor/export/ExportDialog";
 import { FeedbackView } from "./feedback/FeedbackView";
 import { OverviewView } from "./overview/OverviewView";
 import { ProjectsView } from "./projects";
@@ -26,6 +27,7 @@ export function StudioPage() {
 		"style",
 	);
 	const [layersOpen, setLayersOpen] = useState(false);
+	const [exportOpen, setExportOpen] = useState(false);
 	const editor = useEditorState({
 		applyDuration: playback.applyTemplateDuration,
 	});
@@ -51,6 +53,7 @@ export function StudioPage() {
 			<StudioHeaderRight
 				value={editor.aspectRatio}
 				onChange={editor.handleAspectRatioChange}
+				onExport={() => setExportOpen(true)}
 			/>
 			<StudioSidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
 			<div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden pt-3">
@@ -153,6 +156,16 @@ export function StudioPage() {
 					</div>
 				)}
 			</div>
+			<ExportDialog
+				open={exportOpen}
+				onOpenChange={setExportOpen}
+				durationSec={playback.durationSec}
+				currentTimeSec={playback.currentTimeSec}
+				onSeek={playback.handleSeek}
+				onPause={() => {
+					if (playback.isPlaying) playback.handleTogglePlay();
+				}}
+			/>
 		</div>
 	);
 }
