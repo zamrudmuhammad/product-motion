@@ -62,7 +62,7 @@ const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
  *   text badge even though `brandLogoImage` itself was untouched, reading
  *   as "the logo changed/disappeared" on template switch.
  */
-type TemplateSnapshot = Pick<
+type TemplateSnapshotLayout = Pick<
 	TemplateElementLayout,
 	| "nodes"
 	| "slots"
@@ -78,26 +78,48 @@ type TemplateSnapshot = Pick<
 	| "cardHidden"
 >;
 
+type TemplateSnapshot = {
+	/** Guards against restoring a snapshot produced by another template. */
+	templateId: string;
+	layout: TemplateSnapshotLayout;
+};
+
+function isTemplateSnapshotFor(
+	templateId: string,
+	value: unknown,
+): value is TemplateSnapshot {
+	if (!value || typeof value !== "object") return false;
+	const candidate = value as Partial<TemplateSnapshot>;
+	return (
+		candidate.templateId === templateId &&
+		Boolean(candidate.layout) &&
+		typeof candidate.layout === "object"
+	);
+}
+
 function extractTemplateSnapshot(
 	layout: TemplateElementLayout,
+	templateId: string,
 ): TemplateSnapshot {
 	return {
-		nodes: layout.nodes,
-		slots: layout.slots,
-		layoutOrder: layout.layoutOrder,
-		cardTopCount: layout.cardTopCount,
-		copyStyles: layout.copyStyles,
-		cardPreset: layout.cardPreset,
-		zoneSpacing: layout.zoneSpacing,
-		zoneScale: layout.zoneScale,
-		clipartBadge: layout.clipartBadge,
-		// The Card Pack's own free position/size on the main canvas — part of
-		// this template's structural identity now, same reasoning as `nodes`
-		// (which already carries each free item's own `rect`). See plan doc
-		// ~/.claude/plans/zazzy-waddling-summit.md Fase 8.
-		cardRect: layout.cardRect,
-		cardScale: layout.cardScale,
-		cardHidden: layout.cardHidden,
+		templateId,
+		layout: {
+			nodes: layout.nodes,
+			slots: layout.slots,
+			layoutOrder: layout.layoutOrder,
+			cardTopCount: layout.cardTopCount,
+			copyStyles: layout.copyStyles,
+			cardPreset: layout.cardPreset,
+			zoneSpacing: layout.zoneSpacing,
+			zoneScale: layout.zoneScale,
+			clipartBadge: layout.clipartBadge,
+			// The Card Pack's own free position/size on the main canvas — part of
+			// this template's structural identity now, same reasoning as `nodes`
+			// (which already carries each free item's own `rect`).
+			cardRect: layout.cardRect,
+			cardScale: layout.cardScale,
+			cardHidden: layout.cardHidden,
+		},
 	};
 }
 
@@ -245,9 +267,18 @@ export function useEditorState({
 		const snapshotByTemplateResult = parseStored<
 			Record<string, TemplateSnapshot>
 		>(localStorage.getItem(STORAGE_KEY_SNAPSHOT_BY_TEMPLATE));
-		if (snapshotByTemplateResult.data)
-			setSnapshotByTemplate(snapshotByTemplateResult.data);
-		else if (snapshotByTemplateResult.error)
+		if (snapshotByTemplateResult.data) {
+			// Drop snapshots from the old shared-layout format (or entries saved
+			// under the wrong template key) during hydration. Keeping them around
+			// would make every later switch repeatedly reconsider unsafe state.
+			const validSnapshots = Object.fromEntries(
+				Object.entries(snapshotByTemplateResult.data).filter(
+					([templateId, snapshot]) =>
+						isTemplateSnapshotFor(templateId, snapshot),
+				),
+			) as Record<string, TemplateSnapshot>;
+			setSnapshotByTemplate(validSnapshots);
+		} else if (snapshotByTemplateResult.error)
 			console.warn(
 				"Gagal membaca memori per-template:",
 				snapshotByTemplateResult.error,
@@ -496,7 +527,10 @@ export function useEditorState({
 		if (templateId === activeTemplateId) return;
 		commitHistory();
 
-		const outgoingSnapshot = extractTemplateSnapshot(layoutConfig);
+		const outgoingSnapshot = extractTemplateSnapshot(
+			layoutConfig,
+			activeTemplateId,
+		);
 		setSnapshotByTemplate((prev) => ({
 			...prev,
 			[activeTemplateId]: outgoingSnapshot,
@@ -505,11 +539,36 @@ export function useEditorState({
 		setActiveTemplateId(templateId);
 		applyDuration(TEMPLATE_REGISTRY[templateId]?.durationSec ?? 6);
 
-		const remembered = snapshotByTemplate[templateId];
+		const candidate = snapshotByTemplate[templateId];
+		// Snapshots written before per-template ownership was tracked (or copied
+		// under the wrong key by the old shared-layout flow) are unsafe to restore.
+		// Ignore them once and let this template rebuild from its own defaults.
+		const remembered = isTemplateSnapshotFor(templateId, candidate)
+			? candidate
+			: undefined;
 		const meta = TEMPLATE_REGISTRY[templateId];
 		setLayoutConfig((prev) => {
-			if (remembered) return { ...prev, ...remembered };
-			let next: TemplateElementLayout = { ...prev, ...meta?.defaultLook };
+			if (remembered) return { ...prev, ...remembered.layout };
+			// Clear every field that belongs to a template's visual identity before
+			// applying the incoming template's manifest. This prevents omitted
+			// optional defaults (for example cardTopCount/cardScale/cardHidden)
+			// from inheriting the outgoing template's state through `{ ...prev }`.
+			let next: TemplateElementLayout = {
+				...prev,
+				nodes: undefined,
+				slots: undefined,
+				layoutOrder: undefined,
+				cardTopCount: undefined,
+				copyStyles: undefined,
+				cardPreset: undefined,
+				zoneSpacing: undefined,
+				zoneScale: undefined,
+				clipartBadge: undefined,
+				cardRect: undefined,
+				cardScale: undefined,
+				cardHidden: undefined,
+				...meta?.defaultLook,
+			};
 			if (meta?.defaultSlots)
 				next = {
 					...next,
