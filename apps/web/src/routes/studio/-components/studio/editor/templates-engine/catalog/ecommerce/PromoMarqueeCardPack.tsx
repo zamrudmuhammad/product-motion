@@ -96,9 +96,17 @@ export function PromoMarqueeCardPack({
 		!savedCardRect || savedCardRect.yPct === 38
 			? DEFAULT_LAYOUT.cardRect
 			: savedCardRect;
+	const promoNodes = layoutConfig?.nodes?.map((node) => {
+		if (node.id === "product_info" && node.rect?.yPct === 24)
+			return { ...node, rect: { ...node.rect, yPct: 43 } };
+		if (node.id === "cta" && node.rect?.yPct === 35)
+			return { ...node, rect: { ...node.rect, yPct: 51 } };
+		return node;
+	});
 	const committed = {
 		...DEFAULT_LAYOUT,
 		...(layoutConfig ?? {}),
+		...(promoNodes ? { nodes: promoNodes } : {}),
 		// Full Reset clears copyStyles; re-apply Promo Marquee's own headline
 		// defaults so it does not fall back to the global 48px style.
 		copyStyles: {

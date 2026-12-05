@@ -68,8 +68,8 @@ export function defaultFreeRectFor(
 	itemId?: LayoutItemId,
 ): FreeRect | undefined {
 	if (zone === "header") {
-		if (itemId === "product_info") return { xPct: 8, yPct: 24, widthPct: 84 };
-		if (itemId === "cta") return { xPct: 32, yPct: 35, widthPct: 36 };
+		if (itemId === "product_info") return { xPct: 8, yPct: 43, widthPct: 84 };
+		if (itemId === "cta") return { xPct: 32, yPct: 51, widthPct: 36 };
 		return { xPct: 8, yPct: 11, widthPct: 84 };
 	}
 	// Keep the brand/logo below the default card pack on the main canvas.
@@ -568,9 +568,16 @@ export function applyTemplateDefaultSlots(
 ): Pick<TemplateElementLayout, "nodes" | "slots" | "layoutOrder"> {
 	const nodes = resolveNodes(layout).map((node) => {
 		const targetZone = defaultSlots[node.id as BuiltinLayoutId];
-		return targetZone && targetZone !== node.zone
-			? { ...node, zone: targetZone }
-			: node;
+		if (!targetZone || targetZone === node.zone) return node;
+		return {
+			...node,
+			zone: targetZone,
+			// A clean bootstrap has no rect for items that started in
+			// `product_card`. When a template promotes one of them to a free
+			// canvas zone (Promo Marquee's product info/CTA), seed its correct
+			// position instead of letting both fall back to the headline box.
+			rect: node.rect ?? defaultFreeRectFor(targetZone, node.id),
+		};
 	});
 	return syncFromNodes(nodes);
 }
