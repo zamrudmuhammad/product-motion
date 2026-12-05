@@ -8,35 +8,35 @@ import {
 	useFanStageHeight,
 	visibleZoneItems,
 } from "../../canvas-engine";
+import { resolveTemplateContent } from "../../content";
 import { SAMPLE_PRODUCTS } from "../../data/sample-products";
 import {
 	shouldShowBrandLogo,
 	visibleFreeItems,
 } from "../../layout/layout-items";
+import { TEMPLATE_REGISTRY } from "../../registry";
+import { DEFAULT_BRAND_LOGO_SRC } from "../../styling/brand-logo";
 import { resolveEasing } from "../../timeline/motion";
 import { productSlotAt } from "../../timeline/product-timing";
 import type { TemplateElementLayout, TemplateProps } from "../../types";
+import { shuffleOneDefaults } from "./shuffle-one/defaults";
 
 const DEFAULT_PRODUCTS = SAMPLE_PRODUCTS.slice(0, 3);
 
 const DEFAULT_LAYOUT: TemplateElementLayout = {
-	slots: {
-		title: "header",
-		logo: "footer",
-		product_info: "product_card",
-		clipart_badge: "product_card",
-		cta: "product_card",
-	},
-	clipartBadge: "none",
-	customTitleText: "Headline",
+	slots: { ...shuffleOneDefaults.slots },
+	clipartBadge: shuffleOneDefaults.look.clipartBadge,
+	customTitleText: shuffleOneDefaults.content.title,
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
-	brandMarkMode: "text",
-	cardPreset: "full_gap",
+	brandLogoImage: DEFAULT_BRAND_LOGO_SRC,
+	brandMarkMode: "logo",
+	cardPreset: shuffleOneDefaults.look.cardPreset,
 };
 
 export function ShuffleOneCardPack({
 	products = DEFAULT_PRODUCTS,
+	templateId,
 	layoutConfig = DEFAULT_LAYOUT,
 	currentTimeSec = 0,
 	durationSec = 6,
@@ -60,9 +60,30 @@ export function ShuffleOneCardPack({
 	const stepOffset = slot.phase === "xfade" ? easing(slot.localT) : 0;
 	const smoothProgress = (currentStep + stepOffset) % total;
 
-	const titleText = layoutConfig?.customTitleText || "Headline";
-	const brandText = layoutConfig?.customBrandText || "COMPLEX";
-	const ctaText = layoutConfig?.ctaText ?? "Shop Now";
+	const titleText = resolveTemplateContent({
+		value: layoutConfig?.customTitleText,
+		origin: layoutConfig?.contentOrigins?.title,
+		templateDefault: templateId
+			? TEMPLATE_REGISTRY[templateId]?.defaultContent?.title
+			: undefined,
+		fallback: "Headline",
+	});
+	const brandText = resolveTemplateContent({
+		value: layoutConfig?.customBrandText,
+		origin: layoutConfig?.contentOrigins?.brand,
+		templateDefault: templateId
+			? TEMPLATE_REGISTRY[templateId]?.defaultContent?.brand
+			: undefined,
+		fallback: "COMPLEX",
+	});
+	const ctaText = resolveTemplateContent({
+		value: layoutConfig?.ctaText,
+		origin: layoutConfig?.contentOrigins?.cta,
+		templateDefault: templateId
+			? TEMPLATE_REGISTRY[templateId]?.defaultContent?.cta
+			: undefined,
+		fallback: "Shop Now",
+	});
 	const brandLogoImage = layoutConfig?.brandLogoImage;
 	const showBrandLogo = layoutConfig
 		? shouldShowBrandLogo(layoutConfig)

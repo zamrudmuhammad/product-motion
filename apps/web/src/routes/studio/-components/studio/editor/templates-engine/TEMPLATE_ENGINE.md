@@ -223,7 +223,7 @@ user feedback, so treat them as rules, not suggestions.
     place — don't reach for a per-card fix instead.
 17. **`registry.ts` needs a `defaultLook` entry for EVERY template, not
     just `defaultSlots` — a template's own visual identity (copyStyles/
-    cardPreset/zoneSpacing/zoneScale/clipartBadge/brandMarkMode) has its
+    cardPreset/zoneSpacing/zoneScale/clipartBadge/cardRect) has its
     own per-template memory too, and `defaultLook` is what a
     never-visited-this-session template falls back to.** Real user report:
     editing a badge's Position/Align on template B, then switching to
@@ -306,11 +306,16 @@ not inside it. See the scope note at the top of this file.
 1. Write `template-plans/<template-id>.md` first — concept, what's
    reused vs. template-specific, YAGNI cuts, folder placement, open
    decisions — and get it reviewed before writing code.
-2. `catalog/<category>/YourTemplate.tsx` — new component. Reuse
+2. `catalog/<category>/template-name/defaults.ts` — colocated defaults for
+   the template. Keep `slots` (structure), `look` (visual/layout defaults),
+   and `content` (placeholder copy) together so a template's identity has one
+   discoverable home. `content` is only a placeholder: it must not overwrite
+   project-global text when the user switches templates.
+3. `catalog/<category>/YourTemplate.tsx` — new component. Reuse
    `timeline/`, `styling/`, `layout/`, `canvas-engine/`, `canvas-elements/`
    for everything generic. Only write what's genuinely unique to this
    template's visual composition/animation.
-3. **Card templates use `CardPackChrome`** (`canvas-elements/`) for
+4. **Card templates use `CardPackChrome`** (`canvas-elements/`) for
    the shared scaffold: root pointer handlers (click-to-deselect + drag
    plumbing), cursor-style injection, and the header/footer zones. Do
    NOT copy-paste that JSX into a new template — it was duplicated
@@ -320,22 +325,26 @@ not inside it. See the scope note at the top of this file.
    chrome's `children` (plus `cardZoneClassName` if its vertical
    padding differs from the default py-2). Only bypass the chrome if a
    template genuinely has no header/footer card layout at all.
-4. `registry.ts` — add one entry with `lazy(() => import(...))`, AND both
+5. `registry.ts` — add one entry with `lazy(() => import(...))`, AND wire the
+   colocated defaults (`defaultSlots`, `defaultLook`, `defaultContent`) from
+   `defaults.ts`. Keep the registry as the lookup/index, not a second source
+   of literal defaults. The entry still needs both
    a `defaultSlots` object matching your template's own
    `DEFAULT_LAYOUT.slots` exactly AND a `defaultLook` object matching the
    rest of that `DEFAULT_LAYOUT` (`copyStyles`/`cardPreset`/`zoneSpacing`/
-   `zoneScale`/`clipartBadge`/`brandMarkMode` — set ALL SIX explicitly,
+   `zoneScale`/`clipartBadge`/`cardRect` — set ALL SIX explicitly,
    `undefined` for whichever your template doesn't opinionate on, see
-   gotcha #17 above) — both hand-kept in sync, `registry.ts` can't import
-   the template file itself without breaking the `lazy()` code split.
+   gotcha #17 above). The registry may import `defaults.ts` because it has no
+   component code, but must continue lazy-loading the renderer itself so the
+   code split remains intact.
    This is what `handleSelectTemplate` (`useEditorState.ts`) uses to reset
    built-in item zones AND look when the user switches INTO your template
    for the first time this session — skip either and your template
    inherits whatever the previously-active template left behind. See the
    root AGENTS.md "Studio timeline & editor-state gotchas" #3.
-5. New category only: add the value to `TemplateCategory` in `types.ts`
+6. New category only: add the value to `TemplateCategory` in `types.ts`
    first, matching the `catalog/` subfolder name exactly.
-6. New MULTI-CARD template (renders more than one `[data-canvas-center]`
+7. New MULTI-CARD template (renders more than one `[data-canvas-center]`
    at once, like Shuffle One / Arc Carousel) → re-verify drag placement
    per Gotcha #9 above. Do not assume a single-card template's passing
    test covers it — structurally it can't.

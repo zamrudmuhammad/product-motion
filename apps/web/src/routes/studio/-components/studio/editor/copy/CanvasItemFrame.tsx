@@ -12,6 +12,7 @@ import {
 	patchLayoutNode,
 	resolveCopyStyle,
 } from "../templates-engine";
+import { markTemplateContentEdited } from "../templates-engine/content";
 import { CopyStylePopover } from "./CopyStylePopover";
 import { configKind } from "./canvas-item-helpers";
 
@@ -47,10 +48,22 @@ function writeEditableText(
 	value: string,
 	onUpdateLayout: (patch: Partial<TemplateElementLayout>) => void,
 ) {
-	if (itemId === "title") onUpdateLayout({ customTitleText: value });
-	else if (itemId === "cta") onUpdateLayout({ ctaText: value });
+	if (itemId === "title")
+		onUpdateLayout({
+			customTitleText: value,
+			contentOrigins: markTemplateContentEdited(layout.contentOrigins, "title"),
+		});
+	else if (itemId === "cta")
+		onUpdateLayout({
+			ctaText: value,
+			contentOrigins: markTemplateContentEdited(layout.contentOrigins, "cta"),
+		});
 	else if (itemId === "logo")
-		onUpdateLayout({ customBrandText: value, brandMarkMode: "text" });
+		onUpdateLayout({
+			customBrandText: value,
+			brandMarkMode: "text",
+			contentOrigins: markTemplateContentEdited(layout.contentOrigins, "brand"),
+		});
 	else onUpdateLayout(patchLayoutNode(layout, itemId, { text: value }));
 }
 
@@ -67,6 +80,7 @@ export function CanvasItemFrame({
 	onSelect,
 	fill = false,
 	quiet = false,
+	textOverride,
 	children,
 }: {
 	itemId: LayoutItemId;
@@ -78,6 +92,8 @@ export function CanvasItemFrame({
 	onSelect?: (itemId: LayoutItemId) => void;
 	fill?: boolean;
 	quiet?: boolean;
+	/** Effective template text shown on canvas, used when a placeholder is not persisted. */
+	textOverride?: string;
 	children: ReactNode;
 }) {
 	const gearRef = useRef<HTMLButtonElement>(null);
@@ -89,7 +105,8 @@ export function CanvasItemFrame({
 	const active = isHighlighted(itemId, highlightedCopyId);
 	const lit = !quiet && (open || editing || active);
 	const canEdit = Boolean(onUpdateLayout) && Boolean(layout);
-	const textValue = layout ? readEditableText(itemId, layout) : null;
+	const textValue =
+		textOverride ?? (layout ? readEditableText(itemId, layout) : null);
 	const chromeShow = `${lit ? "opacity-100" : "opacity-0 group-hover/hit:opacity-100"} ${quiet ? "!opacity-0" : ""}`;
 
 	const chromeMin =

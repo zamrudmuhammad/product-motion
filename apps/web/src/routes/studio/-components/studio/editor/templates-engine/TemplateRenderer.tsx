@@ -23,6 +23,7 @@ export function TemplateRenderer({
 	baseBackground?: BaseBackground | null;
 }) {
 	const shared = {
+		templateId,
 		aspectRatio,
 		products,
 		layoutConfig,

@@ -40,12 +40,14 @@
 
 export * from "./canvas-elements";
 export * from "./canvas-engine";
+export * from "./content";
 export * from "./data/sample-products";
 export * from "./layout/layout-items";
 export * from "./registry";
 export * from "./styling/badge";
 export * from "./styling/badge-helpers";
 export * from "./styling/badge-shapes";
+export * from "./styling/brand-logo";
 export * from "./styling/copy-style";
 export * from "./styling/currency";
 export { TemplateRenderer } from "./TemplateRenderer";

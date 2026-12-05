@@ -1,4 +1,5 @@
 import { placementStyleId } from "../canvas-engine/grid-pack";
+import { DEFAULT_BRAND_LOGO_SRC } from "../styling/brand-logo";
 import { DEFAULT_CURRENCY } from "../styling/currency";
 import type {
 	BadgeKind,
@@ -663,13 +664,55 @@ export function migrateLayoutConfig(
 	if (legacyProductInfoZone && !slots.product_info)
 		slots.product_info = legacyProductInfoZone;
 	const migrated = { ...layout, slots };
+	// Upgrade untouched projects created before the shared placeholder logo
+	// existed. An explicit Logo field (including an empty/customized one) or a
+	// user-authored brand keeps its existing choice intact.
+	const hasBrandLogoField = Object.hasOwn(layout, "brandLogoImage");
+	const shouldMigrateDefaultLogo =
+		!hasBrandLogoField &&
+		resolveBrandMarkMode(migrated) === "text" &&
+		migrated.customBrandText?.trim() === "COMPLEX" &&
+		!migrated.contentOrigins?.brand;
+	const legacyPromoTitle = migrated.customTitleText?.trim();
+	const legacyPromoPlaceholder =
+		!migrated.contentOrigins?.title &&
+		(legacyPromoTitle === "50%\nOFF" ||
+			legacyPromoTitle === "CLEARANCE SALE — UP TO 15% OFF");
+	const legacyOrigins = { ...migrated.contentOrigins };
+	if (
+		!legacyPromoPlaceholder &&
+		!legacyOrigins.title &&
+		migrated.customTitleText &&
+		migrated.customTitleText !== "Headline"
+	)
+		legacyOrigins.title = "user";
+	if (
+		!legacyOrigins.brand &&
+		migrated.customBrandText &&
+		migrated.customBrandText !== "COMPLEX"
+	)
+		legacyOrigins.brand = "user";
+	if (!legacyOrigins.cta && migrated.ctaText && migrated.ctaText !== "Shop Now")
+		legacyOrigins.cta = "user";
 	return {
 		...migrated,
-		customTitleText:
-			!migrated.customTitleText || migrated.customTitleText === "Accessories"
+		...(shouldMigrateDefaultLogo
+			? {
+					brandLogoImage: DEFAULT_BRAND_LOGO_SRC,
+					brandMarkMode: "logo" as const,
+				}
+			: {}),
+		customTitleText: legacyPromoPlaceholder
+			? "Headline"
+			: !migrated.customTitleText || migrated.customTitleText === "Accessories"
 				? "Headline"
 				: migrated.customTitleText,
-		brandMarkMode: resolveBrandMarkMode(migrated),
+		contentOrigins: legacyPromoPlaceholder
+			? { ...legacyOrigins, title: "template-placeholder" }
+			: legacyOrigins,
+		brandMarkMode: shouldMigrateDefaultLogo
+			? "logo"
+			: resolveBrandMarkMode(migrated),
 		...syncFromNodes(resolveNodes(migrated)),
 	};
 }

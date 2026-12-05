@@ -28,6 +28,7 @@ import {
 	getLayoutNode,
 	patchLayoutNode,
 } from "./templates-engine";
+import { markTemplateContentEdited } from "./templates-engine/content";
 
 export function LayoutOrganizer({
 	layoutConfig,
@@ -281,8 +282,20 @@ export function LayoutRowEditor({
 		const onChangeValue = (nextValue: string) =>
 			onUpdateLayout(
 				itemId === "title"
-					? { customTitleText: nextValue }
-					: { ctaText: nextValue },
+					? {
+							customTitleText: nextValue,
+							contentOrigins: markTemplateContentEdited(
+								layoutConfig.contentOrigins,
+								"title",
+							),
+						}
+					: {
+							ctaText: nextValue,
+							contentOrigins: markTemplateContentEdited(
+								layoutConfig.contentOrigins,
+								"cta",
+							),
+						},
 			);
 		return (
 			<>

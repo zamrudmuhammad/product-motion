@@ -437,6 +437,15 @@ function FreeCanvasItem({
 				products={products}
 				highlightedCopyId={highlightedCopyId}
 				onSelect={onSelect}
+				textOverride={
+					id === "title"
+						? ctx.titleText
+						: id === "cta"
+							? ctx.ctaText
+							: id === "logo"
+								? ctx.brandText
+								: undefined
+				}
 			>
 				<div
 					style={{

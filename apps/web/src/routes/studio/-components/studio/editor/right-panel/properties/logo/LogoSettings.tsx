@@ -3,9 +3,11 @@ import { useRef } from "react";
 import { CopyItemPosition } from "../../../copy";
 import type { TemplateElementLayout } from "../../../templates-engine";
 import {
+	DEFAULT_BRAND_LOGO_SRC,
 	resolveBrandMarkMode,
 	resolveCopyStyle,
 } from "../../../templates-engine";
+import { markTemplateContentEdited } from "../../../templates-engine/content";
 import { ProductTypeRow } from "../shared/ProductTypeRow";
 
 export function LogoSettings({
@@ -41,7 +43,13 @@ export function LogoSettings({
 			<div className="grid grid-cols-2 gap-1.5 rounded-lg border border-border/60 bg-muted/40 p-1">
 				<button
 					type="button"
-					onClick={() => onUpdateLayout({ brandMarkMode: "logo" })}
+					onClick={() =>
+						onUpdateLayout({
+							brandMarkMode: "logo",
+							brandLogoImage:
+								layoutConfig.brandLogoImage || DEFAULT_BRAND_LOGO_SRC,
+						})
+					}
 					className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
 						brandMode === "logo"
 							? "bg-white text-foreground shadow-xs"
@@ -52,7 +60,15 @@ export function LogoSettings({
 				</button>
 				<button
 					type="button"
-					onClick={() => onUpdateLayout({ brandMarkMode: "text" })}
+					onClick={() =>
+						onUpdateLayout({
+							brandMarkMode: "text",
+							contentOrigins: markTemplateContentEdited(
+								layoutConfig.contentOrigins,
+								"brand",
+							),
+						})
+					}
 					className={`flex items-center justify-center rounded-md py-1 text-[10px] font-semibold transition-all ${
 						brandMode === "text"
 							? "bg-white text-foreground shadow-xs"
@@ -93,12 +109,25 @@ export function LogoSettings({
 					<div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
 						<div className="flex items-center justify-between">
 							<span className="truncate text-xs font-semibold text-foreground">
-								{layoutConfig.brandLogoImage ? "Custom Logo" : "Belum ada logo"}
+								{layoutConfig.brandLogoImage === DEFAULT_BRAND_LOGO_SRC
+									? "Logo Default"
+									: layoutConfig.brandLogoImage
+										? "Custom Logo"
+										: "Belum ada logo"}
 							</span>
 							{layoutConfig.brandLogoImage && (
 								<button
 									type="button"
-									onClick={() => onUpdateLayout({ brandLogoImage: undefined })}
+									onClick={() =>
+										onUpdateLayout({
+											brandLogoImage: undefined,
+											brandMarkMode: "text",
+											contentOrigins: markTemplateContentEdited(
+												layoutConfig.contentOrigins,
+												"brand",
+											),
+										})
+									}
 									className="text-[10px] font-medium text-rose-500 hover:text-rose-600"
 								>
 									Hapus
@@ -129,7 +158,13 @@ export function LogoSettings({
 							value={layoutConfig.customBrandText ?? "COMPLEX"}
 							onPointerDown={(event) => event.stopPropagation()}
 							onChange={(e) =>
-								onUpdateLayout({ customBrandText: e.target.value })
+								onUpdateLayout({
+									customBrandText: e.target.value,
+									contentOrigins: markTemplateContentEdited(
+										layoutConfig.contentOrigins,
+										"brand",
+									),
+								})
 							}
 							placeholder="Brand name..."
 							className="relative z-10 h-7 w-full rounded border border-border bg-white px-2 text-[11px] outline-none select-text focus:border-foreground"

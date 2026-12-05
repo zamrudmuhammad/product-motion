@@ -602,7 +602,16 @@ export function useTimelinePanel({
 	// brandMarkMode/brandLogoImage untouched — see AGENTS.md "Studio
 	// timeline & editor-state gotchas" #3.
 	const handleResetText = () => {
-		onUpdateLayout(defaultTextContent());
+		const templateDefault = activeTemplateId
+			? TEMPLATE_REGISTRY[activeTemplateId]?.defaultContent
+			: undefined;
+		const contentOrigins = {
+			...layoutConfig.contentOrigins,
+			title: templateDefault?.title ? "template-placeholder" : undefined,
+			brand: templateDefault?.brand ? "template-placeholder" : undefined,
+			cta: templateDefault?.cta ? "template-placeholder" : undefined,
+		} as const;
+		onUpdateLayout({ ...defaultTextContent(), contentOrigins });
 	};
 
 	// Clears per-product timing overrides only (holdWeight from the clip

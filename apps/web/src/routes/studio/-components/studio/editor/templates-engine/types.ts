@@ -1,4 +1,5 @@
 import type { ComponentType, LazyExoticComponent } from "react";
+import type { TemplateContentField, TemplateContentOrigins } from "./content";
 
 export type AspectRatioType = "16:9" | "9:16" | "1:1" | "4:5" | "21:9";
 
@@ -243,6 +244,8 @@ export interface TemplateElementLayout {
 	customTitleText?: string;
 	customBrandText?: string;
 	ctaText?: string;
+	/** Tracks whether shared copy was authored by the user or supplied by a template. */
+	contentOrigins?: TemplateContentOrigins;
 	brandLogoImage?: string;
 	brandMarkMode?: BrandMarkMode;
 	clipartBadge?: ClipartBadge;
@@ -299,6 +302,7 @@ export interface ProductItemData {
 }
 
 export interface TemplateProps {
+	templateId?: string;
 	aspectRatio: AspectRatioType;
 	products?: ProductItemData[];
 	layoutConfig?: TemplateElementLayout;
@@ -312,6 +316,25 @@ export interface TemplateProps {
 	onSelect?: (id: CopyItemId | null) => void;
 }
 
+/**
+ * Colocated defaults owned by one catalog template. Keep these values outside
+ * the lazy renderer module so the registry can apply them without loading the
+ * component bundle.
+ */
+export interface TemplateDefaults {
+	slots: Partial<Record<BuiltinLayoutId, CanvasZone>>;
+	content: Partial<Record<TemplateContentField, string>>;
+	look: Pick<
+		TemplateElementLayout,
+		| "copyStyles"
+		| "cardPreset"
+		| "zoneSpacing"
+		| "zoneScale"
+		| "clipartBadge"
+		| "cardRect"
+	>;
+}
+
 export interface TemplateMetadata {
 	id: string;
 	name: string;
@@ -322,23 +345,21 @@ export interface TemplateMetadata {
 	tags: string[];
 	Component: LazyExoticComponent<ComponentType<TemplateProps>>;
 	/**
-	 * This template's own default zone for each builtin item — MUST be kept
-	 * in sync by hand with the `DEFAULT_LAYOUT.slots` object inside the
-	 * template's own file. Duplicated here (not imported from the template
-	 * file) on purpose: `registry.ts` must stay import-light so `Component`
-	 * can lazy-load, and this metadata needs to be readable WITHOUT loading
-	 * the template component. Used by `handleSelectTemplate`
+	 * This template's own default zone for each builtin item. Registry entries
+	 * source this from the template's colocated `defaults.ts` so the defaults
+	 * remain discoverable and are not duplicated as literals. Used by
+	 * `handleSelectTemplate`
 	 * (`useEditorState.ts`) to reset only the structural `slots`/`nodes` on
 	 * template switch, via `applyTemplateDefaultSlots` — see that function's
 	 * doc comment and the root AGENTS.md gotcha about template-switch safety.
 	 */
 	defaultSlots?: Partial<Record<BuiltinLayoutId, CanvasZone>>;
+	/** Template-local copy placeholders; these are render defaults, not project content. */
+	defaultContent?: Partial<Record<TemplateContentField, string>>;
 	/**
 	 * This template's own default LOOK — `copyStyles`/`cardPreset`/
-	 * `zoneSpacing`/`zoneScale`/`clipartBadge`, MUST be kept in sync by hand
-	 * with the matching fields of `DEFAULT_LAYOUT` inside the template's own
-	 * file (same duplication trade-off as `defaultSlots` above —
-	 * `registry.ts` stays import-light on purpose). Used by
+	 * `zoneSpacing`/`zoneScale`/`clipartBadge`, sourced from the template's
+	 * colocated `defaults.ts`. Used by
 	 * `handleSelectTemplate` (`useEditorState.ts`) to reset a template's
 	 * VISUAL IDENTITY to its own defaults the first time it's visited this
 	 * session, instead of silently inheriting whatever the previously-active
@@ -368,6 +389,5 @@ export interface TemplateMetadata {
 		| "zoneScale"
 		| "clipartBadge"
 		| "cardRect"
-		| "customTitleText"
 	>;
 }

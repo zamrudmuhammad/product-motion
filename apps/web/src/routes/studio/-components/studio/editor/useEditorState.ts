@@ -20,6 +20,7 @@ import type {
 } from "./templates-engine";
 import {
 	applyTemplateDefaultSlots,
+	DEFAULT_BRAND_LOGO_SRC,
 	DEFAULT_CURRENCY,
 	markCustomNodesUnplaced,
 	migrateLayoutConfig,
@@ -27,6 +28,10 @@ import {
 	SAMPLE_PRODUCTS,
 	TEMPLATE_REGISTRY,
 } from "./templates-engine";
+
+// AGENT NOTE: `customTitleText` is project-global user content. Template-only
+// placeholders (notably Promo Marquee's `50%\nOFF`) must not be written here;
+// legacy placeholder values are normalized during layout migration.
 
 const INITIAL_PRODUCTS: ProductItemData[] = SAMPLE_PRODUCTS;
 
@@ -108,7 +113,8 @@ const INITIAL_LAYOUT_CONFIG: TemplateElementLayout = migrateLayoutConfig({
 	customTitleText: "Headline",
 	customBrandText: "COMPLEX",
 	ctaText: "Shop Now",
-	brandMarkMode: "text",
+	brandLogoImage: DEFAULT_BRAND_LOGO_SRC,
+	brandMarkMode: "logo",
 	cardPreset: "full_gap",
 	currency: DEFAULT_CURRENCY,
 });
